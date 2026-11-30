@@ -1,0 +1,92 @@
+'use client';
+
+/**
+ * The frame for one record's page (a key, an install): PageShell, then cards
+ * stacked 16px apart. pos-business's detail screens (Publish, Taxes at
+ * ee9e134) are built the same way: a Card whose CardToolbar holds an
+ * `h2` "text-sm font-semibold", then a CardBody or an edge-to-edge table.
+ *
+ * Both pages use these three pieces; neither builds its own card or heading.
+ * While the record loads, or when it fails, the same card holds the state.
+ */
+
+import * as React from 'react';
+import { PageShell } from '@/components/shell/page-shell';
+import { Card, CardBody, CardToolbar } from '@/components/ui/card';
+import { ErrorState, LoadingState } from '@/components/ui/states';
+import { describeError } from '@/lib/describe-error';
+import { cn } from '@/lib/utils';
+
+export function DetailPage({
+  title,
+  subtitle,
+  actions,
+  query,
+  loadingLabel,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: React.ReactNode;
+  query: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown };
+  loadingLabel: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <PageShell title={title} subtitle={subtitle} actions={actions}>
+      {query.isLoading ? (
+        <Card>
+          <LoadingState label={loadingLabel} />
+        </Card>
+      ) : query.isError ? (
+        <Card>
+          <ErrorState description={describeError(query.error)} onRetry={() => void query.refetch()} />
+        </Card>
+      ) : (
+        <div className="space-y-4">{children}</div>
+      )}
+    </PageShell>
+  );
+}
+
+/** A titled card. `flush` hands the body to an edge-to-edge table or a state. */
+export function SectionCard({
+  title,
+  actions,
+  flush = false,
+  className,
+  children,
+}: {
+  title: string;
+  actions?: React.ReactNode;
+  flush?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Card className={cn('overflow-hidden', className)}>
+      <CardToolbar>
+        <h2 className="text-sm font-semibold text-fg">{title}</h2>
+        {actions ? <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div> : null}
+      </CardToolbar>
+      {flush ? children : <CardBody>{children}</CardBody>}
+    </Card>
+  );
+}
+
+/** Label and value rows, the same on every record page. */
+export function Facts({ rows }: { rows: ReadonlyArray<{ label: string; value: React.ReactNode; hint?: string }> }) {
+  return (
+    <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[13rem_1fr]">
+      {rows.map((r) => (
+        <React.Fragment key={r.label}>
+          <dt className="text-fg-muted">{r.label}</dt>
+          <dd className="min-w-0 text-fg [overflow-wrap:anywhere]">
+            {r.value}
+            {r.hint ? <span className="ml-1.5 text-xs text-fg-subtle">{r.hint}</span> : null}
+          </dd>
+        </React.Fragment>
+      ))}
+    </dl>
+  );
+}

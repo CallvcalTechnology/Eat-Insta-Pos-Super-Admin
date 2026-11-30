@@ -5,12 +5,18 @@ import { api, request } from './client';
 import type {
   EmailSignupRequest,
   GoogleSignInResult,
+  KeyCreate,
+  KeyDetail,
+  KeyListQuery,
+  KeyRevoke,
+  KeySummary,
   LoginRequest,
   Me,
   OtpStartRequest,
   OtpStartResult,
   OtpVerifyRequest,
   OtpVerifyResult,
+  Paged,
   PhoneSignupRequest,
   PlatformMe,
   Tokens,
@@ -43,4 +49,20 @@ export const authApi = {
 export const platformApi = {
   /** Who is signed in, if they are a platform admin; 403 FORBIDDEN otherwise. */
   me: () => api.get<PlatformMe>('/v1/platform/me'),
+
+  keys: {
+    /** Newest first. `q` matches the short name (with or without EIK-), the label or the phone's digits. */
+    list: (q: KeyListQuery = {}, signal?: AbortSignal) =>
+      api.get<Paged<KeySummary>>(
+        '/v1/platform/activation-keys',
+        { q: q.q, status: q.status, page: q.page, limit: q.limit },
+        signal,
+      ),
+    get: (id: string) => api.get<KeyDetail>(`/v1/platform/activation-keys/${encodeURIComponent(id)}`),
+    /** 201 with the key's text. 503 BUSY when the server has no signing key. */
+    create: (body: KeyCreate) => api.post<KeyDetail>('/v1/platform/activation-keys', body),
+    /** Idempotent: revoking a revoked key returns it unchanged. */
+    revoke: (id: string, body: KeyRevoke = {}) =>
+      api.post<KeyDetail>(`/v1/platform/activation-keys/${encodeURIComponent(id)}/revoke`, body),
+  },
 };
