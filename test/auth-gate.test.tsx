@@ -98,13 +98,14 @@ function renderGate() {
 }
 
 describe('the platform-admin gate', () => {
-  it('a platform admin sees the shell with Installs and Activation keys', async () => {
+  it('a platform admin sees the shell with Stores, Installs and Activation keys', async () => {
     tokenStore.save({ accessToken: 'access-1', refreshToken: 'refresh-1' }, T1);
     answers['/v1/platform/me'] = () => ok(ME);
     renderGate();
 
     expect(await screen.findByText('page body')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
+    expect(within(nav).getByRole('link', { name: 'Stores' })).toHaveAttribute('href', '/restaurants');
     expect(within(nav).getByRole('link', { name: 'Installs' })).toHaveAttribute('href', '/installs');
     expect(within(nav).getByRole('link', { name: 'Activation keys' })).toHaveAttribute('href', '/keys');
     // The footer card is the signed-in admin, where pos-business has its business switcher.

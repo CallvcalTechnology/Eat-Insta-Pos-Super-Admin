@@ -12,11 +12,36 @@
 // | Consent withdrawn        | Withdrawn (warning)                     |
 // | Erased by our admin      | Erased by us (warning)                  |
 // | activeRestaurants > 1    | <n> active restaurants (warning)        |
+//
+// Stores (EATINSTA_M2A_INSIGHTS_PLAN, W1):
+//
+// | State                          | Badge                                 |
+// |--------------------------------|---------------------------------------|
+// | Uploading                      | On (success)                          |
+// | uploadStoppedAt set            | Stopped (warning)                     |
+// | ERASED                         | Erased by owner / Erased by us (warning) |
+// | The uploader is REPLACED       | Replaced (neutral)                    |
+// | No figure check yet            | Not checked (neutral)                 |
+// | Every check matches            | Figures match (success)               |
+// | Some checks differ             | <n> days differ (danger)              |
+// | rowsScrubbed > 0               | Sent <n> fields it should not (danger) |
+// | A phone's token: active        | Active (success)                      |
+// | … replaced by another phone    | Replaced (neutral)                    |
+// | … revoked                      | Revoked (danger)                      |
+// | One date's check: equal        | Matches (success)                     |
+// | One date's check: not equal    | Differs (danger)                      |
+//
+// The uploader's clock uses ClockBadge, as an install's does.
 
 import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { clockOffText } from '@/lib/format';
-import type { KeyStatus, Verification } from '@/lib/api/types';
+import type {
+  KeyStatus,
+  RestaurantSummary,
+  SyncDeviceStatus,
+  Verification,
+} from '@/lib/api/types';
 
 export function KeyStatusBadge({ status }: { status: KeyStatus }) {
   return status === 'REVOKED' ? <Badge tone="danger">Revoked</Badge> : <Badge tone="success">Active</Badge>;
@@ -56,4 +81,53 @@ export function ErasedBadge({ at }: { at: string | null | undefined }) {
 export function RestaurantsBadge({ count }: { count: number }) {
   if (count <= 1) return null;
   return <Badge tone="warning">{count} active restaurants</Badge>;
+}
+
+/**
+ * A store's upload, in one word. Erased comes first, then a stop, then a
+ * replaced uploader; anything else is uploading. Who erased it is said when the
+ * answer carries it (a store's page always does).
+ */
+export function UploadStatusBadge({
+  store,
+}: {
+  store: Pick<RestaurantSummary, 'status' | 'uploadStatus' | 'uploader' | 'erasedBy'>;
+}) {
+  if (store.status === 'ERASED' || store.uploadStatus === 'ERASED') {
+    const by = store.erasedBy === 'ADMIN' ? ' by us' : store.erasedBy === 'OWNER' ? ' by owner' : '';
+    return <Badge tone="warning">Erased{by}</Badge>;
+  }
+  if (store.uploadStatus === 'STOPPED') return <Badge tone="warning">Stopped</Badge>;
+  if (store.uploader?.status === 'REPLACED') return <Badge tone="neutral">Replaced</Badge>;
+  return <Badge tone="success">On</Badge>;
+}
+
+/** The figure checks of a store (§6.10): none yet, all equal, or how many dates differ. */
+export function FiguresBadge({ figures }: { figures: { checked: number; mismatched: number } }) {
+  if (figures.checked === 0) return <Badge tone="neutral">Not checked</Badge>;
+  if (figures.mismatched === 0) return <Badge tone="success">Figures match</Badge>;
+  const n = figures.mismatched;
+  return <Badge tone="danger">{n === 1 ? '1 day differs' : `${n} days differ`}</Badge>;
+}
+
+/** The phone sent values the upload's scope blanks (the server blanked and counted them). */
+export function ScrubbedBadge({ count }: { count: number | null | undefined }) {
+  if (!count || count <= 0) return null;
+  return (
+    <Badge tone="danger" title="The server blanked them before storing; their values were never kept or logged">
+      {count === 1 ? 'Sent 1 field it should not' : `Sent ${count} fields it should not`}
+    </Badge>
+  );
+}
+
+/** A phone's sales token. */
+export function DeviceStatusBadge({ status }: { status: SyncDeviceStatus }) {
+  if (status === 'REVOKED') return <Badge tone="danger">Revoked</Badge>;
+  if (status === 'REPLACED') return <Badge tone="neutral">Replaced</Badge>;
+  return <Badge tone="success">Active</Badge>;
+}
+
+/** One business date's figure check. */
+export function FigureMatchBadge({ match }: { match: boolean }) {
+  return match ? <Badge tone="success">Matches</Badge> : <Badge tone="danger">Differs</Badge>;
 }

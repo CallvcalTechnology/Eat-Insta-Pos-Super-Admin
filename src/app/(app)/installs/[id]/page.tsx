@@ -12,6 +12,7 @@ import { Eraser } from 'lucide-react';
 import { DetailPage, Facts, SectionCard } from '@/components/frame/detail-page';
 import { CountsCell, sortedCounts } from '@/components/installs/counts-cell';
 import { installName, osText, versionText } from '@/components/installs/installs-table';
+import { storeName } from '@/components/restaurants/restaurants-table';
 import {
   ClockBadge,
   ErasedBadge,
@@ -23,7 +24,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm';
 import { EmptyState, LoadingState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
-import { displayText, formatDateTime, formatPhone, skewSize } from '@/lib/format';
+import { displayText, formatDateTime, formatPhone, skewText } from '@/lib/format';
 import { useEraseInstall, useInstall } from '@/lib/hooks/installs';
 import type { InstallDetail } from '@/lib/api/types';
 
@@ -125,6 +126,19 @@ function InstallFacts({ install: i }: { install: InstallDetail }) {
           },
           { label: 'Restaurant', value: displayText(i.restaurantName) },
           { label: 'Restaurant ID', value: <span className="font-mono text-xs">{i.restaurantId ?? '—'}</span> },
+          // The store that uploads under this install's restaurant ID (M2a W1).
+          ...(i.syncRestaurant
+            ? [
+                {
+                  label: 'Store',
+                  value: (
+                    <Link href={`/restaurants/${i.syncRestaurant.id}`} className="hover:text-primary hover:underline">
+                      {storeName(i.syncRestaurant)}
+                    </Link>
+                  ),
+                },
+              ]
+            : []),
           { label: "Owner's phone", value: formatPhone(i.ownerPhone), hint: i.ownerPhone ? 'as typed at sign-up' : undefined },
           { label: 'Verified phone', value: formatPhone(i.verifiedPhone) },
           { label: 'Verified email', value: displayText(i.verifiedEmail) },
@@ -147,10 +161,7 @@ function InstallFacts({ install: i }: { install: InstallDetail }) {
           { label: 'Check-ins', value: <span className="tabular">{i.checkInCount}</span> },
           { label: 'First seen', value: formatDateTime(i.reportedFirstSeenAt), hint: PHONE_SAID },
           { label: 'Last used', value: formatDateTime(i.reportedLastUsedAt), hint: PHONE_SAID },
-          {
-            label: 'Phone clock',
-            value: skew === null ? '—' : skew === 0 ? 'Same as ours' : `${Math.abs(skew) < 60 ? `${Math.abs(skew)} s` : skewSize(skew)} ${skew > 0 ? 'ahead' : 'behind'}`,
-          },
+          { label: 'Phone clock', value: skewText(skew) },
           { label: 'Consent version', value: i.consentVersion ?? '—' },
           { label: 'Consent given', value: formatDateTime(i.reportedConsentedAt), hint: PHONE_SAID },
           { label: 'Consent withdrawn', value: formatDateTime(i.consentWithdrawnAt) },

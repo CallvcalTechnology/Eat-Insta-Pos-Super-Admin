@@ -24,6 +24,7 @@ import {
   ChevronRight,
   KeyRound,
   Smartphone,
+  Store,
   UtensilsCrossed,
   type LucideIcon,
 } from 'lucide-react';
@@ -46,10 +47,13 @@ interface NavItem {
 }
 
 /**
- * The admin's two lists (EATINSTA_O1 plan, W1). A key's page and an install's
- * page are not rail entries: they light their list's entry.
+ * The admin's lists: Stores first (EATINSTA_M2A_INSIGHTS_PLAN, W1; the route
+ * keeps its code name), then the O1 plan's two. A store's, a key's and an
+ * install's page are not rail entries: they light their list's entry. The
+ * landing page and the logo stay on Installs.
  */
 export const NAV: NavItem[] = [
+  { href: '/restaurants', label: 'Stores', icon: Store },
   { href: '/installs', label: 'Installs', icon: Smartphone },
   { href: '/keys', label: 'Activation keys', icon: KeyRound },
 ];

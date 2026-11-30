@@ -2,14 +2,17 @@
 
 Our own small admin for the Eatinsta POS pilot (EATINSTA_O1_TRACKING_PLAN, Part W).
 It makes **activation keys** (with their QR code and a WhatsApp-ready message),
-revokes them, and lists the **installs** of the app that check in with them.
+revokes them, and lists the **installs** of the app that check in with them and
+the **stores** whose phone sends its sales (EATINSTA_M2A_INSIGHTS_PLAN): their
+phones, the figure checks, erasing a store's sales on request, and revoking one
+phone's sales token.
 
 It is not a restaurant's dashboard (that is `pos-business`) and it is not
 `Pos/eatinsta-admin` (Nolia's live admin for a different backend, which this repo
 never touches). It talks to **pos-backend**: `/v1/auth/*` to sign in, then
 `/v1/platform/*`, which only a **platform admin** may call.
 
-Next.js 16.4 (App Router, Turbopack) · React 19.3 · TypeScript 5 · Tailwind CSS 4 ·
+Next.js 16.4.6 (App Router, Turbopack) · React 19.3 · TypeScript 5 · Tailwind CSS 4 ·
 TanStack Query 5 · Radix primitives: pos-business's stack and versions.
 
 ---
@@ -96,7 +99,7 @@ src/
     session.tsx       the signed-in platform admin and Sign out
 ```
 
-**ListPage** is the one frame both list pages use: pos-business's Menu page frame
+**ListPage** is the one frame every list page uses (stores, installs, keys): pos-business's Menu page frame
 (card, toolbar with the search first and the filters last, loading, error and
 empty states inside the card, then the table and its pagination). No page builds
 its own card or toolbar.

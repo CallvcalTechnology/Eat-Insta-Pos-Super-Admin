@@ -22,6 +22,9 @@ import type {
   Paged,
   PhoneSignupRequest,
   PlatformMe,
+  RestaurantDetail,
+  RestaurantListQuery,
+  RestaurantSummary,
   Tokens,
 } from './types';
 
@@ -80,5 +83,25 @@ export const platformApi = {
     get: (id: string) => api.get<InstallDetail>(`/v1/platform/installs/${encodeURIComponent(id)}`),
     /** "Erase personal data": the withdrawal's erasure plus erasedByAdminAt (the phone is told STOPPED). */
     erase: (id: string) => api.post<InstallDetail>(`/v1/platform/installs/${encodeURIComponent(id)}/erase`, {}),
+  },
+
+  /** Stores whose phone uploads its sales (M2a D5). The routes keep the code name "restaurants". */
+  restaurants: {
+    /** Latest upload first. `q` matches the store name, the owner's phone digits or email, or the start of the store ID. */
+    list: (q: RestaurantListQuery = {}, signal?: AbortSignal) =>
+      api.get<Paged<RestaurantSummary>>(
+        '/v1/platform/restaurants',
+        { q: q.q, status: q.status, page: q.page, limit: q.limit },
+        signal,
+      ),
+    get: (id: string) => api.get<RestaurantDetail>(`/v1/platform/restaurants/${encodeURIComponent(id)}`),
+    /** "Erase sales data" (on an emailed request): every Ds row of the store; the ID and the dates stay. */
+    erase: (id: string) => api.post<RestaurantDetail>(`/v1/platform/restaurants/${encodeURIComponent(id)}/erase`, {}),
+    /** Revoke one phone's sales token at once; a revoked uploader stops the store's upload. */
+    revokeDevice: (id: string, syncDeviceId: string) =>
+      api.post<RestaurantDetail>(
+        `/v1/platform/restaurants/${encodeURIComponent(id)}/devices/${encodeURIComponent(syncDeviceId)}/revoke`,
+        {},
+      ),
   },
 };

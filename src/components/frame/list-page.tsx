@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * ListPage: the one frame both list pages use (installs and activation keys).
+ * ListPage: the one frame every list page uses (stores, installs and activation keys).
  *
  * It is pos-business's Menu page frame (src/app/(app)/menu/page.tsx at
  * ee9e134, lines 128–216), built from the same copied pieces so the two apps
