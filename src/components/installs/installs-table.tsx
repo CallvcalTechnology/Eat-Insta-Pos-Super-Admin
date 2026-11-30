@@ -22,7 +22,7 @@ import {
   WithdrawnBadge,
 } from '@/components/status/badges';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
-import { formatPhone, relativeTime } from '@/lib/format';
+import { displayText, formatPhone, relativeTime } from '@/lib/format';
 import type { InstallSummary } from '@/lib/api/types';
 
 /** "1.0.0 (1)", or a dash once erased or never sent. */
@@ -34,12 +34,12 @@ export function versionText(i: Pick<InstallSummary, 'appVersion' | 'appBuild'>):
 /** "Android 15" / "iOS 18", or null. */
 export function osText(i: Pick<InstallSummary, 'platform' | 'osVersion'>): string | null {
   if (!i.osVersion) return null;
-  return `${i.platform === 'IOS' ? 'iOS' : 'Android'} ${i.osVersion}`;
+  return `${i.platform === 'IOS' ? 'iOS' : 'Android'} ${displayText(i.osVersion)}`;
 }
 
 /** The name an install goes by: its restaurant, else the start of its install ID. */
 export function installName(i: Pick<InstallSummary, 'restaurantName' | 'appInstallId'>): string {
-  return i.restaurantName ?? `Install ${i.appInstallId.slice(0, 8)}`;
+  return i.restaurantName ? displayText(i.restaurantName) : `Install ${i.appInstallId.slice(0, 8)}`;
 }
 
 export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
@@ -77,7 +77,7 @@ export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
                     href={`/installs/${i.id}`}
                     className="block truncate text-sm font-medium text-fg hover:text-primary hover:underline"
                   >
-                    {i.restaurantName}
+                    {displayText(i.restaurantName)}
                   </Link>
                 ) : (
                   <Link href={`/installs/${i.id}`} aria-label={installName(i)} className="text-fg-muted hover:text-primary">
@@ -94,7 +94,7 @@ export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
               <TD className="whitespace-nowrap">
                 <span className="block">{formatPhone(i.ownerPhone)}</span>
                 {i.verifiedEmail || i.verifiedPhone ? (
-                  <div className="text-xs text-fg-muted">{i.verifiedEmail ?? formatPhone(i.verifiedPhone)}</div>
+                  <div className="text-xs text-fg-muted">{i.verifiedEmail ? displayText(i.verifiedEmail) : formatPhone(i.verifiedPhone)}</div>
                 ) : null}
               </TD>
               <TD>
@@ -115,7 +115,7 @@ export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
               <TD className="hidden lg:table-cell">
                 {i.deviceModel || os ? (
                   <>
-                    <span className="block whitespace-nowrap">{i.deviceModel ?? '—'}</span>
+                    <span className="block whitespace-nowrap">{displayText(i.deviceModel)}</span>
                     {os ? <span className="block text-xs text-fg-muted">{os}</span> : null}
                   </>
                 ) : (

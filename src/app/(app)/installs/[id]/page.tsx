@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm';
 import { EmptyState, LoadingState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
-import { formatDateTime, formatPhone, skewSize } from '@/lib/format';
+import { displayText, formatDateTime, formatPhone, skewSize } from '@/lib/format';
 import { useEraseInstall, useInstall } from '@/lib/hooks/installs';
 import type { InstallDetail } from '@/lib/api/types';
 
@@ -123,11 +123,11 @@ function InstallFacts({ install: i }: { install: InstallDetail }) {
               </span>
             ),
           },
-          { label: 'Restaurant', value: i.restaurantName ?? '—' },
+          { label: 'Restaurant', value: displayText(i.restaurantName) },
           { label: 'Restaurant ID', value: <span className="font-mono text-xs">{i.restaurantId ?? '—'}</span> },
           { label: "Owner's phone", value: formatPhone(i.ownerPhone), hint: i.ownerPhone ? 'as typed at sign-up' : undefined },
           { label: 'Verified phone', value: formatPhone(i.verifiedPhone) },
-          { label: 'Verified email', value: i.verifiedEmail ?? '—' },
+          { label: 'Verified email', value: displayText(i.verifiedEmail) },
           { label: 'Verified on', value: formatDateTime(i.verifiedAt) },
           {
             label: 'Key',
@@ -141,7 +141,7 @@ function InstallFacts({ install: i }: { install: InstallDetail }) {
             ),
           },
           { label: 'App version', value: versionText(i) },
-          { label: 'Phone', value: [i.deviceModel, osText(i)].filter(Boolean).join(', ') || '—' },
+          { label: 'Phone', value: [i.deviceModel ? displayText(i.deviceModel) : null, osText(i)].filter(Boolean).join(', ') || '—' },
           { label: 'First check-in', value: formatDateTime(i.firstCheckInAt) },
           { label: 'Last check-in', value: formatDateTime(i.lastCheckInAt) },
           { label: 'Check-ins', value: <span className="tabular">{i.checkInCount}</span> },

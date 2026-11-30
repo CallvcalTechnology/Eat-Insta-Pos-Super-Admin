@@ -63,3 +63,28 @@ export function clockOffText(seconds: number | null | undefined): string | null 
   if (Math.abs(seconds) <= CLOCK_SKEW_SHOWN_OVER_SECONDS) return null;
   return `Clock off ${skewSize(seconds)}`;
 }
+
+/**
+ * Bidirectional embedding, override and isolate controls (U+202A–U+202E,
+ * U+2066–U+2069). In text a phone or a form sent us, they can flip what
+ * follows them on screen ("Spice ‮gnorw‬" reads as "Spice wrong"),
+ * so a name can pose as another. React already escapes markup; this closes the
+ * other half.
+ */
+const DIRECTION_CONTROLS = /[‪-‮⁦-⁩]/g;
+
+/**
+ * Free text from an install or a key, made safe to show: each direction
+ * control is SHOWN as a visible mark ("[U+202E]") rather than dropped, so the
+ * tampering is visible to us and cannot reorder the text. Null or blank is
+ * `empty` (a dash by default). Every restaurant name, device model, OS
+ * version, verified email, key label, note, revoke reason and admin name on
+ * screen goes through this.
+ */
+export function displayText(value: string | null | undefined, empty = '—'): string {
+  if (value === null || value === undefined || value.trim() === '') return empty;
+  return value.replace(
+    DIRECTION_CONTROLS,
+    (c) => `[U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`,
+  );
+}

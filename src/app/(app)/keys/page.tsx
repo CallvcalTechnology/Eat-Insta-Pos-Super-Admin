@@ -15,7 +15,7 @@ import { Button } from '@/components/ui/button';
 import { RowMenu, RowMenuItem, RowMenuSeparator } from '@/components/ui/menu';
 import { Segmented } from '@/components/ui/segmented';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
-import { formatDate, formatPhone, relativeTime } from '@/lib/format';
+import { displayText, formatDate, formatPhone, relativeTime } from '@/lib/format';
 import { useDebounced } from '@/lib/hooks/debounce';
 import { useKeys } from '@/lib/hooks/keys';
 import type { KeyStatus, KeySummary } from '@/lib/api/types';
@@ -123,7 +123,7 @@ export default function KeysPage() {
                   </Link>
                 </TD>
                 <TD className="max-w-64">
-                  <span className="block truncate">{k.label}</span>
+                  <span className="block truncate">{displayText(k.label)}</span>
                 </TD>
                 <TD className="hidden whitespace-nowrap text-fg-muted md:table-cell">{formatPhone(k.phone)}</TD>
                 <TD align="right">

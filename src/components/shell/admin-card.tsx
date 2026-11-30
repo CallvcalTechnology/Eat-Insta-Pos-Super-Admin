@@ -15,6 +15,7 @@
 import * as React from 'react';
 import { LogOut } from 'lucide-react';
 import { useAdmin } from '@/lib/session';
+import { displayText } from '@/lib/format';
 import { cn } from '@/lib/utils';
 
 /** Up to two initials, the rule the business switcher's avatar uses. */
@@ -54,7 +55,7 @@ const SIGN_OUT =
 export function AdminCard({ collapsed = false }: { collapsed?: boolean }) {
   const { me, signOut } = useAdmin();
   const loading = !me;
-  const name = me?.name ?? 'Eatinsta admin';
+  const name = displayText(me?.name, 'Eatinsta admin');
 
   const slot = collapsed
     ? 'flex w-full items-center justify-center rounded-[12px] px-2.5 py-2'

@@ -14,7 +14,7 @@ import { Button } from '@/components/ui/button';
 import { InstallsTable } from '@/components/installs/installs-table';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { describeError } from '@/lib/describe-error';
-import { formatDateTime, formatPhone, relativeTime } from '@/lib/format';
+import { displayText, formatDateTime, formatPhone, relativeTime } from '@/lib/format';
 import { useInstalls } from '@/lib/hooks/installs';
 import { useKey } from '@/lib/hooks/keys';
 import type { KeyDetail } from '@/lib/api/types';
@@ -39,7 +39,7 @@ function KeyView() {
   return (
     <DetailPage
       title={key?.shortName ?? 'Activation key'}
-      subtitle={key?.label}
+      subtitle={key ? displayText(key.label) : undefined}
       query={query}
       loadingLabel="Loading the key…"
       actions={
@@ -78,11 +78,11 @@ function KeyFacts({ keyDetail: k }: { keyDetail: KeyDetail }) {
         rows={[
           { label: 'Status', value: <KeyStatusBadge status={k.status} /> },
           ...(k.status === 'REVOKED'
-            ? [{ label: 'Revoked on', value: `${formatDateTime(k.revokedAt)}${k.revokedReason ? ` · ${k.revokedReason}` : ''}` }]
+            ? [{ label: 'Revoked on', value: `${formatDateTime(k.revokedAt)}${k.revokedReason ? ` · ${displayText(k.revokedReason)}` : ''}` }]
             : []),
-          { label: 'For', value: k.label },
+          { label: 'For', value: displayText(k.label) },
           { label: "Owner's phone", value: formatPhone(k.phone) },
-          { label: 'Note', value: k.note ?? '—' },
+          { label: 'Note', value: displayText(k.note) },
           {
             label: 'Installs',
             value: (
