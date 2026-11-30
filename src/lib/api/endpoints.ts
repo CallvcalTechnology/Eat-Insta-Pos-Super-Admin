@@ -5,6 +5,9 @@ import { api, request } from './client';
 import type {
   EmailSignupRequest,
   GoogleSignInResult,
+  InstallDetail,
+  InstallListQuery,
+  InstallSummary,
   KeyCreate,
   KeyDetail,
   KeyListQuery,
@@ -64,5 +67,18 @@ export const platformApi = {
     /** Idempotent: revoking a revoked key returns it unchanged. */
     revoke: (id: string, body: KeyRevoke = {}) =>
       api.post<KeyDetail>(`/v1/platform/activation-keys/${encodeURIComponent(id)}/revoke`, body),
+  },
+
+  installs: {
+    /** Latest check-in first. `q` matches restaurant, owner phone, verified phone or email, key short name, or the start of appInstallId. */
+    list: (q: InstallListQuery = {}, signal?: AbortSignal) =>
+      api.get<Paged<InstallSummary>>(
+        '/v1/platform/installs',
+        { q: q.q, verification: q.verification, activationKeyId: q.activationKeyId, page: q.page, limit: q.limit },
+        signal,
+      ),
+    get: (id: string) => api.get<InstallDetail>(`/v1/platform/installs/${encodeURIComponent(id)}`),
+    /** "Erase personal data": the withdrawal's erasure plus erasedByAdminAt (the phone is told STOPPED). */
+    erase: (id: string) => api.post<InstallDetail>(`/v1/platform/installs/${encodeURIComponent(id)}/erase`, {}),
   },
 };

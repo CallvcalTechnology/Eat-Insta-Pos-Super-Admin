@@ -1,0 +1,351 @@
+// Installs: the list and its eight columns, counts of any name, the clock and
+// erase states, an install's page (erase, its consent record, its check-ins),
+// and a key's page listing only that key's installs.
+
+import * as React from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderWithProviders } from './utils';
+import InstallsPage from '@/app/(app)/installs/page';
+import InstallPage from '@/app/(app)/installs/[id]/page';
+import KeyPage from '@/app/(app)/keys/[id]/page';
+import { CountsCell } from '@/components/installs/counts-cell';
+import type { InstallDetail, InstallSummary, KeyDetail } from '@/lib/api/types';
+
+const push = vi.fn();
+let params: { id: string } = { id: '' };
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn(), push }),
+  usePathname: () => '/installs',
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => params,
+}));
+
+const KEY_A = 'k0000000-0000-7000-8000-00000000000a';
+const KEY_B = 'k0000000-0000-7000-8000-00000000000b';
+const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+
+const install = (over: Partial<InstallSummary> = {}): InstallSummary => ({
+  id: 'i0000000-0000-7000-8000-000000000001',
+  appInstallId: '6f1c2e3a-4b5d-4e6f-8a7b-9c0d1e2f3a4b',
+  key: { id: KEY_A, shortName: 'EIK-008J', status: 'ACTIVE' },
+  restaurantId: '0193a111-0000-7000-8000-000000000001',
+  restaurantName: 'Eatinsta Test',
+  ownerPhone: '+919999900001',
+  verification: 'PHONE',
+  verifiedPhone: '+919999900001',
+  verifiedEmail: null,
+  verifiedAt: '2026-11-30T09:00:00.000Z',
+  appVersion: '1.0.0',
+  appBuild: 1,
+  platform: 'ANDROID',
+  osVersion: '15',
+  deviceModel: 'realme RMX3660',
+  firstCheckInAt: '2026-11-29T09:00:00.000Z',
+  lastCheckInAt: ago(20_000),
+  checkInCount: 14,
+  reportedFirstSeenAt: '2026-11-29T08:55:00.000Z',
+  reportedLastUsedAt: '2026-11-30T08:59:00.000Z',
+  clockSkewSeconds: 2,
+  counts: { menu_items: 16, team_members: 3, devices: 1, bills_7d: 42 },
+  consentVersion: '2026-12-01',
+  reportedConsentedAt: '2026-11-29T08:56:00.000Z',
+  consentWithdrawnAt: null,
+  erasedByAdminAt: null,
+  ...over,
+});
+
+const ERASED: Partial<InstallSummary> = {
+  restaurantId: null,
+  restaurantName: null,
+  ownerPhone: null,
+  osVersion: null,
+  deviceModel: null,
+  reportedFirstSeenAt: null,
+  reportedLastUsedAt: null,
+  clockSkewSeconds: null,
+  counts: {},
+  verification: 'NONE',
+  verifiedPhone: null,
+  verifiedEmail: null,
+  verifiedAt: null,
+};
+
+const ok = (data: unknown, status = 200) =>
+  new Response(JSON.stringify({ success: true, data }), { status, headers: { 'content-type': 'application/json' } });
+const paged = (items: unknown[]) => ok({ items, total: items.length, page: 1, limit: 50 });
+
+interface Call {
+  method: string;
+  path: string;
+  query: URLSearchParams;
+  body: Record<string, unknown> | undefined;
+}
+let calls: Call[];
+let answer: (c: Call) => Response;
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+  window.sessionStorage.setItem('eia.accessToken', 'access-1');
+  calls = [];
+  push.mockReset();
+  params = { id: '' };
+  answer = () => paged([]);
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const u = new URL(url);
+      const call = {
+        method: init.method ?? 'GET',
+        path: u.pathname,
+        query: u.searchParams,
+        body: init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined,
+      };
+      calls.push(call);
+      return answer(call);
+    }),
+  );
+});
+afterEach(() => vi.unstubAllGlobals());
+
+const rowsOf = async () => {
+  const table = await screen.findByRole('table');
+  return within(table).getAllByRole('row').slice(1);
+};
+
+describe('the installs list', () => {
+  it('the installs list shows the eight columns with their badges', async () => {
+    answer = () =>
+      paged([
+        install(),
+        install({
+          id: 'i2',
+          key: { id: KEY_B, shortName: 'EIK-K2QM', status: 'REVOKED' },
+          restaurantName: 'Zest Cafe',
+          ownerPhone: '+919900011122',
+          verification: 'GOOGLE',
+          verifiedPhone: null,
+          verifiedEmail: 'owner@zest.in',
+        }),
+        install({ id: 'i3', verification: 'NONE', verifiedPhone: null, verifiedAt: null }),
+      ]);
+    renderWithProviders(<InstallsPage />);
+
+    const table = await screen.findByRole('table');
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
+      'Restaurant',
+      'Owner',
+      'Verified',
+      'Key',
+      'Version',
+      'Phone',
+      'Last check-in',
+      'Counts',
+    ]);
+    const [a, b, c] = await rowsOf();
+    expect(within(a!).getByRole('link', { name: 'Eatinsta Test' })).toHaveAttribute('href', '/installs/i0000000-0000-7000-8000-000000000001');
+    expect(within(a!).getByText('+91 99999 00001', { selector: 'span.block' })).toBeInTheDocument();
+    const sms = within(a!).getByText('Verified · SMS');
+    expect(sms.className).toContain('text-success');
+    expect(within(a!).getByText('1.0.0 (1)')).toBeInTheDocument();
+    expect(within(a!).getByText('realme RMX3660')).toBeInTheDocument();
+    expect(within(a!).getByText('Android 15')).toBeInTheDocument();
+    expect(within(a!).getByText('just now')).toBeInTheDocument();
+    // An active key shows its name only; a revoked one also says so.
+    expect(within(a!).queryByText('Active')).toBeNull();
+    expect(within(b!).getByText('Verified · Google')).toBeInTheDocument();
+    expect(within(b!).getByText('owner@zest.in').className).toContain('text-fg-muted');
+    expect(within(b!).getByText('Revoked').className).toContain('text-danger');
+    expect(within(b!).getByRole('link', { name: 'EIK-K2QM' })).toHaveAttribute('href', `/keys/${KEY_B}`);
+    expect(within(c!).getByText('Not verified').className).toContain('text-fg-muted');
+
+    // The whole row opens the install.
+    await userEvent.setup().click(within(a!).getByText('Android 15'));
+    expect(push).toHaveBeenCalledWith('/installs/i0000000-0000-7000-8000-000000000001');
+  });
+
+  it('counts show whatever names the server sends, sorted, three and "+n more"', () => {
+    const { container, rerender } = renderWithProviders(
+      <CountsCell counts={{ team_members: 3, menu_items: 16, zz_new_count: 7, bills_7d: 42, devices: 1 }} />,
+    );
+    const pairs = [...container.querySelectorAll('[data-count]')].map((e) => e.textContent);
+    expect(pairs).toEqual(['bills_7d 42', 'devices 1', 'menu_items 16']);
+    expect(container).toHaveTextContent('+2 more');
+    rerender(<CountsCell counts={{ kot_open: 2 }} />);
+    expect([...container.querySelectorAll('[data-count]')].map((e) => e.textContent)).toEqual(['kot_open 2']);
+    expect(container).not.toHaveTextContent('more');
+    rerender(<CountsCell counts={{}} />);
+    expect(container.textContent).toBe('—');
+  });
+
+  it('a clock skew over ten minutes shows Clock off with its size', async () => {
+    answer = () =>
+      paged([
+        install({ id: 'a', clockSkewSeconds: 600 }),
+        install({ id: 'b', clockSkewSeconds: -3 * 3600 - 120 }),
+        install({ id: 'c', clockSkewSeconds: 2 * 86400 }),
+        install({ id: 'd', clockSkewSeconds: 1500 }),
+      ]);
+    renderWithProviders(<InstallsPage />);
+    const [a, b, c, d] = await rowsOf();
+    expect(within(a!).queryByText(/Clock off/)).toBeNull();
+    const behind = within(b!).getByText('Clock off 3 h');
+    expect(behind.className).toContain('text-warning');
+    expect(within(c!).getByText('Clock off 2 d')).toBeInTheDocument();
+    expect(within(d!).getByText('Clock off 25 min')).toBeInTheDocument();
+  });
+
+  it('an erased install shows dashes and Withdrawn, never empty strings', async () => {
+    answer = () => paged([install({ ...ERASED, consentWithdrawnAt: '2026-11-30T09:00:00.000Z' })]);
+    renderWithProviders(<InstallsPage />);
+    const [row] = await rowsOf();
+    expect(within(row!).getByText('Withdrawn').className).toContain('text-warning');
+    expect(within(row!).getByText('Not verified')).toBeInTheDocument();
+    // Every cell says something: a value, a badge or a dash.
+    for (const cell of within(row!).getAllByRole('cell')) {
+      expect(cell.textContent!.trim()).not.toBe('');
+    }
+    expect(within(row!).getAllByText('—').length).toBeGreaterThanOrEqual(4);
+    expect(row!.textContent).not.toMatch(/null|undefined|NaN/);
+  });
+
+  it('the search and the verification filter reach the API', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<InstallsPage />);
+    const list = () => calls.filter((c) => c.path === '/v1/platform/installs');
+    await waitFor(() => expect(list()).toHaveLength(1));
+    await user.type(screen.getByRole('textbox', { name: 'Search installs' }), 'zest');
+    await waitFor(() => expect(list().at(-1)!.query.get('q')).toBe('zest'));
+    await user.click(screen.getByRole('tab', { name: 'Not verified' }));
+    await waitFor(() => expect(list().at(-1)!.query.get('verification')).toBe('NONE'));
+    // "Verified" is either method: the API takes one, so both are asked.
+    await user.click(screen.getByRole('tab', { name: 'Verified' }));
+    await waitFor(() => {
+      const asked = list().map((c) => c.query.get('verification'));
+      expect(asked).toContain('GOOGLE');
+      expect(asked).toContain('PHONE');
+    });
+  });
+});
+
+describe("an install's page", () => {
+  const detail = (over: Partial<InstallDetail> = {}): InstallDetail => ({
+    ...install(),
+    checkIns: [
+      { receivedAt: '2026-11-30T09:00:00.000Z', seq: 14, appVersion: '1.0.0', reportedLastUsedAt: '2026-11-30T08:59:00.000Z', counts: { menu_items: 16, bills_7d: 42 } },
+      { receivedAt: '2026-11-30T03:00:00.000Z', seq: 13, appVersion: '1.0.0', reportedLastUsedAt: '2026-11-30T02:59:00.000Z', counts: { menu_items: 16, bills_7d: 39 } },
+      { receivedAt: '2026-11-29T21:00:00.000Z', seq: 12, appVersion: '0.9.0', reportedLastUsedAt: null, counts: {} },
+    ],
+    ...over,
+  });
+
+  it("an install's page lists its check-ins, newest first", async () => {
+    params = { id: 'i0000000-0000-7000-8000-000000000001' };
+    // The server sends them newest first; the page keeps it so even if not.
+    const d = detail();
+    answer = () => ok({ ...d, checkIns: [d.checkIns[2], d.checkIns[0], d.checkIns[1]] });
+    renderWithProviders(<InstallPage />);
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' })).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['This install', 'Counts', 'Check-ins']);
+    const checkIns = screen.getByRole('heading', { level: 2, name: 'Check-ins' }).closest('[data-section]') as HTMLElement;
+    const seqs = within(checkIns)
+      .getAllByRole('row')
+      .slice(1)
+      .map((r) => within(r).getAllByRole('cell')[1]!.textContent);
+    expect(seqs).toEqual(['14', '13', '12']);
+    // Every InstallSummary field has a row; the phone's own dates say so.
+    const facts = screen.getByRole('heading', { level: 2, name: 'This install' }).closest('[data-section]') as HTMLElement;
+    expect(within(facts).getAllByText('as the phone said').length).toBe(3);
+    expect(facts).toHaveTextContent('6f1c2e3a-4b5d-4e6f-8a7b-9c0d1e2f3a4b');
+    expect(facts).toHaveTextContent('2026-12-01');
+    const counts = screen.getByRole('heading', { level: 2, name: 'Counts' }).closest('[data-section]') as HTMLElement;
+    expect(within(counts).getAllByRole('row').slice(1).map((r) => r.textContent)).toEqual([
+      'bills_7d42',
+      'devices1',
+      'menu_items16',
+      'team_members3',
+    ]);
+  });
+
+  it('erase asks first, then shows the erased install with Erased by us and its consent record', async () => {
+    const user = userEvent.setup();
+    params = { id: 'i0000000-0000-7000-8000-000000000001' };
+    let current: InstallDetail = detail();
+    answer = (c) => {
+      if (c.path.endsWith('/erase')) {
+        current = { ...current, ...ERASED, erasedByAdminAt: '2026-11-30T10:00:00.000Z', checkIns: [] };
+        return ok(current);
+      }
+      return ok(current);
+    };
+    renderWithProviders(<InstallPage />);
+    await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' });
+
+    await user.click(screen.getByRole('button', { name: 'Erase personal data' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(
+      "Erase this install's restaurant name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.",
+    );
+    expect(calls.some((c) => c.path.endsWith('/erase'))).toBe(false);
+    await user.click(within(dialog).getByRole('button', { name: 'Erase personal data' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    const post = calls.find((c) => c.path.endsWith('/erase'))!;
+    expect(post.method).toBe('POST');
+    expect(post.path).toBe('/v1/platform/installs/i0000000-0000-7000-8000-000000000001/erase');
+    expect(post.body).toEqual({});
+
+    expect(await screen.findByRole('heading', { level: 1, name: 'Install 6f1c2e3a' })).toBeInTheDocument();
+    expect(screen.getByText('Erased by us').className).toContain('text-warning');
+    // The consent record stays: its version and when the phone said it was given.
+    const facts = screen.getByRole('heading', { level: 2, name: 'This install' }).closest('[data-section]') as HTMLElement;
+    expect(facts).toHaveTextContent('2026-12-01');
+    expect(within(facts).getByText('Consent given').nextElementSibling!.textContent).not.toBe('—');
+    expect(screen.queryByRole('button', { name: 'Erase personal data' })).toBeNull();
+    expect(screen.getByText('No check-ins kept')).toBeInTheDocument();
+  });
+});
+
+describe("a key's page", () => {
+  it('the key page lists only its own installs', async () => {
+    const key: KeyDetail = {
+      id: KEY_A,
+      shortName: 'EIK-008J',
+      label: 'Eatinsta Test',
+      phone: null,
+      note: null,
+      status: 'ACTIVE',
+      origin: 'ADMIN',
+      issuedAt: '2026-11-30T08:00:00.000Z',
+      revokedAt: null,
+      revokedReason: null,
+      createdAt: '2026-11-30T08:00:00.000Z',
+      installCount: 2,
+      activeRestaurants: 1,
+      lastCheckInAt: null,
+      token: 'EIK1040G04926D25ASKQH2CTNEYCVQQFYTRE1R015H1DSBYDV24C94146G1C7024JZV6M82CKE0T4C818YCZX3H0TNP4ZRFDZZCQTD9X9RN3MACN62X42V9EM0KYY6B9ZXPYNA75KPAN14',
+    };
+    params = { id: KEY_A };
+    answer = (c) => {
+      if (c.path === `/v1/platform/activation-keys/${KEY_A}`) return ok(key);
+      if (c.path === '/v1/platform/installs') {
+        // The server filters; the page must ask for this key's installs only.
+        return c.query.get('activationKeyId') === KEY_A
+          ? paged([install(), install({ id: 'i9', restaurantName: 'Eatinsta Test (reinstall)' })])
+          : paged([install({ id: 'other', restaurantName: 'Someone else' })]);
+      }
+      return paged([]);
+    };
+    renderWithProviders(<KeyPage />);
+
+    const section = (await screen.findByRole('heading', { level: 2, name: 'Installs on this key' })).closest('[data-section]') as HTMLElement;
+    await waitFor(() => expect(within(section).getAllByRole('row')).toHaveLength(3));
+    expect(section).toHaveTextContent('Eatinsta Test (reinstall)');
+    expect(section).not.toHaveTextContent('Someone else');
+    const asked = calls.filter((c) => c.path === '/v1/platform/installs');
+    expect(asked.length).toBeGreaterThan(0);
+    for (const c of asked) expect(c.query.get('activationKeyId')).toBe(KEY_A);
+  });
+});

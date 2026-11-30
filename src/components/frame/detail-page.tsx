@@ -64,7 +64,7 @@ export function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <Card className={cn('overflow-hidden', className)}>
+    <Card data-section={title} className={cn('overflow-hidden', className)}>
       <CardToolbar>
         <h2 className="text-sm font-semibold text-fg">{title}</h2>
         {actions ? <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div> : null}

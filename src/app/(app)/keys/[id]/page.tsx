@@ -11,8 +11,11 @@ import { KeyShareCard } from '@/components/keys/key-share-card';
 import { RevokeKeyDialog } from '@/components/keys/revoke-key-dialog';
 import { KeyStatusBadge, RestaurantsBadge } from '@/components/status/badges';
 import { Button } from '@/components/ui/button';
-import { EmptyState, LoadingState } from '@/components/ui/states';
+import { InstallsTable } from '@/components/installs/installs-table';
+import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
+import { describeError } from '@/lib/describe-error';
 import { formatDateTime, formatPhone, relativeTime } from '@/lib/format';
+import { useInstalls } from '@/lib/hooks/installs';
 import { useKey } from '@/lib/hooks/keys';
 import type { KeyDetail } from '@/lib/api/types';
 
@@ -60,12 +63,7 @@ function KeyView() {
             </SectionCard>
           )}
           <KeyFacts keyDetail={key} />
-          <SectionCard title="Installs on this key" flush>
-            <EmptyState
-              title={`${key.installCount} ${key.installCount === 1 ? 'install' : 'installs'}`}
-              description="The installs list comes with the Installs page."
-            />
-          </SectionCard>
+          <KeyInstalls keyId={key.id} />
           <RevokeKeyDialog target={revoking ? key : null} onClose={() => setRevoking(false)} />
         </>
       ) : null}
@@ -99,6 +97,25 @@ function KeyFacts({ keyDetail: k }: { keyDetail: KeyDetail }) {
           { label: 'Made', value: `${formatDateTime(k.createdAt)}${k.origin === 'COMMAND' ? ' · by command' : ''}` },
         ]}
       />
+    </SectionCard>
+  );
+}
+
+/** This key's installs only (the server filters by activationKeyId), with the list's states. */
+function KeyInstalls({ keyId }: { keyId: string }) {
+  const query = useInstalls({ activationKeyId: keyId, limit: 200 });
+  const rows = query.data?.items ?? [];
+  return (
+    <SectionCard title="Installs on this key" flush>
+      {query.isLoading ? (
+        <LoadingState label="Loading installs…" />
+      ) : query.isError ? (
+        <ErrorState description={describeError(query.error)} onRetry={() => void query.refetch()} />
+      ) : rows.length === 0 ? (
+        <EmptyState title="No installs yet" description="An install appears here after its first check-in with this key." />
+      ) : (
+        <InstallsTable installs={rows} />
+      )}
     </SectionCard>
   );
 }
