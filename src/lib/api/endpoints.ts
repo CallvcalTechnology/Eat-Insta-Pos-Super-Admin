@@ -1,0 +1,46 @@
+// One function per backend route. Screens call these, never `api.get`
+// directly, so a route change is a one-line edit here.
+
+import { api, request } from './client';
+import type {
+  EmailSignupRequest,
+  GoogleSignInResult,
+  LoginRequest,
+  Me,
+  OtpStartRequest,
+  OtpStartResult,
+  OtpVerifyRequest,
+  OtpVerifyResult,
+  PhoneSignupRequest,
+  PlatformMe,
+  Tokens,
+} from './types';
+
+// ── auth (as pos-business ee9e134) ──
+//
+// `signup` and `phoneSignup` are kept only because pos-business's email panel,
+// copied unchanged, names `signup` in its sign-up branch. The admin renders
+// that panel in sign-in mode only and its code panel never redeems a
+// `signupToken`, so neither is ever called (test/auth-gate.test.tsx).
+
+/** Every pre-auth call is `anonymous: true`: there is no token to send, and a
+ *  401 from one of these must not trigger the refresh-then-sign-out dance. */
+const anon = <T>(path: string, body: unknown) => request<T>(path, { method: 'POST', body, anonymous: true });
+
+export const authApi = {
+  login: (body: LoginRequest) => anon<Tokens>('/v1/auth/login', body),
+  logout: () => api.post<{ loggedOut: boolean }>('/v1/auth/logout'),
+  me: () => api.get<Me>('/v1/auth/me'),
+  otpStart: (body: OtpStartRequest) => anon<OtpStartResult>('/v1/auth/otp/start', body),
+  otpVerify: (body: OtpVerifyRequest) => anon<OtpVerifyResult>('/v1/auth/otp/verify', body),
+  phoneSignup: (body: PhoneSignupRequest) => anon<Tokens>('/v1/auth/signup/phone', body),
+  signup: (body: EmailSignupRequest) => anon<Tokens>('/v1/auth/signup', body),
+  googleSignIn: (idToken: string) => anon<GoogleSignInResult>('/v1/auth/google', { idToken }),
+};
+
+// ── the admin API (pos-backend /v1/platform, platform admins only) ──
+
+export const platformApi = {
+  /** Who is signed in, if they are a platform admin; 403 FORBIDDEN otherwise. */
+  me: () => api.get<PlatformMe>('/v1/platform/me'),
+};

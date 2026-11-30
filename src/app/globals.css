@@ -1,0 +1,362 @@
+/* From pos-business ee9e134; keep in step. */
+@import "tailwindcss";
+
+/* ──────────────────────────────────────────────────────────────────────────
+   Design tokens — the single source of colour, elevation and rhythm.
+   Never hardcode a colour, shadow or radius in a component.
+
+   Colour rule that drives everything else: Indian F&B reserves green / red /
+   amber for the mandatory veg / non-veg / egg marks. Those three are legal
+   signals, so the brand colour must not be drawn from them — otherwise a
+   primary button reads as a diet mark. Brand is therefore indigo-violet, and
+   green/red/amber are spent only on diet and state.
+   ────────────────────────────────────────────────────────────────────────── */
+
+:root {
+  /* Surfaces — warm-tinted neutrals. A pure #F5F5F5 is what reads as
+     "unstyled"; a few degrees of warmth reads as considered. */
+  --bg: #f7f6f4;
+  --surface: #ffffff;
+  --surface-muted: #faf9f7;
+  --surface-sunken: #f1efec;
+  --surface-inverse: #1c1917;
+
+  --border: #e7e3dd;
+  --border-strong: #d4cec5;
+  --border-inverse: #3a3531;
+
+  /* Ink — warm near-black, not blue-black. */
+  --fg: #1c1917;
+  --fg-muted: #6b625a;
+  --fg-subtle: #9a9086;
+  --fg-inverse: #faf9f7;
+
+  /* Brand — indigo-violet. Actions, selection, focus. Never status. */
+  --brand-50: #f2f1fe;
+  --brand-100: #e6e4fd;
+  --brand-200: #cfccfb;
+  --brand-300: #ada7f7;
+  --brand-400: #8b80f1;
+  --brand-500: #6d5de8;
+  --brand-600: #5b45da;
+  --brand-700: #4c36bd;
+  --brand-800: #402f9b;
+  --brand-900: #362a7c;
+
+  --primary: var(--brand-600);
+  --primary-hover: var(--brand-700);
+  --primary-fg: #ffffff;
+  --primary-soft: var(--brand-50);
+  --primary-soft-fg: var(--brand-700);
+  --primary-border: var(--brand-200);
+
+  /* State. */
+  --success: #15724a;
+  --success-soft: #e6f5ed;
+  --success-border: #b6e0ca;
+  --warning: #92610a;
+  --warning-soft: #fdf4e3;
+  --warning-border: #f0d9a8;
+  --danger: #b4261f;
+  --danger-soft: #fdeeed;
+  --danger-border: #f3c3c0;
+  --info: #15607a;
+  --info-soft: #e6f3f8;
+  --info-border: #b3dcea;
+
+  /* Diet marks — regulated meaning, never decorative. */
+  --veg: #15724a;
+  --veg-soft: #e6f5ed;
+  --egg: #92610a;
+  --egg-soft: #fdf4e3;
+  --nonveg: #b4261f;
+  --nonveg-soft: #fdeeed;
+
+  /* Channel tints — a scoped menu should be identifiable at a glance. */
+  --ch-zomato: #d93b4a;
+  --ch-zomato-soft: #fdeef0;
+  --ch-swiggy: #e07415;
+  --ch-swiggy-soft: #fdf2e6;
+  --ch-dinein: #5b45da;
+  --ch-dinein-soft: #f2f1fe;
+  --ch-website: #15607a;
+  --ch-website-soft: #e6f3f8;
+  --ch-pos: #6b625a;
+  --ch-pos-soft: #f1efec;
+
+  /* Elevation — layered, so a card sits on the page rather than being
+     outlined on it. Two shadows: a tight contact shadow and a soft ambient. */
+  --elev-0: none;
+  --elev-1: 0 1px 2px -1px rgb(28 25 23 / 0.08), 0 1px 3px rgb(28 25 23 / 0.04);
+  --elev-2: 0 2px 4px -2px rgb(28 25 23 / 0.1), 0 4px 10px -2px rgb(28 25 23 / 0.06);
+  --elev-3: 0 6px 12px -4px rgb(28 25 23 / 0.12), 0 12px 28px -6px rgb(28 25 23 / 0.1);
+  --elev-4: 0 12px 24px -8px rgb(28 25 23 / 0.16), 0 24px 56px -12px rgb(28 25 23 / 0.14);
+
+  --ring: var(--brand-400);
+
+  /* Radius. */
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 18px;
+  --radius-full: 9999px;
+
+  /* Density — one knob the table rows read, so compact mode is a class on an
+     ancestor rather than a prop threaded through every component. */
+  --row-h: 52px;
+  --row-px: 16px;
+  --cell-py: 12px;
+
+  /* Layout. */
+  --header-h: 60px;
+  --sidebar-w: 236px;
+  --sidebar-w-collapsed: 64px;
+}
+
+[data-density="compact"] {
+  --row-h: 40px;
+  --row-px: 12px;
+  --cell-py: 7px;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-inverse: var(--surface-inverse);
+
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-border-inverse: var(--border-inverse);
+
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-fg-inverse: var(--fg-inverse);
+
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-fg: var(--primary-fg);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-fg: var(--primary-soft-fg);
+  --color-primary-border: var(--primary-border);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-border: var(--success-border);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-border: var(--warning-border);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-border: var(--danger-border);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-border: var(--info-border);
+
+  --color-veg: var(--veg);
+  --color-veg-soft: var(--veg-soft);
+  --color-egg: var(--egg);
+  --color-egg-soft: var(--egg-soft);
+  --color-nonveg: var(--nonveg);
+  --color-nonveg-soft: var(--nonveg-soft);
+
+  --color-ch-zomato: var(--ch-zomato);
+  --color-ch-zomato-soft: var(--ch-zomato-soft);
+  --color-ch-swiggy: var(--ch-swiggy);
+  --color-ch-swiggy-soft: var(--ch-swiggy-soft);
+  --color-ch-dinein: var(--ch-dinein);
+  --color-ch-dinein-soft: var(--ch-dinein-soft);
+  --color-ch-website: var(--ch-website);
+  --color-ch-website-soft: var(--ch-website-soft);
+  --color-ch-pos: var(--ch-pos);
+  --color-ch-pos-soft: var(--ch-pos-soft);
+
+  --shadow-elev-1: var(--elev-1);
+  --shadow-elev-2: var(--elev-2);
+  --shadow-elev-3: var(--elev-3);
+  --shadow-elev-4: var(--elev-4);
+
+  --radius-sm: var(--radius-sm);
+  --radius-card: var(--radius);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Primary-button glow, as bare channels so a component can pick its own alpha:
+   shadow-[0_3px_16px_rgb(var(--btn-glow)/0.30)]. It tracks --brand-600 and must
+   be updated with it — the login and onboarding buttons had this value spelled
+   out as rgb(91_69_218), which would have stayed purple after the palette
+   changes. Bare channels, not a colour, because rgb() cannot take an alpha
+   through a var() that already carries one. */
+:root {
+  --btn-glow: 91 69 218;
+}
+
+/* Default border colour, so a bare `border` class is never black.
+ *
+ * This MUST stay inside `@layer base`. Tailwind v4 emits its utilities into
+ * `@layer utilities`, and unlayered CSS outranks every layered rule no matter
+ * how specific — so written bare, this one line silently beat `border-danger`,
+ * `hover:border-border-strong` and `focus-within:border-primary` everywhere in
+ * the app. An invalid form field was pixel-identical to a valid one: only its
+ * label went red. Found by measuring computed styles in a browser; it is
+ * invisible when reading the component, which is the whole reason it survived.
+ */
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+}
+
+html,
+body {
+  height: 100%;
+}
+
+/* The app owns the viewport: one scroll region inside, so a screen never ends
+   in a field of dead white. */
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overflow: hidden;
+}
+
+/* One focus treatment everywhere — a fallback, not an override.
+ *
+ * Inside `@layer base`, and with zero specificity (`:where`), so a component
+ * that draws its own focus ring and says `outline-none` actually wins. Written
+ * unlayered, this rule beat every Tailwind utility (utilities live in
+ * `@layer utilities`, and unlayered CSS outranks every layered rule however
+ * specific) and drew a second 2px ring outside the ring FloatingField, Select,
+ * Combobox, NumberField and the login fields already draw for themselves —
+ * two concentric rings on every focused text field in the app.
+ *
+ * It no longer sets `border-radius`. It used to force every focused control to
+ * `--radius-sm` (6px), so a 12px field changed shape while focused; an outline
+ * follows the element's own radius without being told. That one declaration is
+ * what made the shell's radii refuse to stick.
+ *
+ * So anything saying `outline-none` MUST draw its own indicator, and "it has a
+ * selected or highlighted state" does not count until someone has measured it.
+ * The first version of this comment claimed all 13 call sites were covered, on
+ * the reasoning that dropdown items show `data-[highlighted]` instead of a
+ * ring. A render review then drove the keyboard through them and measured
+ * **zero changed pixels**: the highlight was `--surface-muted` on `--surface`,
+ * 1.05:1. Two of the thirteen had no visible indicator at all, and two more
+ * were tab triggers counted as panels. See `option-highlight.ts` for what
+ * replaced it and why a fill alone cannot do this job.
+ *
+ * Current state: every `outline-none` site draws its own ring, or is a
+ * dialog/drawer/tab *panel* that Radix focuses programmatically and moves focus
+ * out of immediately, or is an arrow-through row wearing the shared bar from
+ * `option-highlight.ts`. Verified by tab-walking all nine routes and
+ * pixel-diffing each control focused against unfocused.
+ */
+@layer base {
+  :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 1px;
+  }
+}
+
+/* Numeric columns line up. */
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scrollable regions: a thin, unobtrusive bar that still shows position. */
+.scroll-thin {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+.scroll-thin::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+.scroll-thin::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+.scroll-thin::-webkit-scrollbar-thumb:hover {
+  background: var(--fg-subtle);
+  background-clip: content-box;
+}
+.scroll-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Shimmer for skeletons. */
+@keyframes shimmer {
+  100% {
+    transform: translateX(100%);
+  }
+}
+.skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--surface-sunken);
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.65),
+    transparent
+  );
+  animation: shimmer 1.6s infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after {
+    animation: none;
+  }
+}
+
+/* Popover/dialog entrance — small, fast, never bouncy. */
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-2px);
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+.animate-pop {
+  animation: pop-in 120ms ease-out;
+}
+.animate-fade {
+  animation: fade-in 120ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pop,
+  .animate-fade {
+    animation: none;
+  }
+}

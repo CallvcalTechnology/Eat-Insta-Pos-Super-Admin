@@ -1,0 +1,113 @@
+# eatinsta-pos-admin
+
+Our own small admin for the Eatinsta POS pilot (EATINSTA_O1_TRACKING_PLAN, Part W).
+It makes **activation keys** (with their QR code and a WhatsApp-ready message),
+revokes them, and lists the **installs** of the app that check in with them.
+
+It is not a restaurant's dashboard (that is `pos-business`) and it is not
+`Pos/eatinsta-admin` (Nolia's live admin for a different backend, which this repo
+never touches). It talks to **pos-backend**: `/v1/auth/*` to sign in, then
+`/v1/platform/*`, which only a **platform admin** may call.
+
+Next.js 16.4 (App Router, Turbopack) · React 19.3 · TypeScript 5 · Tailwind CSS 4 ·
+TanStack Query 5 · Radix primitives: pos-business's stack and versions.
+
+---
+
+## Running it
+
+| What | Port | Command |
+|---|---|---|
+| pos-backend for the admin | `4210` | in pos-backend: `PORT=4210 CORS_ORIGINS=http://localhost:3310,http://localhost:3311 npm run dev` |
+| The admin, development | `3310` | `npm run dev` |
+| The admin, production build | `3311` | `npm run build && npm run start` |
+
+```bash
+npm ci
+cp .env.example .env.local     # optional: the defaults point at pos-backend on :4210
+npm run dev                    # http://localhost:3310
+```
+
+Use the production build (`:3311`) for any check by eye: the development server
+can serve stale CSS.
+
+**Signing in needs a platform admin.** Being a pos-backend user is not enough. In
+pos-backend, against its own database:
+
+```bash
+npm run platform-admin -- grant --login owner@spice-route.test --note "local"
+npm run platform-admin -- list
+npm run platform-admin -- revoke --login owner@spice-route.test
+```
+
+A signed-in account that is not a platform admin sees "This account is not an
+Eatinsta admin" and Sign out, and nothing else. The server refuses every
+`/v1/platform` call from it anyway; the screen only says so.
+
+### Settings
+
+Both are read at **build** time (Next inlines `NEXT_PUBLIC_*`), so rebuild after a change.
+
+| Name | Default | Meaning |
+|---|---|---|
+| `NEXT_PUBLIC_API_BASE` | `http://localhost:4210` | pos-backend's address. Its `CORS_ORIGINS` must list this admin's origin. |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | empty | The Google "Web application" OAuth client ID (pos-backend's `GOOGLE_CLIENT_ID`). Empty hides "Continue with Google". |
+
+---
+
+## How sign-in works here
+
+- **Sign-in only.** Mobile code, email and password, or Google. There is no
+  sign-up: a number with no account is told "No Eatinsta admin account for this
+  number." and `/v1/auth/signup/phone` is never called. pos-backend still
+  creates an account for a new Google user (as it does for pos-business); that
+  account lands on the not-an-admin state.
+- **Tokens live in `sessionStorage`** (`eia.accessToken`, `eia.refreshToken`,
+  `eia.tenantId`), never `localStorage`: the session ends with the tab.
+- **Several businesses.** An access token is always for one business, and
+  pos-backend answers `accessToken: null` to someone with several. The admin then
+  picks the first with `POST /v1/auth/refresh` before anything else, stores it,
+  and sends it with every later refresh. An account with no business cannot hold
+  an access token and cannot use the admin.
+
+---
+
+## Where the code comes from
+
+The admin is built from **pos-business's own components, copied at `ee9e134`**, so
+it looks the same. A file copied unchanged starts with
+`// From pos-business ee9e134; keep in step.`; a file copied and changed says
+which file it came from and what changed. `package.json` and `package-lock.json`
+are pos-business's, with unused packages removed by `npm uninstall`, so every
+shared package keeps pos-business's resolved version.
+
+```
+src/
+  app/
+    (app)/            behind RequireAuth → RequirePlatformAdmin → the shell
+    login/            sign-in only
+  components/
+    ui/               pos-business's primitives, unchanged
+    shell/            the shell; the sidebar's footer is the signed-in admin
+    auth/             pos-business's sign-in, in sign-in mode only
+    frame/            ListPage (the one list frame), Pagination, the admin gate
+  lib/
+    api/              client (sessionStorage, refresh with the business), endpoints, types
+    session.tsx       the signed-in platform admin and Sign out
+```
+
+**ListPage** is the one frame both list pages use: pos-business's Menu page frame
+(card, toolbar with the search first and the filters last, loading, error and
+empty states inside the card, then the table and its pagination). No page builds
+its own card or toolbar.
+
+---
+
+## Checks
+
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
