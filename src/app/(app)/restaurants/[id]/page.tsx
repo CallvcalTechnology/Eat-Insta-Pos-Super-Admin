@@ -144,7 +144,9 @@ function StoreFacts({ store: s }: { store: RestaurantDetail }) {
             ),
           },
           { label: 'Last hello', value: formatDateTime(up?.lastHelloAt) },
-          { label: 'Last upload', value: formatDateTime(up?.lastPushAt) },
+          // The store's latest upload from any of its phones, as the list
+          // sorts and Insights says; each phone's own push is in Devices.
+          { label: 'Last upload', value: formatDateTime(s.lastUploadAt) },
           { label: 'Phone clock', value: skewText(up?.clockSkewSeconds) },
           { label: 'App version', value: up ? versionText(up) : '—' },
           {

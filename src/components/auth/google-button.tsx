@@ -20,12 +20,16 @@
 
 import * as React from 'react';
 import { authApi } from '@/lib/api/endpoints';
+import { describeError } from '@/lib/describe-error';
 import { AuthAlert, type AuthMode, type FinishAuth } from './auth-screen';
 
 /** Inlined at build time by Next, so an unset variable is an empty string. */
 export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? '';
 
 const GIS_SRC = 'https://accounts.google.com/gsi/client';
+
+/** What the button says when the exchange failed and nothing better is known. */
+export const GOOGLE_SIGN_IN_FAILED = 'Google sign-in failed. Please try again.';
 
 interface GisIdApi {
   initialize(config: { client_id: string; callback: (r: { credential?: string }) => void }): void;
@@ -85,7 +89,10 @@ export function GoogleButton({ mode, finish }: { mode: AuthMode; finish: FinishA
         // rule the code and email paths follow.
         finish(result, result.isNewUser ? 'signup' : mode);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Google sign-in failed. Please try again.');
+        // Our own words for anything but a 4xx: a non-production pos-backend
+        // sends the exception's own text for a 5xx (the websites' security
+        // review, finding 8).
+        setError(describeError(err, GOOGLE_SIGN_IN_FAILED));
       } finally {
         setBusy(false);
       }

@@ -1,4 +1,4 @@
-// From eatinsta-insights 830a345 (test/overview.test.tsx); keep in step.
+// From eatinsta-insights 46d1839 (test/overview.test.tsx); keep in step.
 // Overview from the shared sales cases: the eight tiles and their changes, the
 // daily chart against the previous period, the hours from the business day's
 // start, dated-ahead bills told about, and a table behind every chart.
@@ -130,7 +130,12 @@ describe('Overview', () => {
       .getAllByRole('rowheader')
       .map((h) => h.textContent);
     expect(weekdays).toEqual(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
-    // No markup from data, anywhere.
-    expect(document.querySelector('[dangerouslySetInnerHTML]')).toBeNull();
+    // No markup from data. React never emits a `dangerouslySetInnerHTML`
+    // ATTRIBUTE, so looking for one could not fail and proved nothing (the
+    // websites' security review, finding 8): the real guard is the eslint rule
+    // `react/no-danger`, which each site pins with a lint probe of its own.
+    // What is worth asserting here is that nothing on the page is an element
+    // only raw HTML could have put there.
+    expect(document.querySelectorAll('script, img, iframe, object, embed')).toHaveLength(0);
   });
 });

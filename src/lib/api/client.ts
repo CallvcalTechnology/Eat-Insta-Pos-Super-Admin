@@ -421,7 +421,10 @@ export async function startSession(tokens: Tokens): Promise<void> {
     anonymous: true,
   });
   if (!picked.accessToken) {
-    throw new ApiError('INTERNAL', 'Could not sign in. Please try again.', 500);
+    // Status 0: nothing failed over HTTP — the answer simply held no session
+    // this client can use. `describeError` shows a status-0 sentence as ours,
+    // which this is; a 500 here would be read as the server's and replaced.
+    throw new ApiError('INTERNAL', 'Could not sign in. Please try again.', 0);
   }
   tokenStore.save({ accessToken: picked.accessToken, refreshToken: picked.refreshToken }, first.tenantId);
 }

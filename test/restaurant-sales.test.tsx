@@ -47,6 +47,7 @@ const store = (over: Partial<RestaurantDetail> = {}): RestaurantDetail => ({
   adoptedAt: '2026-12-07T09:00:00.000Z',
   uploadStatus: 'ON',
   uploader: null,
+  lastUploadAt: '2026-12-12T12:30:00.000Z',
   dataFrom: 20261101,
   dataTo: 20261212,
   last30: { bills: 41, netMinor: 1834500 },

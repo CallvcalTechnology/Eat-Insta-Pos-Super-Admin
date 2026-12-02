@@ -66,11 +66,18 @@ describe('ListPage', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Loading installs…');
     expect(screen.queryByText('the table')).toBeNull();
 
+    // A 5xx's own sentence is never shown: a pos-backend that is not
+    // NODE_ENV=production sends the exception's text (the websites' security
+    // review, finding 8).
     const refetch = vi.fn();
-    rerender(<Page query={{ ...idle, isError: true, error: new ApiError('INTERNAL', 'The server is down', 500), refetch }} />);
+    rerender(<Page query={{ ...idle, isError: true, error: new ApiError('INTERNAL', 'TypeError at line 12 of listInstalls', 500), refetch }} />);
     expect(cardOf()).toBe(card);
     expect(card).toContainElement(screen.getByRole('alert'));
-    expect(screen.getByRole('alert')).toHaveTextContent('The server is down');
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong. Please try again.');
+    expect(screen.getByRole('alert')).not.toHaveTextContent('TypeError');
+    // A 4xx is worded for a person, so it is shown as it came.
+    rerender(<Page query={{ ...idle, isError: true, error: new ApiError('FORBIDDEN', 'This store is not yours.', 403), refetch }} />);
+    expect(screen.getByRole('alert')).toHaveTextContent('This store is not yours.');
     await user.click(screen.getByRole('button', { name: 'Try again' }));
     expect(refetch).toHaveBeenCalledTimes(1);
 

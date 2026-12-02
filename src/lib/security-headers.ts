@@ -45,11 +45,68 @@ export function contentSecurityPolicy({ apiBase, googleClientId, dev = false }: 
   return directives.map(([name, values]) => `${name} ${values.join(' ')}`).join('; ');
 }
 
+/**
+ * HTTPS from the first visit on. The session lives in the browser's storage by
+ * decision (M2a-R31), so one answer served over `http://` on a hostile network
+ * is enough to take it; this makes the browser refuse to ask over `http://`
+ * again for two years, subdomains included.
+ *
+ * NOT `preload`: that is a submission to a list built into browsers, and a
+ * promise that every present and future subdomain is HTTPS. It is the owner's
+ * decision about the domain, not this file's.
+ */
+export const STRICT_TRANSPORT_SECURITY = 'max-age=63072000; includeSubDomains';
+
+/**
+ * Every powerful browser feature neither site uses, switched off — for these
+ * pages and for anything they frame. Both sites are tables, charts and a
+ * sign-in button: no camera, no microphone, no location, no sensors, no
+ * payment, no device port, nothing to play, and no interest in the viewer's
+ * topics. An empty allow-list `()` means "nobody, not even this origin".
+ *
+ * Left out on purpose: `publickey-credentials-get` and
+ * `identity-credentials-get`, whose default allow-list is already `self` and
+ * which Google Identity Services' own iframe may ask for. A feature a browser
+ * does not know is ignored, so naming one costs nothing.
+ */
+export const PERMISSIONS_POLICY = [
+  'accelerometer',
+  'ambient-light-sensor',
+  'autoplay',
+  'battery',
+  'bluetooth',
+  'browsing-topics',
+  'camera',
+  'display-capture',
+  'encrypted-media',
+  'gamepad',
+  'geolocation',
+  'gyroscope',
+  'hid',
+  'idle-detection',
+  'local-fonts',
+  'magnetometer',
+  'microphone',
+  'midi',
+  'payment',
+  'picture-in-picture',
+  'screen-wake-lock',
+  'serial',
+  'usb',
+  'xr-spatial-tracking',
+]
+  .map((feature) => `${feature}=()`)
+  .join(', ');
+
 export function securityHeaders(input: CspInput): { key: string; value: string }[] {
   return [
     { key: 'Content-Security-Policy', value: contentSecurityPolicy(input) },
     { key: 'X-Frame-Options', value: 'DENY' },
     { key: 'Referrer-Policy', value: 'no-referrer' },
     { key: 'X-Content-Type-Options', value: 'nosniff' },
+    // Not from `next dev`: a browser ignores HSTS from an http origin anyway,
+    // and a developer's own machine is not something to pin to https.
+    ...(input.dev ? [] : [{ key: 'Strict-Transport-Security', value: STRICT_TRANSPORT_SECURITY }]),
+    { key: 'Permissions-Policy', value: PERMISSIONS_POLICY },
   ];
 }

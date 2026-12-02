@@ -1,4 +1,4 @@
-// From eatinsta-insights 830a345 (test/items.test.tsx); keep in step.
+// From eatinsta-insights 46d1839 (test/items.test.tsx); keep in step.
 // Items: the toolbar switches items and categories, rows keep the server's
 // order, the totals close the table, and every name a phone sent is shown
 // through displayText.
@@ -17,8 +17,8 @@ const bodyRows = () =>
   Array.from(document.querySelectorAll('tbody tr')).map((tr) => Array.from(tr.querySelectorAll('td')).map((td) => td.textContent));
 
 /** The reviewer's probe (M7): direction controls, markup, and a Cyrillic look-alike "а". */
-const PROBE = 'Pаneer ‮akkit‬ <img src=x onerror=alert(1)>';
-const CONTROLS = /[‪-‮⁦-⁩]/;
+const PROBE = 'Pаneer ‮akkit‬‏ 10-20 <img src=x onerror=alert(1)>';
+const CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
 
 describe('Items', () => {
   it("items and categories switch in the toolbar and keep the server's order", async () => {
@@ -59,7 +59,7 @@ describe('Items', () => {
     expect(screen.getByText(displayText(PROBE))).toBeInTheDocument();
     expect(screen.getByText('Mains [U+2067]x')).toBeInTheDocument();
     // The look-alike stays visible as text; no control survives, and no element comes from a name.
-    expect(container.textContent).toContain('Pаneer [U+202E]akkit[U+202C]');
+    expect(container.textContent).toContain('Pаneer [U+202E]akkit[U+202C][U+200F] 10-20');
     expect(container.textContent).not.toMatch(CONTROLS);
     expect(container.querySelector('img')).toBeNull();
     // A name that never arrived reads "Unknown".

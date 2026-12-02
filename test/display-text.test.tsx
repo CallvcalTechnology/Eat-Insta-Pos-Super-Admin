@@ -1,6 +1,8 @@
-// Free text from a phone or a form is shown safely: markup stays text (React
-// escapes it) and direction controls are shown as visible marks, so a name
-// cannot reorder itself on screen (security review, M7).
+// Free text from a phone or a form is shown safely ON THE ADMIN'S SCREENS:
+// markup stays text (React escapes it) and direction controls are shown as
+// visible marks, so a name cannot reorder itself on screen (security review,
+// M7). `displayText` itself is pinned codepoint by codepoint in
+// test/display.test.ts, which both sites share.
 
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -21,7 +23,7 @@ vi.mock('next/navigation', () => ({
 
 /** The reviewer's probe. */
 const PROBE = 'Spice ‮gnorw‬ <img src=x onerror=alert(1)>';
-const CONTROLS = /[‪-‮⁦-⁩]/;
+const CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
 
 const install: InstallSummary = {
   id: 'i1',
@@ -57,21 +59,6 @@ const ok = (data: unknown) =>
 
 beforeEach(() => window.sessionStorage.setItem('eia.accessToken', 'access-1'));
 afterEach(() => vi.unstubAllGlobals());
-
-describe('displayText', () => {
-  it('shows each direction control as a visible mark and leaves other text alone', () => {
-    expect(displayText(PROBE)).toBe('Spice [U+202E]gnorw[U+202C] <img src=x onerror=alert(1)>');
-    for (const c of ['‪', '‫', '‬', '‭', '‮', '⁦', '⁧', '⁨', '⁩']) {
-      const shown = displayText(`a${c}b`);
-      expect(shown).not.toMatch(CONTROLS);
-      expect(shown).toBe(`a[U+${c.codePointAt(0)!.toString(16).toUpperCase()}]b`);
-    }
-    expect(displayText('Café Zest — नमस्ते')).toBe('Café Zest — नमस्ते');
-    expect(displayText(null)).toBe('—');
-    expect(displayText('   ')).toBe('—');
-    expect(displayText(undefined, 'Eatinsta admin')).toBe('Eatinsta admin');
-  });
-});
 
 describe('the probe on screen', () => {
   it('the installs table shows the name as text, with no control and no element from it', () => {

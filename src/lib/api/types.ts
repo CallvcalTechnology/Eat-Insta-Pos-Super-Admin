@@ -275,6 +275,15 @@ export interface RestaurantSummary {
   adoptedAt: string;
   uploadStatus: UploadStatus;
   uploader: RestaurantUploader | null;
+  /**
+   * The latest push of ANY of the store's phones, or null before the first
+   * (pos-backend's addition to D5). This is what "latest upload first" sorts
+   * on and what Insights' own subtitle says, so it is what "Last upload"
+   * shows: a store whose uploader was replaced (M2a-R18) has its last upload
+   * on the phone that was replaced, and `uploader.lastPushAt` would read older
+   * than the sort order (the websites' security review, finding 2).
+   */
+  lastUploadAt: string | null;
   /** The lowest and highest invoice business date held (yyyymmdd), or null when none. */
   dataFrom: number | null;
   dataTo: number | null;

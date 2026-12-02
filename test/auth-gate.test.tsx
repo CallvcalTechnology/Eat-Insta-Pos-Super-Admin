@@ -17,6 +17,7 @@ const gis = vi.hoisted(() => {
 
 import AppLayout from '@/app/(app)/layout';
 import { AuthScreen } from '@/components/auth/auth-screen';
+import { GOOGLE_SIGN_IN_FAILED } from '@/components/auth/google-button';
 import { tokenStore } from '@/lib/api/client';
 
 const replace = vi.fn();
@@ -217,6 +218,21 @@ describe('sign-in', () => {
     expect(calls[1]!.body).toEqual({ refreshToken: 'refresh-token-0000000000000001', tenantId: T1 });
     expect(tokenStore.access).toBe('access-first');
     expect(tokenStore.tenantId).toBe(T1);
+  });
+
+  // The button showed `err.message`, which for a 5xx is the SERVER's sentence
+  // (the websites' security review, finding 8).
+  it("a Google exchange that crashes the server says our own sentence, not the server's", async () => {
+    render(<AuthScreen />);
+    answers['/v1/auth/google'] = () => fail('INTERNAL', 'TypeError: cannot read sub of undefined at verifyIdToken', 500);
+    await waitFor(() => expect(gis.callback).not.toBeNull());
+    await act(async () => gis.callback!({ credential: 'g'.repeat(120) }));
+
+    expect(await screen.findByText(GOOGLE_SIGN_IN_FAILED)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain('TypeError');
+    expect(document.body.textContent).not.toContain('verifyIdToken');
+    expect(tokenStore.access).toBeNull();
+    expect(replace).not.toHaveBeenCalled();
   });
 
   it('an account with no business is told so and stays on sign-in', async () => {

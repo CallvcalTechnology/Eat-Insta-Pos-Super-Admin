@@ -85,7 +85,7 @@ export function RestaurantsTable({ restaurants }: { restaurants: RestaurantSumma
               </TD>
               <TD className="whitespace-nowrap">
                 <span className="inline-flex flex-wrap items-center gap-2">
-                  <span className="text-fg-muted">{relativeTime(r.uploader?.lastPushAt)}</span>
+                  <span className="text-fg-muted">{relativeTime(r.lastUploadAt)}</span>
                   <ClockBadge skewSeconds={r.uploader?.clockSkewSeconds} />
                 </span>
               </TD>

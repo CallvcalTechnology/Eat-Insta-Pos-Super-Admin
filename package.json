@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start -p 3311",
     "lint": "eslint",
-    "test": "vitest run",
+    "test": "vitest run && npm run copies",
+    "copies": "bash scripts/check-insights-copies.sh",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },

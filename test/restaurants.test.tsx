@@ -18,6 +18,7 @@ import RestaurantsPage from '@/app/(app)/restaurants/page';
 import RestaurantPage from '@/app/(app)/restaurants/[id]/page';
 import InstallPage from '@/app/(app)/installs/[id]/page';
 import { NAV } from '@/components/shell/sidebar';
+import { formatDateTime } from '@/lib/format';
 import type {
   DayFigures,
   FigureCheck,
@@ -63,6 +64,7 @@ const summary = (over: Partial<RestaurantSummary> = {}): RestaurantSummary => ({
     appBuild: 1,
     clockSkewSeconds: 2,
   },
+  lastUploadAt: ago(20_000),
   dataFrom: 20261201,
   dataTo: 20261212,
   last30: { bills: 41, netMinor: 1834500 },
@@ -256,6 +258,35 @@ describe('the stores list', () => {
     expect(push).toHaveBeenCalledWith('/restaurants/s2');
   });
 
+  // The server sorts this list by `lastUploadAt` = the latest push of ANY of the
+  // store's phones. The column used to read `uploader.lastPushAt`, so a store
+  // whose uploader was replaced (M2a-R18) sat at the top of "latest upload
+  // first" with a dash or an older time in the cell, and disagreed with the
+  // same store's Insights subtitle (the websites' security review, finding 2).
+  it("Last upload is the store's latest upload, not the uploading phone's own", async () => {
+    answer = () =>
+      paged([
+        // The phone that pushed last has been replaced, so there is no uploader.
+        summary({ id: 'r1', name: 'Replaced Phone Diner', uploader: null, lastUploadAt: ago(90_000) }),
+        // The new phone has pushed nothing yet; the replaced one pushed 3 h ago.
+        summary({
+          id: 'r2',
+          name: 'New Phone Diner',
+          uploader: { ...summary().uploader!, lastPushAt: null, clockSkewSeconds: null },
+          lastUploadAt: ago(3 * 3600_000),
+        }),
+        // Nothing has ever been uploaded: a dash, as before.
+        summary({ id: 'r3', name: 'Silent Diner', uploader: null, lastUploadAt: null }),
+      ]);
+    renderWithProviders(<RestaurantsPage />);
+    const [r1, r2, r3] = await rowsOf();
+
+    const upload = (row: HTMLElement) => within(row).getAllByRole('cell')[4]!.textContent;
+    expect(upload(r1!)).toContain('1 min ago');
+    expect(upload(r2!)).toContain('3 h ago');
+    expect(upload(r3!)).toBe('—');
+  });
+
   it('the search and the status filter reach the API as q and status', async () => {
     const user = userEvent.setup();
     renderWithProviders(<RestaurantsPage />);
@@ -330,6 +361,10 @@ describe("a store's page", () => {
     answer = () =>
       ok(
         detail({
+          // The replaced phone pushed last: the store's page says the STORE's
+          // last upload, as the list does; each phone's own push is in Devices.
+          uploader: { ...summary().uploader!, lastPushAt: '2026-12-08T08:00:00.000Z' },
+          lastUploadAt: '2026-12-12T12:30:00.000Z',
           devices: [
             device(),
             device({
@@ -365,6 +400,8 @@ describe("a store's page", () => {
     expect(within(facts).getByText('On').className).toContain('text-success');
     expect(within(facts).getByText('Figures match')).toBeInTheDocument();
     expect(facts).toHaveTextContent('1 Dec 2026 – 12 Dec 2026');
+    expect(within(facts).getByText('Last upload').nextElementSibling).toHaveTextContent(formatDateTime('2026-12-12T12:30:00.000Z'));
+    expect(within(facts).getByText('Last hello').nextElementSibling).toHaveTextContent(formatDateTime(summary().uploader!.lastHelloAt));
 
     const devices = section('Devices');
     const [a, b] = bodyRows(devices);

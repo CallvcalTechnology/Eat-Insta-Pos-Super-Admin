@@ -5,13 +5,21 @@ store's analytics with Eatinsta Insights' own components, so the two sites
 cannot drift apart.
 
 - **Copied from eatinsta-insights `830a345`** (I3), verbatim: `src/lib/analytics/*`,
-  `src/components/analytics/**`, `test/cases.ts` and the section tests
+  `src/components/analytics/**`, `test/cases.ts`, `test/display.test.ts` and the
+  section tests
   (`test/{format,overview,items,payments,orders,staff,adjustments,tax}.test.ts(x)`).
-  Each carries `// From eatinsta-insights 830a345 (<path>); keep in step.` as its
-  first line, and nothing else in it changes.
-- `scripts/check-insights-copies.sh <path to eatinsta-insights>` compares every
-  such file, after its first line, with `git show <sha>:<path>` there, and each
-  JSON file below whole. It prints nothing when they are equal.
+  Each carries `// From eatinsta-insights <sha> (<path>); keep in step.` as its
+  first line, and nothing else in it changes. The sha records the commit a file
+  was copied FROM; it is not what the check compares against.
+- **`scripts/copies-from-eatinsta-insights.tsv` is the list of every copy**, and
+  `scripts/check-insights-copies.sh` is run by `npm test` (`npm run copies`).
+  It proves each copy exists, carries its provenance line, and equals Insights'
+  file at Insights' CURRENT head — so neither deleting a copy nor dropping its
+  line passes any more, and Insights moving away from one is noticed (the
+  websites' security review, findings 1 and 6; `test/copies.test.ts` pins the
+  check itself). It finds the repo next to this one, or takes its path; with `-`
+  it checks the list alone, for the moment a shared change is landing in both
+  sites at once.
 
 ## Files that cannot carry a line
 
