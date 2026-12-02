@@ -1,0 +1,174 @@
+'use client';
+
+// React Query hooks for Admin Management. A change refreshes its list, the audit trail it wrote to,
+// and `me` when it may have changed what this admin can open.
+
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { toast } from 'sonner';
+import { platformApi } from '@/lib/api/endpoints';
+import type {
+  AdminCreate,
+  AdminInvite,
+  AdminListQuery,
+  AdminSettingsChange,
+  AdminUpdate,
+  ApiLogQuery,
+  AuditQuery,
+  RoleSave,
+  ServerLogLevel,
+} from '@/lib/api/types';
+import { describeError } from '@/lib/describe-error';
+import { ME_QUERY_KEY } from '@/lib/session';
+
+function useRefresh(...keys: string[]) {
+  const qc = useQueryClient();
+  return () => {
+    for (const key of [...keys, 'audit']) void qc.invalidateQueries({ queryKey: [key] });
+    void qc.invalidateQueries({ queryKey: ME_QUERY_KEY });
+  };
+}
+
+const failed = (e: unknown) => {
+  toast.error(describeError(e));
+};
+
+// ── admin users ──
+
+export function useAdmins(q: AdminListQuery) {
+  return useQuery({
+    queryKey: ['admins', 'list', q],
+    queryFn: ({ signal }) => platformApi.admins.list(q, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Errors stay with the form that made them (field messages), so no toast here. */
+export function useAddAdmin() {
+  const refresh = useRefresh('admins', 'roles');
+  return useMutation({
+    mutationFn: (body: AdminInvite | AdminCreate) => ('password' in body ? platformApi.admins.create(body) : platformApi.admins.invite(body)),
+    onSuccess: (admin) => {
+      refresh();
+      toast.success(`${admin.name} is an admin now`);
+    },
+  });
+}
+
+export function useUpdateAdmin() {
+  const refresh = useRefresh('admins', 'roles');
+  return useMutation({
+    mutationFn: ({ id, ...body }: AdminUpdate & { id: string }) => platformApi.admins.update(id, body),
+    onSuccess: (admin) => {
+      refresh();
+      toast.success(`${admin.name} updated`);
+    },
+    onError: failed,
+  });
+}
+
+export function useRemoveAdmin() {
+  const refresh = useRefresh('admins', 'roles');
+  return useMutation({
+    mutationFn: ({ id, restore }: { id: string; restore: boolean }) =>
+      restore ? platformApi.admins.restore(id) : platformApi.admins.remove(id),
+    onSuccess: (admin, { restore }) => {
+      refresh();
+      toast.success(restore ? `${admin.name} is back` : `${admin.name} removed`);
+    },
+    onError: failed,
+  });
+}
+
+// ── roles and store role templates ──
+
+export type RoleKind = 'roles' | 'roleTemplates';
+
+export function useRoleBoard(kind: RoleKind, deleted = false) {
+  return useQuery({
+    queryKey: [kind, 'list', deleted],
+    queryFn: ({ signal }) => platformApi[kind].list(deleted, signal),
+  });
+}
+
+/** Errors stay with the form that made them. */
+export function useCreateRole(kind: RoleKind) {
+  const refresh = useRefresh(kind);
+  return useMutation({
+    mutationFn: (body: RoleSave & { name: string }) => platformApi[kind].create(body),
+    onSuccess: (role) => {
+      refresh();
+      toast.success(`${role.name} added`);
+    },
+  });
+}
+
+export function useSaveRole(kind: RoleKind) {
+  const refresh = useRefresh(kind, 'admins');
+  return useMutation({
+    mutationFn: ({ id, ...body }: RoleSave & { id: string }) => platformApi[kind].update(id, body),
+    onSuccess: (role) => {
+      refresh();
+      toast.success(`${role.name} saved`);
+    },
+    onError: failed,
+  });
+}
+
+export function useDeleteRole(kind: RoleKind) {
+  const refresh = useRefresh(kind);
+  return useMutation({
+    mutationFn: ({ id, restore }: { id: string; restore: boolean }) =>
+      restore ? platformApi[kind].restore(id) : platformApi[kind].remove(id),
+    onSuccess: (role, { restore }) => {
+      refresh();
+      toast.success(restore ? `${role.name} restored` : `${role.name} deleted`);
+    },
+    onError: failed,
+  });
+}
+
+// ── logs ──
+
+export function useAuditLogs(q: AuditQuery) {
+  return useQuery({
+    queryKey: ['audit', 'list', q],
+    queryFn: ({ signal }) => platformApi.auditLogs(q, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useApiLogs(q: ApiLogQuery) {
+  return useQuery({
+    queryKey: ['api-logs', q],
+    queryFn: ({ signal }) => platformApi.apiLogs(q, signal),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+}
+
+export function useServerLogs(q: { q?: string; level?: ServerLogLevel }) {
+  return useQuery({
+    queryKey: ['server-logs', q],
+    queryFn: ({ signal }) => platformApi.serverLogs(q, signal),
+    placeholderData: keepPreviousData,
+    staleTime: 0,
+  });
+}
+
+// ── settings ──
+
+export function useAdminSettings() {
+  return useQuery({ queryKey: ['settings'], queryFn: platformApi.settings.get });
+}
+
+export function useSaveSettings() {
+  const refresh = useRefresh('settings');
+  return useMutation({
+    mutationFn: (body: AdminSettingsChange) => platformApi.settings.update(body),
+    onSuccess: () => {
+      refresh();
+      toast.success('Settings saved');
+    },
+    onError: failed,
+  });
+}

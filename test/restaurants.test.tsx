@@ -17,7 +17,7 @@ import { caseAnswer } from './cases';
 import RestaurantsPage from '@/app/(app)/restaurants/page';
 import RestaurantPage from '@/app/(app)/restaurants/[id]/page';
 import InstallPage from '@/app/(app)/installs/[id]/page';
-import { NAV } from '@/components/shell/sidebar';
+import { NAV } from '@/lib/nav';
 import { formatDateTime } from '@/lib/format';
 import type {
   DayFigures,
@@ -294,6 +294,7 @@ describe('the stores list', () => {
     await waitFor(() => expect(list()).toHaveLength(1));
     expect(list()[0]!.query.get('status')).toBeNull();
     expect(screen.getByRole('textbox', { name: 'Search stores' })).toHaveAttribute('placeholder', 'Search stores…');
+    await user.click(screen.getByRole('button', { name: /^Filters/ }));
     expect(within(screen.getByRole('tablist', { name: 'Status' })).getAllByRole('tab').map((t) => t.textContent)).toEqual([
       'All',
       'Active',
@@ -302,6 +303,7 @@ describe('the stores list', () => {
 
     await user.type(screen.getByRole('textbox', { name: 'Search stores' }), 'zest');
     await waitFor(() => expect(list().at(-1)!.query.get('q')).toBe('zest'));
+    await user.click(screen.getByRole('button', { name: /^Filters/ }));
     await user.click(screen.getByRole('tab', { name: 'Erased' }));
     await waitFor(() => expect(list().at(-1)!.query.get('status')).toBe('ERASED'));
     expect(list().at(-1)!.query.get('q')).toBe('zest');
@@ -701,7 +703,7 @@ describe('the admin itself', () => {
   });
 
   it('Stores is the first entry of the rail; the landing page stays Installs', () => {
-    expect(NAV.map((n) => [n.href, n.label])).toEqual([
+    expect(NAV[0]!.children.map((n) => [n.href, n.label])).toEqual([
       ['/restaurants', 'Stores'],
       ['/installs', 'Installs'],
       ['/keys', 'Activation keys'],

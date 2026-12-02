@@ -219,6 +219,7 @@ describe('the installs list', () => {
     await waitFor(() => expect(list()).toHaveLength(1));
     await user.type(screen.getByRole('textbox', { name: 'Search installs' }), 'zest');
     await waitFor(() => expect(list().at(-1)!.query.get('q')).toBe('zest'));
+    await user.click(screen.getByRole('button', { name: /^Filters/ }));
     await user.click(screen.getByRole('tab', { name: 'Not verified' }));
     await waitFor(() => expect(list().at(-1)!.query.get('verification')).toBe('NONE'));
     // "Verified" is either method: the API takes one, so both are asked.

@@ -1,4 +1,4 @@
-// From pos-business ee9e134; keep in step.
+// From pos-business ee9e134, changed for the admin: Callvcal super admin's sizes and corners (the colours are ours). Keep the rest in step.
 'use client';
 
 import * as React from 'react';
@@ -27,9 +27,9 @@ export function ConfirmDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/25" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-card border border-border bg-surface p-5 shadow-xl outline-none">
-          <Dialog.Title className="text-base font-semibold text-fg">{title}</Dialog.Title>
+        <Dialog.Overlay className="animate-fade fixed inset-0 z-50 bg-black/40" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[18px] bg-surface p-6 shadow-elev-4 outline-none">
+          <Dialog.Title className="text-[18px] font-extrabold tracking-tight text-fg">{title}</Dialog.Title>
           {description ? (
             <Dialog.Description className="mt-2 text-sm text-fg-muted">{description}</Dialog.Description>
           ) : null}

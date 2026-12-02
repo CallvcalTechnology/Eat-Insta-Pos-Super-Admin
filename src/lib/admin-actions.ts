@@ -1,0 +1,50 @@
+// The audit trail's codes in a person's words, and one colour per category (Callvcal's
+// ADMIN_CAT_META, on our tokens). Pages never word these themselves.
+
+import type { AuditCategory } from '@/lib/api/types';
+
+const ACTIONS: Record<string, string> = {
+  'admin.invite': 'Invited an admin',
+  'admin.create': 'Added an admin',
+  'admin.grant': 'Made a Super Admin',
+  'admin.role': 'Changed an admin’s role',
+  'admin.suspend': 'Suspended an admin',
+  'admin.reactivate': 'Reactivated an admin',
+  'admin.remove': 'Removed an admin',
+  'admin.restore': 'Restored an admin',
+  'role.create': 'Added a role',
+  'role.update': 'Updated a role',
+  'role.delete': 'Deleted a role',
+  'role.restore': 'Restored a role',
+  'store_role.create': 'Added a store role template',
+  'store_role.update': 'Updated a store role template',
+  'store_role.delete': 'Deleted a store role template',
+  'store_role.restore': 'Restored a store role template',
+  'settings.update': 'Changed admin settings',
+  'key.create': 'Made an activation key',
+  'key.revoke': 'Revoked an activation key',
+  'install.erase': 'Erased an install’s personal data',
+  'store.erase': 'Erased a store’s sales data',
+  'store.device.revoke': 'Revoked a phone’s sales token',
+};
+
+/** An action the console does not know yet is shown as its code. */
+export const actionText = (action: string): string => ACTIONS[action] ?? action;
+
+export interface CategoryMeta {
+  label: string;
+  /** Text and background classes. */
+  tone: string;
+  dot: string;
+}
+
+export const CATEGORIES: Record<AuditCategory, CategoryMeta> = {
+  MEMBER: { label: 'Member', tone: 'bg-info-soft text-info', dot: 'bg-info' },
+  ROLE: { label: 'Role', tone: 'bg-primary-soft text-primary', dot: 'bg-primary' },
+  SETTINGS: { label: 'Settings', tone: 'bg-warning-soft text-warning', dot: 'bg-warning' },
+  SECURITY: { label: 'Security', tone: 'bg-danger-soft text-danger', dot: 'bg-danger' },
+  STORE: { label: 'Store', tone: 'bg-success-soft text-success', dot: 'bg-success' },
+  INSTALL: { label: 'Install', tone: 'bg-info-soft text-info', dot: 'bg-info' },
+  KEY: { label: 'Key', tone: 'bg-primary-soft text-primary', dot: 'bg-primary' },
+  SYSTEM: { label: 'System', tone: 'bg-surface-sunken text-fg-muted', dot: 'bg-fg-muted' },
+};

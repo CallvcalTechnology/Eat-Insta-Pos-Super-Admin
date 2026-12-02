@@ -1,4 +1,4 @@
-// From pos-business ee9e134; keep in step.
+// From pos-business ee9e134, changed for the admin: Callvcal super admin's sizes and corners (the colours are ours). Keep the rest in step.
 import * as React from 'react';
 import { cn } from '@/lib/utils';
 
@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('rounded-card border border-border bg-surface shadow-[0_1px_2px_rgba(16,22,31,0.04)]', className)}
+      className={cn('rounded-[18px] border border-border bg-surface', className)}
       {...props}
     />
   );
@@ -16,14 +16,14 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
 export function CardToolbar({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn('flex flex-wrap items-center gap-3 border-b border-border px-4 py-3', className)}
+      className={cn('flex flex-wrap items-center gap-3 border-b border-border px-5 py-3.5', className)}
       {...props}
     />
   );
 }
 
 export function CardBody({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn('p-4', className)} {...props} />;
+  return <div className={cn('p-5', className)} {...props} />;
 }
 
 export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {

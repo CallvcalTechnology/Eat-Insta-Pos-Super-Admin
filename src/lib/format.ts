@@ -30,8 +30,7 @@ export function formatDate(iso: string | null | undefined): string {
   return d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-/** "30 Nov 2026, 2:05 pm", in this browser's time zone. */
-export function formatDateTime(iso: string | null | undefined): string {
+function dateTime(iso: string | null | undefined, seconds: boolean): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
@@ -41,8 +40,15 @@ export function formatDateTime(iso: string | null | undefined): string {
     year: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
+    ...(seconds ? { second: '2-digit' as const } : {}),
   });
 }
+
+/** "30 Nov 2026, 2:05 pm", in this browser's time zone. */
+export const formatDateTime = (iso: string | null | undefined): string => dateTime(iso, false);
+
+/** "30 Nov 2026, 2:05:09 pm": a log line's time. */
+export const formatLogTime = (iso: string | null | undefined): string => dateTime(iso, true);
 
 /** "+919999900001" → "+91 99999 00001". Any other number is shown as stored. Null is a dash. */
 export function formatPhone(e164: string | null | undefined): string {

@@ -44,7 +44,16 @@ const tokens = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-const ME = { userId: 'u1', name: 'Asha Rao', grantedAt: '2026-11-30T10:00:00.000Z' };
+const ROLE = { id: 'r1', key: 'super_admin', name: 'Super Admin', color: '#5b45da', isSuperAdmin: true };
+const ME = {
+  userId: 'u1',
+  name: 'Asha Rao',
+  email: 'asha@eatinsta.test',
+  phone: null,
+  grantedAt: '2026-11-30T10:00:00.000Z',
+  role: ROLE,
+  permissions: ['stores', 'installs', 'keys', 'audit', 'health', 'team', 'settings'],
+};
 
 const ok = (data: unknown, status = 200) =>
   new Response(JSON.stringify({ success: true, data }), { status, headers: { 'content-type': 'application/json' } });
@@ -109,10 +118,23 @@ describe('the platform-admin gate', () => {
     expect(within(nav).getByRole('link', { name: 'Stores' })).toHaveAttribute('href', '/restaurants');
     expect(within(nav).getByRole('link', { name: 'Installs' })).toHaveAttribute('href', '/installs');
     expect(within(nav).getByRole('link', { name: 'Activation keys' })).toHaveAttribute('href', '/keys');
-    // The footer card is the signed-in admin, where pos-business has its business switcher.
+    expect(within(nav).getByRole('link', { name: 'Admin User' })).toHaveAttribute('href', '/admin-users');
+    // The rail's foot is the signed-in admin.
     expect(screen.getByText('Asha Rao')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Switch business' })).toBeNull();
+  });
+
+  it('a role sees only the sections it opens, and is taken to the first one from any other', async () => {
+    tokenStore.save({ accessToken: 'access-1', refreshToken: 'refresh-1' }, T1);
+    answers['/v1/platform/me'] = () => ok({ ...ME, role: { ...ROLE, key: 'support', isSuperAdmin: false }, permissions: ['keys', 'audit'] });
+    renderGate(); // on /installs, which this role does not open
+
+    const nav = await screen.findByRole('navigation', { name: 'Main' });
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Activation keys', 'Admin Activity', 'Audit Logs']);
+    expect(screen.queryByText('page body')).toBeNull();
+    expect(screen.getByText(/have access to this section/)).toBeInTheDocument();
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/keys'));
   });
 
   it('a signed-in non-admin sees "This account is not an Eatinsta admin" and can sign out', async () => {

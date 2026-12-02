@@ -1,4 +1,4 @@
-// From pos-business ee9e134; keep in step.
+// From pos-business ee9e134, changed for the admin: Callvcal super admin's sizes and corners (the colours are ours). Keep the rest in step.
 'use client';
 
 import * as React from 'react';
@@ -9,7 +9,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        'h-9 w-full rounded-md border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-subtle',
+        'h-9 w-full rounded-[10px] border border-border bg-surface px-3 text-[13px] text-fg placeholder:text-fg-subtle',
         'disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-fg-subtle',
         'aria-[invalid=true]:border-danger',
         className,
@@ -27,7 +27,7 @@ export const Textarea = React.forwardRef<
   <textarea
     ref={ref}
     className={cn(
-      'min-h-20 w-full rounded-md border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle',
+      'min-h-20 w-full rounded-[10px] border border-border bg-surface px-3 py-2 text-[13px] text-fg placeholder:text-fg-subtle',
       'aria-[invalid=true]:border-danger',
       className,
     )}

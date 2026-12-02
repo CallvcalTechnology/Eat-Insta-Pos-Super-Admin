@@ -1,4 +1,4 @@
-// From pos-business ee9e134; keep in step.
+// From pos-business ee9e134, changed for the admin: Callvcal super admin's sizes and corners (the colours are ours). Keep the rest in step.
 'use client';
 
 import * as React from 'react';
@@ -22,7 +22,7 @@ export function RowMenu({ children, label = 'Actions' }: { children: React.React
         <DropdownMenu.Content
           align="end"
           sideOffset={4}
-          className="z-50 min-w-44 overflow-hidden rounded-md border border-border bg-surface p-1 shadow-lg"
+          className="z-50 min-w-[210px] overflow-hidden rounded-[14px] border border-border bg-surface p-1 shadow-elev-3"
         >
           {children}
         </DropdownMenu.Content>
@@ -39,7 +39,7 @@ export function RowMenuItem({
   return (
     <DropdownMenu.Item
       className={cn(
-        'flex cursor-pointer select-none items-center gap-2 rounded px-2.5 py-2 text-sm outline-none',
+        'flex cursor-pointer select-none items-center gap-2.5 rounded-[10px] px-3 py-2 text-[13px] font-medium outline-none [&_svg]:size-3.5',
         OPTION_ROW,
         'data-[disabled]:pointer-events-none data-[disabled]:opacity-40',
         danger

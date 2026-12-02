@@ -1,4 +1,4 @@
-// From pos-business ee9e134; keep in step.
+// From pos-business ee9e134, changed for the admin: Callvcal super admin's sizes and corners (the colours are ours). Keep the rest in step.
 'use client';
 
 /**
@@ -51,7 +51,7 @@ export interface SelectProps {
 }
 
 const triggerBase =
-  'inline-flex w-full items-center justify-between gap-2 rounded-md border bg-surface text-left text-sm ' +
+  'inline-flex w-full items-center justify-between gap-2 rounded-[10px] border bg-surface text-left text-[13px] ' +
   'text-fg transition-colors outline-none ' +
   'data-[placeholder]:text-fg-subtle ' +
   'hover:border-border-strong ' +

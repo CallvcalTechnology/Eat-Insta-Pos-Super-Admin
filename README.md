@@ -1,12 +1,18 @@
 # eatinsta-pos-admin
 
-Our own small admin for the Eatinsta POS pilot (EATINSTA_O1_TRACKING_PLAN, Part W).
+Eatinsta's super admin: the one console for everything we run, online and offline.
+It began as the POS pilot's small admin (EATINSTA_O1_TRACKING_PLAN, Part W).
 It makes **activation keys** (with their QR code and a WhatsApp-ready message),
 revokes them, and lists the **installs** of the app that check in with them and
 the **stores** whose phone sends its sales (EATINSTA_M2A_INSIGHTS_PLAN): their
 phones, the figure checks, its sales (the analytics Eatinsta Insights shows the
 owner, drawn by Insights' own components), erasing a store's sales on request, and
 revoking one phone's sales token.
+
+**Admin Management** (from Callvcal's super admin, on our own data): admin users, roles,
+the permission matrix, the roles a new store starts with, Admin Activity, Audit Logs, API Logs,
+Server Logs and Admin Settings. What an admin sees, in the rail and in ⌘K, is what their role
+opens; pos-backend checks it again on every request.
 
 It is not a store's own dashboard (that is `pos-business`) and it is not
 `Pos/eatinsta-admin` (Nolia's live admin for a different backend, which this repo
@@ -35,8 +41,9 @@ npm run dev                    # http://localhost:3310
 Use the production build (`:3311`) for any check by eye: the development server
 can serve stale CSS.
 
-**Signing in needs a platform admin.** Being a pos-backend user is not enough. In
-pos-backend, against its own database:
+**Signing in needs a platform admin.** Being a pos-backend user is not enough. A Super
+Admin adds people on the Admin User page. For the first one, or to get back in, in
+pos-backend, against its own database (a grant gives the Super Admin role):
 
 ```bash
 npm run platform-admin -- grant --login owner@spice-route.test --note "local"
@@ -78,8 +85,14 @@ Both are read at **build** time (Next inlines `NEXT_PUBLIC_*`), so rebuild after
 
 ## Where the code comes from
 
-The admin is built from **pos-business's own components, copied at `ee9e134`**, so
-it looks the same. A file copied unchanged starts with
+**The layout is Callvcal super admin's** (`callvcal-parking-ecosys/Callvcal_super_admin`): the
+272px rail with groups, the 64px top bar (⌘K, theme, bell, account), the list toolbar with one
+Filters button, the table card and its pager, the role cards. Measured against it, not only read.
+**The colours are ours**: every one is a token in `globals.css` (light is pos-business's; `.dark`
+turns the same tokens over). What Callvcal mocks (its bell, activity, logs and settings) is real here,
+and a setting with nothing behind it was not copied.
+
+The rest is built from **pos-business's own components, copied at `ee9e134`**. A file copied unchanged starts with
 `// From pos-business ee9e134; keep in step.`; a file copied and changed says
 which file it came from and what changed. `package.json` and `package-lock.json`
 are pos-business's, with unused packages removed by `npm uninstall`, so every
@@ -93,19 +106,20 @@ src/
   components/
     ui/               pos-business's primitives, unchanged (tabs: its Menu tabs, taking the tabs as props)
     analytics/        Eatinsta Insights' analytics components, verbatim (PROVENANCE.md)
-    shell/            the shell; the sidebar's footer is the signed-in admin
+    shell/            the rail, the top bar, ⌘K
+    admin/            Admin Management's pieces (role cards, dialogs, chips, export)
     auth/             pos-business's sign-in, in sign-in mode only
     frame/            ListPage (the one list frame), Pagination, the admin gate
   lib/
     analytics/        Insights' answer types, money format, period and displayText, verbatim
     api/              client (sessionStorage, refresh with the business), endpoints, types
+    nav.ts            the sections and the capability each needs: adding one is one line here
     session.tsx       the signed-in platform admin and Sign out
 ```
 
-**ListPage** is the one frame every list page uses (stores, installs, keys): pos-business's Menu page frame
-(card, toolbar with the search first and the filters last, loading, error and
-empty states inside the card, then the table and its pagination). No page builds
-its own card or toolbar.
+**ListPage** is the one frame every list page uses: the toolbar (search left; Filters, then the
+page's actions, right), loading, error and empty states inside the card, then the table and its
+pagination. No page builds its own card or toolbar.
 
 ---
 

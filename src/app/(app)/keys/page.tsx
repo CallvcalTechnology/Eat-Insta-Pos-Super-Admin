@@ -1,7 +1,7 @@
 'use client';
 
 // Activation keys: the keys we give to pilot restaurants, newest first. The
-// frame is ListPage (pos-business's Menu frame); this page only fills it.
+// frame is ListPage; this page only fills it.
 
 import * as React from 'react';
 import Link from 'next/link';
@@ -13,34 +13,21 @@ import { RevokeKeyDialog } from '@/components/keys/revoke-key-dialog';
 import { KeyStatusBadge, RestaurantsBadge } from '@/components/status/badges';
 import { Button } from '@/components/ui/button';
 import { RowMenu, RowMenuItem, RowMenuSeparator } from '@/components/ui/menu';
-import { Segmented } from '@/components/ui/segmented';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { displayText, formatDate, formatPhone, relativeTime } from '@/lib/format';
-import { useDebounced } from '@/lib/hooks/debounce';
+import { useListState } from '@/lib/hooks/list-state';
 import { useKeys } from '@/lib/hooks/keys';
 import type { KeyStatus, KeySummary } from '@/lib/api/types';
 
 type StatusFilter = 'all' | KeyStatus;
-const LIMIT = 50;
 
 export default function KeysPage() {
   const router = useRouter();
-  const [search, setSearchState] = React.useState('');
-  const [status, setStatusState] = React.useState<StatusFilter>('all');
-  const [page, setPage] = React.useState(1);
-  const q = useDebounced(search).trim();
+  const list = useListState();
+  const { q } = list;
+  const [status, setStatus] = React.useState<StatusFilter>('all');
 
-  // A filter change returns to page 1 (in the setters, as pos-business does).
-  const setSearch = React.useCallback((v: string) => {
-    setSearchState(v);
-    setPage(1);
-  }, []);
-  const setStatus = React.useCallback((v: StatusFilter) => {
-    setStatusState(v);
-    setPage(1);
-  }, []);
-
-  const query = useKeys({ q: q || undefined, status: status === 'all' ? undefined : status, page, limit: LIMIT });
+  const query = useKeys({ q, status: status === 'all' ? undefined : status, page: list.page, limit: list.limit });
   const rows = query.data?.items ?? [];
 
   const [creating, setCreating] = React.useState(false);
@@ -56,19 +43,20 @@ export default function KeysPage() {
             <Plus /> New key
           </Button>
         }
-        search={{ value: search, onChange: setSearch, placeholder: 'Search keys…', label: 'Search keys' }}
-        filters={
-          <Segmented
-            aria-label="Status"
-            value={status}
-            onChange={setStatus}
-            options={[
+        search={{ value: list.search, onChange: list.setSearch, placeholder: 'Search keys…', label: 'Search keys' }}
+        filters={[
+          {
+            label: 'Status',
+            value: status,
+            none: 'all',
+            onChange: list.refilter(setStatus),
+            options: [
               { value: 'all', label: 'All' },
               { value: 'ACTIVE', label: 'Active' },
               { value: 'REVOKED', label: 'Revoked' },
-            ]}
-          />
-        }
+            ],
+          },
+        ]}
         query={query}
         isEmpty={rows.length === 0}
         empty={
@@ -77,7 +65,7 @@ export default function KeysPage() {
                 title: `No keys match “${q}”`,
                 description: 'Search by short name, who it is for, or phone.',
                 action: (
-                  <Button size="sm" onClick={() => setSearch('')}>
+                  <Button size="sm" onClick={() => list.setSearch('')}>
                     Clear search
                   </Button>
                 ),
@@ -94,7 +82,7 @@ export default function KeysPage() {
                   ),
                 }
         }
-        pagination={{ page, limit: LIMIT, total: query.data?.total ?? 0, onPage: setPage }}
+        pagination={list.pagination(query.data?.total ?? 0)}
       >
         <Table>
           <THead>

@@ -10,6 +10,7 @@ import { DetailPage, Facts, SectionCard } from '@/components/frame/detail-page';
 import { KeyShareCard } from '@/components/keys/key-share-card';
 import { RevokeKeyDialog } from '@/components/keys/revoke-key-dialog';
 import { KeyStatusBadge, RestaurantsBadge } from '@/components/status/badges';
+import { useShell } from '@/components/shell/shell-context';
 import { Button } from '@/components/ui/button';
 import { InstallsTable } from '@/components/installs/installs-table';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
@@ -35,6 +36,8 @@ function KeyView() {
   const query = useKey(id);
   const key = query.data;
   const [revoking, setRevoking] = React.useState(false);
+  // A role may open keys and not installs; the server would refuse the list.
+  const mayOpenInstalls = useShell()?.me.permissions.includes('installs') ?? true;
 
   return (
     <DetailPage
@@ -63,7 +66,7 @@ function KeyView() {
             </SectionCard>
           )}
           <KeyFacts keyDetail={key} />
-          <KeyInstalls keyId={key.id} />
+          {mayOpenInstalls ? <KeyInstalls keyId={key.id} /> : null}
           <RevokeKeyDialog target={revoking ? key : null} onClose={() => setRevoking(false)} />
         </>
       ) : null}

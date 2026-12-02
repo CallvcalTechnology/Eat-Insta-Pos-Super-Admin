@@ -3,6 +3,17 @@
 
 import { api, request } from './client';
 import type {
+  AdminCreate,
+  AdminInvite,
+  AdminListQuery,
+  AdminSettings,
+  AdminSettingsChange,
+  AdminUpdate,
+  AdminUser,
+  ApiLogEntry,
+  ApiLogQuery,
+  AuditEntry,
+  AuditQuery,
   EmailSignupRequest,
   GoogleSignInResult,
   InstallDetail,
@@ -25,6 +36,11 @@ import type {
   RestaurantDetail,
   RestaurantListQuery,
   RestaurantSummary,
+  RoleBoard,
+  RoleCard,
+  RoleSave,
+  ServerLogLevel,
+  ServerLogLine,
   Tokens,
 } from './types';
 import type { Period, Section, SectionAnswer } from '@/lib/analytics/types';
@@ -52,6 +68,15 @@ export const authApi = {
 };
 
 // ── the admin API (pos-backend /v1/platform, platform admins only) ──
+
+/** Console roles and store role templates are the same kind of list, at two addresses. */
+const roleRoutes = (base: string) => ({
+  list: (deleted: boolean, signal?: AbortSignal) => api.get<RoleBoard>(base, { deleted }, signal),
+  create: (body: RoleSave & { name: string }) => api.post<RoleCard>(base, body),
+  update: (id: string, body: RoleSave) => api.patch<RoleCard>(`${base}/${encodeURIComponent(id)}`, body),
+  remove: (id: string) => api.del<RoleCard>(`${base}/${encodeURIComponent(id)}`),
+  restore: (id: string) => api.post<RoleCard>(`${base}/${encodeURIComponent(id)}/restore`),
+});
 
 export const platformApi = {
   /** Who is signed in, if they are a platform admin; 403 FORBIDDEN otherwise. */
@@ -111,5 +136,30 @@ export const platformApi = {
         { period },
         signal,
       ),
+  },
+
+  // ── Admin Management ──
+
+  admins: {
+    list: (q: AdminListQuery = {}, signal?: AbortSignal) => api.get<Paged<AdminUser>>('/v1/platform/admins', { ...q }, signal),
+    /** By mobile number: they sign in with a code. An existing account is added as it is. */
+    invite: (body: AdminInvite) => api.post<AdminUser>('/v1/platform/admins/invite', body),
+    /** A new account with an email and a password. 409 when the email has an account. */
+    create: (body: AdminCreate) => api.post<AdminUser>('/v1/platform/admins/create', body),
+    update: (id: string, body: AdminUpdate) => api.patch<AdminUser>(`/v1/platform/admins/${encodeURIComponent(id)}`, body),
+    remove: (id: string) => api.del<AdminUser>(`/v1/platform/admins/${encodeURIComponent(id)}`),
+    restore: (id: string) => api.post<AdminUser>(`/v1/platform/admins/${encodeURIComponent(id)}/restore`),
+  },
+  roles: roleRoutes('/v1/platform/roles'),
+  roleTemplates: roleRoutes('/v1/platform/role-templates'),
+
+  auditLogs: (q: AuditQuery = {}, signal?: AbortSignal) => api.get<Paged<AuditEntry>>('/v1/platform/audit-logs', { ...q }, signal),
+  apiLogs: (q: ApiLogQuery = {}, signal?: AbortSignal) => api.get<Paged<ApiLogEntry>>('/v1/platform/api-logs', { ...q }, signal),
+  serverLogs: (q: { q?: string; level?: ServerLogLevel } = {}, signal?: AbortSignal) =>
+    api.get<{ items: ServerLogLine[] }>('/v1/platform/server-logs', { ...q }, signal),
+
+  settings: {
+    get: () => api.get<AdminSettings>('/v1/platform/settings'),
+    update: (body: AdminSettingsChange) => api.patch<AdminSettings>('/v1/platform/settings', body),
   },
 };

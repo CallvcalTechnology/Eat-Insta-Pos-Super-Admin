@@ -1,4 +1,4 @@
-// From pos-business ee9e134; keep in step.
+// From pos-business ee9e134, changed for the admin: Callvcal super admin's sizes and corners (the colours are ours). Keep the rest in step.
 import * as React from 'react';
 import { AlertCircle, Inbox, Loader2 } from 'lucide-react';
 import { Button } from './button';
@@ -30,12 +30,12 @@ export function EmptyState({
 }) {
   return (
     <div className={cn(SHELL, className)}>
-      <div className="flex size-10 items-center justify-center rounded-full bg-surface-muted">
-        <Inbox className="size-5 text-fg-subtle" />
+      <div className="flex size-16 items-center justify-center rounded-[18px] bg-primary-soft">
+        <Inbox className="size-[26px] text-primary" />
       </div>
       <div className="space-y-1">
-        <p className="text-sm font-medium text-fg">{title}</p>
-        {description ? <p className="max-w-sm text-sm text-fg-muted">{description}</p> : null}
+        <p className="text-[15px] font-bold text-fg">{title}</p>
+        {description ? <p className="max-w-[340px] text-[13px] leading-[1.6] text-fg-muted">{description}</p> : null}
       </div>
       {action}
     </div>

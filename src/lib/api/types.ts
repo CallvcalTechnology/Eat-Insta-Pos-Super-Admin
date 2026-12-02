@@ -119,12 +119,164 @@ export const MIN_PASSWORD_LENGTH = 8;
 
 // ── the admin API (/v1/platform) ──
 
+/** What a console role may open (pos-backend src/modules/platform/capabilities.ts). */
+export type AdminCapability = 'stores' | 'installs' | 'keys' | 'audit' | 'health' | 'team' | 'settings';
+
+export interface AdminRoleRef {
+  id: string;
+  key: string;
+  name: string;
+  /** "#rrggbb". */
+  color: string;
+  isSuperAdmin: boolean;
+}
+
 /** `GET /v1/platform/me`. */
 export interface PlatformMe {
   userId: string;
   name: string;
+  email: string | null;
+  phone: string | null;
   grantedAt: string;
+  role: AdminRoleRef;
+  permissions: AdminCapability[];
 }
+
+// ── Admin Management ──
+
+export type AdminStatus = 'ACTIVE' | 'INVITED' | 'SUSPENDED' | 'REMOVED';
+
+export interface AdminUser {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  role: AdminRoleRef;
+  status: AdminStatus;
+  lastActiveAt: string | null;
+  addedAt: string;
+  isYou: boolean;
+}
+
+export interface AdminListQuery {
+  q?: string;
+  status?: AdminStatus;
+  roleId?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface AdminInvite {
+  name: string;
+  phone: string;
+  roleId: string;
+}
+
+export interface AdminCreate {
+  name: string;
+  email: string;
+  password: string;
+  roleId: string;
+}
+
+export interface AdminUpdate {
+  roleId?: string;
+  status?: 'ACTIVE' | 'SUSPENDED';
+}
+
+/** A console role, or a store role template: the same shape, with their own permission codes. */
+export interface RoleCard {
+  id: string;
+  key: string;
+  name: string;
+  description: string | null;
+  color: string;
+  permissions: string[];
+  isSystem: boolean;
+  /** Console roles only. */
+  isSuperAdmin?: boolean;
+  adminCount?: number;
+  /** Store role templates only. */
+  isOwner?: boolean;
+  deletedAt: string | null;
+}
+
+export interface RoleBoard {
+  roles: RoleCard[];
+  permissions: Array<{ key: string; label: string; description?: string }>;
+}
+
+export interface RoleSave {
+  name?: string;
+  description?: string | null;
+  permissions?: string[];
+}
+
+export type AuditCategory = 'MEMBER' | 'ROLE' | 'SETTINGS' | 'SECURITY' | 'STORE' | 'INSTALL' | 'KEY' | 'SYSTEM';
+
+export interface AuditEntry {
+  id: string;
+  at: string;
+  actorName: string;
+  category: AuditCategory;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  entityLabel: string;
+  changes: Array<{ field: string; before: string | null; after: string | null }>;
+  ipAddress: string | null;
+}
+
+export interface AuditQuery {
+  q?: string;
+  category?: AuditCategory;
+  /** Only what other people did. */
+  others?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+export type StatusClass = '2xx' | '4xx' | '5xx';
+
+export interface ApiLogEntry {
+  id: string;
+  at: string;
+  method: string;
+  path: string;
+  status: number;
+  latencyMs: number;
+  actorName: string | null;
+  ipAddress: string | null;
+}
+
+export interface ApiLogQuery {
+  q?: string;
+  status?: StatusClass;
+  page?: number;
+  limit?: number;
+}
+
+export type ServerLogLevel = 'info' | 'warn' | 'error';
+
+export interface ServerLogLine {
+  id: number;
+  at: string;
+  level: ServerLogLevel;
+  service: string;
+  message: string;
+}
+
+export interface AdminSettings {
+  sessionHours: number;
+  /** Null: kept forever. */
+  auditRetentionDays: number | null;
+  apiLogRetentionDays: number;
+  updatedAt: string;
+}
+
+export type AdminSettingsChange = Partial<Omit<AdminSettings, 'updatedAt'>>;
+
+// ── keys, installs, stores ──
 
 export type KeyStatus = 'ACTIVE' | 'REVOKED';
 export type KeyOrigin = 'ADMIN' | 'COMMAND';

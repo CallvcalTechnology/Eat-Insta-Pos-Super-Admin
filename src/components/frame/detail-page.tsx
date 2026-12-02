@@ -1,20 +1,24 @@
 'use client';
 
 /**
- * The frame for one record's page (a key, an install): PageShell, then cards
- * stacked 16px apart. pos-business's detail screens (Publish, Taxes at
- * ee9e134) are built the same way: a Card whose CardToolbar holds an
- * `h2` "text-sm font-semibold", then a CardBody or an edge-to-edge table.
+ * The frame for one record's page (a store, a key, an install): the top bar, a
+ * strip with the way back to its list and the page's actions, then cards
+ * stacked 16px apart.
  *
- * Both pages use these three pieces; neither builds its own card or heading.
+ * Every page uses these three pieces; none builds its own card or heading.
  * While the record loads, or when it fails, the same card holds the state.
  */
 
 import * as React from 'react';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { ArrowLeft } from 'lucide-react';
+import { PageBar } from '@/components/frame/filter-bar';
 import { PageShell } from '@/components/shell/page-shell';
 import { Card, CardBody, CardToolbar } from '@/components/ui/card';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { describeError } from '@/lib/describe-error';
+import { activeNavItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 
 export function DetailPage({
@@ -32,8 +36,22 @@ export function DetailPage({
   loadingLabel: string;
   children: React.ReactNode;
 }) {
+  const list = activeNavItem(usePathname());
   return (
-    <PageShell title={title} subtitle={subtitle} actions={actions}>
+    <PageShell
+      title={title}
+      subtitle={subtitle}
+      bar={
+        <PageBar>
+          {list ? (
+            <Link href={list.href} className="flex h-9 items-center gap-1.5 text-[13px] font-semibold text-fg-muted hover:text-fg">
+              <ArrowLeft size={15} /> {list.label}
+            </Link>
+          ) : null}
+          <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
+        </PageBar>
+      }
+    >
       {query.isLoading ? (
         <Card>
           <LoadingState label={loadingLabel} />
@@ -72,10 +90,10 @@ export function SectionCard({
   return (
     <Card data-section={title} className={cn('overflow-hidden', className)}>
       <CardToolbar>
-        <h2 className="text-sm font-semibold text-fg">{title}</h2>
+        <h2 className="text-[14px] font-extrabold tracking-tight text-fg">{title}</h2>
         {actions ? <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div> : null}
       </CardToolbar>
-      {tabs ? <div className="border-b border-border px-4">{tabs}</div> : null}
+      {tabs ? <div className="border-b border-border px-5">{tabs}</div> : null}
       {flush ? children : <CardBody>{children}</CardBody>}
     </Card>
   );

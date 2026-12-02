@@ -342,6 +342,7 @@ describe('the keys list', () => {
     // Debounced: one request for the word, not one per letter.
     expect(listCalls().filter((c) => c.query.get('q') !== null)).toHaveLength(1);
 
+    await user.click(screen.getByRole('button', { name: /^Filters/ }));
     await user.click(screen.getByRole('tab', { name: 'Revoked' }));
     await waitFor(() => expect(listCalls().at(-1)!.query.get('status')).toBe('REVOKED'));
     expect(listCalls().at(-1)!.query.get('q')).toBe('spice');

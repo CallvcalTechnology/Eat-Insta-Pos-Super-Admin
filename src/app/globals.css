@@ -1,4 +1,5 @@
-/* From pos-business ee9e134; keep in step. */
+/* From pos-business ee9e134, changed for the admin: the .dark colours below (the super admin's
+   theme switch). The light colours are pos-business's, unchanged; keep them in step. */
 @import "tailwindcss";
 
 /* ──────────────────────────────────────────────────────────────────────────
@@ -111,6 +112,57 @@
   --header-h: 60px;
   --sidebar-w: 236px;
   --sidebar-w-collapsed: 64px;
+}
+
+/* Dark: the same warm neutrals and the same indigo-violet, turned over. Only the colours change;
+   every component reads the same tokens. */
+.dark {
+  color-scheme: dark;
+
+  --bg: #141210;
+  --surface: #1e1b18;
+  --surface-muted: #26221e;
+  --surface-sunken: #2e2a25;
+  --surface-inverse: #000000;
+
+  --border: #38322c;
+  --border-strong: #4a433b;
+  --border-inverse: #d4cec5;
+
+  --fg: #f1ede8;
+  --fg-muted: #b5aba0;
+  --fg-subtle: #8f857a;
+  --fg-inverse: #1c1917;
+
+  --brand-50: #262145;
+  --brand-100: #2f2959;
+  --brand-200: #3f3776;
+  --brand-300: #5b50a6;
+  --brand-700: #b9b3f9;
+
+  --primary: #7565ea;
+  --primary-hover: #8679ef;
+  --primary-soft: #262145;
+  --primary-soft-fg: #b9b3f9;
+  --primary-border: #3f3776;
+
+  --success: #4fc48a;
+  --success-soft: #12291e;
+  --success-border: #215038;
+  --warning: #e0a83e;
+  --warning-soft: #2d230f;
+  --warning-border: #574318;
+  --danger: #ef6a62;
+  --danger-soft: #331917;
+  --danger-border: #63302c;
+  --info: #5bb6d4;
+  --info-soft: #102932;
+  --info-border: #1f4d5d;
+
+  --elev-1: 0 1px 2px rgb(0 0 0 / 0.4);
+  --elev-2: 0 2px 8px rgb(0 0 0 / 0.4);
+  --elev-3: 0 8px 28px rgb(0 0 0 / 0.5);
+  --elev-4: 0 16px 48px rgb(0 0 0 / 0.6);
 }
 
 [data-density="compact"] {
@@ -329,6 +381,9 @@ body {
     transparent
   );
   animation: shimmer 1.6s infinite;
+}
+.dark .skeleton::after {
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.06), transparent);
 }
 @media (prefers-reduced-motion: reduce) {
   .skeleton::after {
