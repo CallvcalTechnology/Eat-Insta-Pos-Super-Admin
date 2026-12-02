@@ -3,6 +3,8 @@
 
 import { api, request } from './client';
 import type {
+  ActiveBusinesses,
+  ActivityRange,
   AdminCreate,
   AdminInvite,
   AdminListQuery,
@@ -10,11 +12,19 @@ import type {
   AdminSettingsChange,
   AdminUpdate,
   AdminUser,
+  Analytics,
   ApiLogEntry,
   ApiLogQuery,
   AuditEntry,
   AuditQuery,
+  BusinessCategory,
+  BusinessChange,
+  BusinessDetail,
+  BusinessQuery,
+  BusinessSummary,
+  BusinessTypeSave,
   GoogleSignInRequest,
+  Granularity,
   GoogleSignInResult,
   InstallDetail,
   InstallListQuery,
@@ -24,7 +34,16 @@ import type {
   KeyListQuery,
   KeyRevoke,
   KeySummary,
+  LiveQuery,
+  LiveStores,
   Me,
+  Member,
+  MemberChange,
+  Members,
+  Metric,
+  OverviewBreakdown,
+  OverviewSeries,
+  OverviewStats,
   Paged,
   PlatformMe,
   RestaurantDetail,
@@ -35,6 +54,11 @@ import type {
   RoleSave,
   ServerLogLevel,
   ServerLogLine,
+  SystemHealth,
+  UserChange,
+  UserDetail,
+  UserQuery,
+  UserSummary,
 } from './types';
 import type { Period, Section, SectionAnswer } from '@/lib/analytics/types';
 
@@ -154,5 +178,49 @@ export const platformApi = {
   settings: {
     get: () => api.get<AdminSettings>('/v1/platform/settings'),
     update: (body: AdminSettingsChange) => api.patch<AdminSettings>('/v1/platform/settings', body),
+  },
+
+  // ── the dashboard ──
+
+  overview: {
+    stats: (signal?: AbortSignal) => api.get<OverviewStats>('/v1/platform/overview', undefined, signal),
+    series: (metric: Metric, granularity: Granularity, signal?: AbortSignal) =>
+      api.get<OverviewSeries>('/v1/platform/overview/series', { metric, granularity }, signal),
+    breakdown: (signal?: AbortSignal) => api.get<OverviewBreakdown>('/v1/platform/overview/breakdown', undefined, signal),
+  },
+  analytics: (granularity: Granularity, signal?: AbortSignal) => api.get<Analytics>('/v1/platform/analytics', { granularity }, signal),
+  liveStores: (q: LiveQuery = {}, signal?: AbortSignal) => api.get<LiveStores>('/v1/platform/live-stores', { ...q }, signal),
+  health: (signal?: AbortSignal) => api.get<SystemHealth>('/v1/platform/health', undefined, signal),
+
+  // ── businesses and users ──
+
+  businesses: {
+    list: (q: BusinessQuery = {}, signal?: AbortSignal) => api.get<Paged<BusinessSummary>>('/v1/platform/businesses', { ...q }, signal),
+    active: (q: { range: ActivityRange; by: 'bills' | 'checkIns'; page?: number; limit?: number }, signal?: AbortSignal) =>
+      api.get<ActiveBusinesses>('/v1/platform/businesses/active', { ...q }, signal),
+    get: (id: string) => api.get<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}`),
+    /** SUSPEND and CLOSE need a reason. 409 when an admin signs in only through it. */
+    setStatus: (id: string, change: BusinessChange, reason?: string) =>
+      api.post<BusinessSummary>(`/v1/platform/businesses/${encodeURIComponent(id)}/status`, { change, ...(reason ? { reason } : {}) }),
+    members: (id: string, q: { q?: string; removed?: boolean; page?: number; limit?: number } = {}, signal?: AbortSignal) =>
+      api.get<Members>(`/v1/platform/businesses/${encodeURIComponent(id)}/members`, { ...q }, signal),
+    changeMember: (id: string, staffId: string, change: MemberChange) =>
+      api.patch<Member>(`/v1/platform/businesses/${encodeURIComponent(id)}/members/${encodeURIComponent(staffId)}`, change),
+  },
+  businessTypes: {
+    list: (signal?: AbortSignal) => api.get<{ categories: BusinessCategory[] }>('/v1/platform/business-types', undefined, signal),
+    updateCategory: (id: string, body: BusinessTypeSave) =>
+      api.patch<{ categories: BusinessCategory[] }>(`/v1/platform/business-types/categories/${encodeURIComponent(id)}`, body),
+    create: (body: { categoryId: string; name: string }) => api.post<{ categories: BusinessCategory[] }>('/v1/platform/business-types/types', body),
+    update: (id: string, body: BusinessTypeSave) =>
+      api.patch<{ categories: BusinessCategory[] }>(`/v1/platform/business-types/types/${encodeURIComponent(id)}`, body),
+  },
+  users: {
+    list: (q: UserQuery = {}, signal?: AbortSignal) => api.get<Paged<UserSummary>>('/v1/platform/users', { ...q }, signal),
+    get: (id: string) => api.get<UserDetail>(`/v1/platform/users/${encodeURIComponent(id)}`),
+    rename: (id: string, name: string) => api.patch<UserDetail>(`/v1/platform/users/${encodeURIComponent(id)}`, { name }),
+    /** BLOCK and DELETE need a reason. 409 for an Eatinsta admin, or a business's only owner. */
+    setStatus: (id: string, change: UserChange, reason?: string) =>
+      api.post<UserDetail>(`/v1/platform/users/${encodeURIComponent(id)}/status`, { change, ...(reason ? { reason } : {}) }),
   },
 };

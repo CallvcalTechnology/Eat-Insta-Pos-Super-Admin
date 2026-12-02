@@ -17,7 +17,7 @@ import { useShell } from '@/components/shell/shell-context';
 import { Tooltip } from '@/components/ui/tooltip';
 import { browserStore } from '@/lib/browser-store';
 import { displayText } from '@/lib/format';
-import { activeNavItem, navFor, type NavGroup, type NavItem } from '@/lib/nav';
+import { activeNavItem, isGroup, navFor, type NavGroup, type NavItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 
 export const SIDEBAR_WIDTH = 272;
@@ -32,14 +32,14 @@ export function Sidebar() {
   const collapsed = collapsedStore.use() === '1';
   const toggle = () => collapsedStore.set(collapsed ? '0' : '1');
   const active = activeNavItem(usePathname())?.href ?? null;
-  const groups = React.useMemo(() => navFor(shell?.me.permissions ?? []), [shell?.me.permissions]);
+  const entries = React.useMemo(() => navFor(shell?.me.permissions ?? []), [shell?.me.permissions]);
 
   // Groups start open; one the admin closed stays closed until they open a page inside it.
   const [closed, setClosed] = React.useState<Record<string, boolean>>({});
   const [seen, setSeen] = React.useState(active);
   if (active !== seen) {
     setSeen(active);
-    const holding = groups.find((g) => g.children.some((c) => c.href === active));
+    const holding = entries.filter(isGroup).find((g) => g.children.some((c) => c.href === active));
     if (holding && closed[holding.id]) setClosed((s) => ({ ...s, [holding.id]: false }));
   }
 
@@ -52,7 +52,7 @@ export function Sidebar() {
         className={cn('flex shrink-0 items-center border-b border-border', collapsed ? 'justify-center' : 'justify-between px-[18px]')}
         style={{ height: SHELL_HEADER_HEIGHT }}
       >
-        <Link href="/installs" className="flex items-center gap-2.5" aria-label="Eatinsta admin">
+        <Link href="/overview" className="flex items-center gap-2.5" aria-label="Eatinsta admin">
           <span className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-primary text-primary-fg">
             <UtensilsCrossed className="size-[17px]" />
           </span>
@@ -78,8 +78,19 @@ export function Sidebar() {
       </div>
 
       <nav aria-label="Main" className="scroll-thin flex flex-1 flex-col gap-0.5 overflow-y-auto p-2">
-        {groups.map((group, i) =>
-          collapsed ? (
+        {entries.map((entry, i) => {
+          if (!isGroup(entry)) {
+            // A line before the first leaf after a group, as before every group.
+            const after = entries[i - 1];
+            return (
+              <div key={entry.href} className="flex flex-col">
+                {after && isGroup(after) ? <Divider /> : null}
+                <Leaf item={entry} active={entry.href === active} collapsed={collapsed} top />
+              </div>
+            );
+          }
+          const group = entry;
+          return collapsed ? (
             <div key={group.id} className="flex flex-col">
               {i > 0 ? <Divider /> : null}
               {group.children.map((c) => (
@@ -95,8 +106,8 @@ export function Sidebar() {
               expanded={!closed[group.id]}
               onToggle={() => setClosed((s) => ({ ...s, [group.id]: !s[group.id] }))}
             />
-          ),
-        )}
+          );
+        })}
       </nav>
 
       {collapsed ? (
@@ -194,7 +205,7 @@ function Group({
   );
 }
 
-function Leaf({ item, active, collapsed = false }: { item: NavItem; active: boolean; collapsed?: boolean }) {
+function Leaf({ item, active, collapsed = false, top = false }: { item: NavItem; active: boolean; collapsed?: boolean; top?: boolean }) {
   const Icon = item.icon;
   const link = (
     <Link
@@ -203,13 +214,17 @@ function Leaf({ item, active, collapsed = false }: { item: NavItem; active: bool
       // Collapsed there is no visible label, and a tooltip is not an accessible name.
       aria-label={collapsed ? item.label : undefined}
       className={cn(
-        'relative flex w-full items-center gap-3 whitespace-nowrap rounded-[10px] text-[13.5px] transition-all duration-150',
-        collapsed ? 'justify-center py-2.5' : 'px-3 py-2',
-        active ? 'bg-primary-soft font-bold text-primary' : 'font-medium text-fg hover:bg-surface-muted',
+        'relative flex w-full items-center gap-3 whitespace-nowrap rounded-[10px] transition-all duration-150',
+        top ? 'text-[14px]' : 'text-[13.5px]',
+        collapsed ? 'justify-center py-2.5' : top ? 'px-3 py-2.5' : 'px-3 py-2',
+        active ? 'bg-primary-soft font-bold text-primary' : cn('text-fg hover:bg-surface-muted', top ? 'font-semibold' : 'font-medium'),
       )}
     >
+      {active && top && !collapsed ? (
+        <span aria-hidden className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r-full bg-primary" />
+      ) : null}
       <Icon
-        size={collapsed ? 18 : 16}
+        size={collapsed || top ? 18 : 16}
         strokeWidth={active ? 2.2 : 1.9}
         className={cn('shrink-0', active ? 'text-primary' : 'text-fg-muted')}
       />

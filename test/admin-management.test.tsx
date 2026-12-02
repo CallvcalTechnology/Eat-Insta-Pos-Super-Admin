@@ -328,7 +328,8 @@ describe('⌘K and the sections', () => {
     expect(activeNavItem('/roles')?.href).toBe('/roles');
     expect(activeNavItem('/role-templates')?.href).toBe('/role-templates');
     expect(activeNavItem('/account')).toBeNull();
-    expect(navFor(['keys']).map((g) => g.id)).toEqual(['stores']);
+    expect(navFor(['keys']).map((g) => g.label)).toEqual(['Store management']);
+    expect(navFor(['overview', 'health']).map((g) => g.label)).toEqual(['Overview', 'System Health', 'Admin Management']);
     expect(navFor([])).toEqual([]);
     expect(new Set(NAV_ITEMS.map((n) => n.href)).size).toBe(NAV_ITEMS.length);
   });

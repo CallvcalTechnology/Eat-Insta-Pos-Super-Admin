@@ -85,6 +85,15 @@
   --ch-pos: #6b625a;
   --ch-pos-soft: #f1efec;
 
+  /* Shares of a whole (the dashboard's rings), in this fixed order and never cycled; what is left
+     over is --fg-subtle. Validated with the dataviz palette check on --surface: neighbours stay
+     apart for colour-blind readers, and the legend always prints the figures beside them. */
+  --cat-1: #5b45da;
+  --cat-2: #eb6834;
+  --cat-3: #1baf7a;
+  --cat-4: #eda100;
+  --cat-5: #e87ba4;
+
   /* Elevation — layered, so a card sits on the page rather than being
      outlined on it. Two shadows: a tight contact shadow and a soft ambient. */
   --elev-0: none;
@@ -158,6 +167,12 @@
   --info: #5bb6d4;
   --info-soft: #102932;
   --info-border: #1f4d5d;
+
+  --cat-1: #7565ea;
+  --cat-2: #d95926;
+  --cat-3: #199e70;
+  --cat-4: #c98500;
+  --cat-5: #d55181;
 
   --elev-1: 0 1px 2px rgb(0 0 0 / 0.4);
   --elev-2: 0 2px 8px rgb(0 0 0 / 0.4);

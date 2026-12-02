@@ -3,7 +3,9 @@
 // Money is Insights' `rupees` (src/lib/analytics/format.ts, copied verbatim):
 // one formatter for every amount on screen.
 
-import { rupees } from '@/lib/analytics/format';
+import { groupIndian, rupees } from '@/lib/analytics/format';
+import { displayText } from '@/lib/analytics/display';
+import type { Granularity } from '@/lib/api/types';
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -105,3 +107,23 @@ export function formatBusinessDate(yyyymmdd: number | null | undefined): string 
  * screen: Insights' copy of this function, which the analytics also use.
  */
 export { displayText } from '@/lib/analytics/display';
+
+/** "12,34,567": a count. */
+export const formatCount = (n: number): string => (Number.isSafeInteger(n) ? `${n < 0 ? '−' : ''}${groupIndian(String(Math.abs(n)))}` : '—');
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A chart bucket's first date (yyyymmdd): "2 Dec", or "Dec 26" for a month. */
+export function bucketLabel(yyyymmdd: number, granularity: Granularity): string {
+  const month = MONTHS[(Math.floor(yyyymmdd / 100) % 100) - 1] ?? '';
+  return granularity === 'monthly' ? `${month} ${Math.floor(yyyymmdd / 10000) % 100}` : `${yyyymmdd % 100} ${month}`;
+}
+
+/** "Chrome · macOS" from a browser's User-Agent; the text itself when it names neither. */
+export function deviceText(userAgent: string | null | undefined): string {
+  if (!userAgent) return 'Unknown device';
+  const find = (list: ReadonlyArray<[RegExp, string]>) => list.find(([re]) => re.test(userAgent))?.[1];
+  const browser = find([[/Edg\//, 'Edge'], [/Chrome\//, 'Chrome'], [/Firefox\//, 'Firefox'], [/Safari\//, 'Safari'], [/okhttp|Dart\//i, 'Eatinsta app']]);
+  const os = find([[/Windows/, 'Windows'], [/Android/, 'Android'], [/iPhone|iPad/, 'iOS'], [/Mac OS X/, 'macOS'], [/Linux/, 'Linux']]);
+  return [browser, os].filter(Boolean).join(' · ') || displayText(userAgent);
+}

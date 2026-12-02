@@ -10,7 +10,7 @@ import { PageShell } from '@/components/shell/page-shell';
 import { ShellContext } from '@/components/shell/shell-context';
 import { Sidebar } from '@/components/shell/sidebar';
 import type { PlatformMe } from '@/lib/api/types';
-import { activeNavItem, navFor } from '@/lib/nav';
+import { activeNavItem, itemsFor } from '@/lib/nav';
 import { useAdmin } from '@/lib/session';
 import { useThemeClass } from '@/lib/theme';
 
@@ -38,7 +38,7 @@ function Shell({ me, signOut, children }: { me: PlatformMe; signOut: () => Promi
 
   const section = activeNavItem(pathname);
   const allowed = !section || me.permissions.includes(section.capability);
-  const first = navFor(me.permissions)[0]?.children[0]?.href;
+  const first = itemsFor(me.permissions)[0]?.href;
   React.useEffect(() => {
     if (!allowed && first) router.replace(first);
   }, [allowed, first, router]);

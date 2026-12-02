@@ -9,6 +9,19 @@ phones, the figure checks, its sales (the analytics Eatinsta Insights shows the
 owner, drawn by Insights' own components), erasing a store's sales on request, and
 revoking one phone's sales token.
 
+**The rest of Callvcal's sections that have something real behind them here:**
+- **Overview**: the dashboard, every figure counted by the server when the page opens.
+- **Business management**: All, Active and Deleted Business, Business Types, and one business's page
+  (members, stores, brands and outlets, activity). A business is an account (a tenant): suspend, close,
+  restore, take off trial; its members' roles, block, remove, restore. Nothing here erases anything.
+- **User management**: All, Blocked and Deleted Users, and one user's page (businesses, phones,
+  sessions, activity). Only a name can be edited: how a person signs in is never changed here. An Eatinsta
+  admin's account is managed in Admin Management only.
+- **Live Operations**, **Sales & Analytics** and **System Health**.
+
+Suspending, closing, blocking and deleting end sign-in to the web, Insights and this console. They do not
+reach into the app: a phone keeps billing and keeps uploading.
+
 **Admin Management** (from Callvcal's super admin, on our own data): admin users, roles,
 the permission matrix, the roles a new store starts with, Admin Activity, Audit Logs, API Logs,
 Server Logs and Admin Settings. What an admin sees, in the rail and in ⌘K, is what their role
@@ -116,8 +129,10 @@ src/
     analytics/        Eatinsta Insights' analytics components, verbatim (PROVENANCE.md)
     shell/            the rail, the top bar, ⌘K
     admin/            Admin Management's pieces (role cards, dialogs, chips, export)
+    business/ users/  how a business and an account look everywhere, and the dialogs that shut one out
+    dashboard/        KPI cards, panels, the share ring, the column chart over time
     auth/             sign-in: the Google button, and nothing else
-    frame/            ListPage (the one list frame), Pagination, the admin gate
+    frame/            ListPage (the one list frame), DetailPage (one record, with tabs), MetricCard, Pagination, the admin gate
   lib/
     analytics/        Insights' answer types, money format, period and displayText, verbatim
     api/              client (sessionStorage, refresh with the business), endpoints, types

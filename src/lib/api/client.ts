@@ -251,7 +251,7 @@ async function refreshTokens(): Promise<boolean> {
  * "/\t/evil.test" and its LF/CR twins, and "javascript:…". Anything rejected
  * falls back to the app's own landing route rather than failing the sign-in.
  */
-export function safeNextPath(next: string | null | undefined, fallback = '/installs'): string {
+export function safeNextPath(next: string | null | undefined, fallback = '/overview'): string {
   if (!next || !next.startsWith('/')) return fallback;
   if (next.startsWith('//') || next.startsWith('/\\')) return fallback;
   // Any C0 control, DEL or literal whitespace is refused outright. A real path

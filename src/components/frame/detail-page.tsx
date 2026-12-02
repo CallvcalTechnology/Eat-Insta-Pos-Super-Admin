@@ -17,6 +17,7 @@ import { PageBar } from '@/components/frame/filter-bar';
 import { PageShell } from '@/components/shell/page-shell';
 import { Card, CardBody, CardToolbar } from '@/components/ui/card';
 import { ErrorState, LoadingState } from '@/components/ui/states';
+import { Tabs, type TabLink } from '@/components/ui/tabs';
 import { describeError } from '@/lib/describe-error';
 import { activeNavItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
@@ -27,6 +28,7 @@ export function DetailPage({
   actions,
   query,
   loadingLabel,
+  tabs,
   children,
 }: {
   title: string;
@@ -34,6 +36,8 @@ export function DetailPage({
   actions?: React.ReactNode;
   query: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown };
   loadingLabel: string;
+  /** The record's own tabs, each with its own address. */
+  tabs?: { label: string; links: readonly TabLink[] };
   children: React.ReactNode;
 }) {
   const list = activeNavItem(usePathname());
@@ -42,14 +46,21 @@ export function DetailPage({
       title={title}
       subtitle={subtitle}
       bar={
-        <PageBar>
-          {list ? (
-            <Link href={list.href} className="flex h-9 items-center gap-1.5 text-[13px] font-semibold text-fg-muted hover:text-fg">
-              <ArrowLeft size={15} /> {list.label}
-            </Link>
+        <>
+          <PageBar>
+            {list ? (
+              <Link href={list.href} className="flex h-9 items-center gap-1.5 text-[13px] font-semibold text-fg-muted hover:text-fg">
+                <ArrowLeft size={15} /> {list.label}
+              </Link>
+            ) : null}
+            <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
+          </PageBar>
+          {tabs && !query.isLoading && !query.isError ? (
+            <div className="shrink-0 border-b border-border bg-surface px-4">
+              <Tabs aria-label={tabs.label} tabs={tabs.links} />
+            </div>
           ) : null}
-          <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div>
-        </PageBar>
+        </>
       }
     >
       {query.isLoading ? (

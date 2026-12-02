@@ -140,9 +140,9 @@ describe('several businesses', () => {
 });
 
 describe('where a sign-in lands', () => {
-  it('a next path that is not ours falls back to /installs', () => {
+  it('a next path that is not ours falls back to /overview', () => {
     for (const bad of ['https://evil.test', '//evil.test', '/\\evil.test', '/\t/evil.test', 'javascript:alert(1)', '', null]) {
-      expect(safeNextPath(bad)).toBe('/installs');
+      expect(safeNextPath(bad)).toBe('/overview');
     }
     expect(safeNextPath('/keys/abc?x=1')).toBe('/keys/abc?x=1');
   });

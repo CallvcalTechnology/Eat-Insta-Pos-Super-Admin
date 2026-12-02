@@ -71,7 +71,18 @@ export const MIN_PASSWORD_LENGTH = 8;
 // ── the admin API (/v1/platform) ──
 
 /** What a console role may open (pos-backend src/modules/platform/capabilities.ts). */
-export type AdminCapability = 'stores' | 'installs' | 'keys' | 'audit' | 'health' | 'team' | 'settings';
+export type AdminCapability =
+  | 'overview'
+  | 'businesses'
+  | 'users'
+  | 'stores'
+  | 'installs'
+  | 'keys'
+  | 'analytics'
+  | 'audit'
+  | 'health'
+  | 'team'
+  | 'settings';
 
 export interface AdminRoleRef {
   id: string;
@@ -163,7 +174,7 @@ export interface RoleSave {
   permissions?: string[];
 }
 
-export type AuditCategory = 'MEMBER' | 'ROLE' | 'SETTINGS' | 'SECURITY' | 'STORE' | 'INSTALL' | 'KEY' | 'SYSTEM';
+export type AuditCategory = 'MEMBER' | 'ROLE' | 'SETTINGS' | 'SECURITY' | 'STORE' | 'INSTALL' | 'KEY' | 'SYSTEM' | 'BUSINESS' | 'USER';
 
 export interface AuditEntry {
   id: string;
@@ -226,6 +237,279 @@ export interface AdminSettings {
 }
 
 export type AdminSettingsChange = Partial<Omit<AdminSettings, 'updatedAt'>>;
+
+// ── the dashboard ──
+
+export type CountMetric = 'businesses' | 'users' | 'staff' | 'stores' | 'installs' | 'keys';
+export type Metric = CountMetric | 'bills' | 'sales';
+export type Granularity = 'daily' | 'weekly' | 'monthly';
+
+export interface Kpi {
+  value: number;
+  /** New in the last 30 days; null for a figure that is itself a 30-day one. */
+  added: number | null;
+  /** Percent against the 30 days before; null with nothing to compare with. */
+  delta: number | null;
+  /** The last 15 days. */
+  series: number[];
+}
+
+export interface OverviewStats {
+  days: number;
+  kpis: Record<Metric, Kpi>;
+  now: { storesOnline: number; stores: number; billsToday: number; netTodayMinor: number; phonesToday: number; sessions: number };
+  attention: {
+    suspendedBusinesses: number;
+    blockedUsers: number;
+    stoppedStores: number;
+    silentStores: number;
+    mismatchedStores: number;
+    sharedKeys: number;
+  };
+}
+
+/** Dates are yyyymmdd, both included. */
+export interface SeriesPoint {
+  from: number;
+  to: number;
+  value: number;
+}
+
+export interface OverviewSeries {
+  metric: Metric;
+  granularity: Granularity;
+  points: SeriesPoint[];
+}
+
+export interface Share {
+  key: string;
+  name: string;
+  value: number;
+  isOther?: boolean;
+}
+
+export interface TopStore {
+  id: string;
+  name: string;
+  business: string;
+  bills: number;
+  netMinor: number;
+}
+
+export interface OverviewBreakdown {
+  businessesByStatus: Share[];
+  businessesByCategory: Share[];
+  businessesByState: Share[];
+  usersBySignIn: Share[];
+  topStores: TopStore[];
+}
+
+export interface Analytics {
+  last30: { netMinor: number; bills: number; averageBillMinor: number; storesSelling: number; stores: number };
+  sales: SeriesPoint[];
+  bills: SeriesPoint[];
+  /** The last 15 months. */
+  growth: Array<{ from: number; to: number; businesses: number; users: number }>;
+  salesByCategory: Share[];
+  topStores: TopStore[];
+}
+
+export type LiveState = 'ONLINE' | 'QUIET' | 'SILENT' | 'STOPPED';
+
+export interface LiveStore {
+  id: string;
+  name: string;
+  business: { id: string; name: string };
+  state: LiveState;
+  businessDate: number;
+  billsToday: number;
+  netTodayMinor: number;
+  phones: number;
+  lastUploadAt: string | null;
+}
+
+export interface LiveQuery {
+  q?: string;
+  state?: Exclude<LiveState, 'QUIET'>;
+  page?: number;
+  limit?: number;
+}
+
+export interface LiveStores extends Paged<LiveStore> {
+  now: { online: number; stores: number; billsToday: number; netTodayMinor: number };
+}
+
+export type HealthState = 'OK' | 'OFF' | 'DOWN';
+
+export interface SystemHealth {
+  checkedAt: string;
+  services: Array<{ id: string; name: string; state: HealthState; detail: string; latencyMs: number | null }>;
+  server: { environment: string; startedAt: string; node: string; memoryMb: number };
+  api: {
+    requests: number;
+    clientErrors: number;
+    serverErrors: number;
+    medianMs: number | null;
+    p95Ms: number | null;
+    hours: Array<{ startsAt: string; requests: number; serverErrors: number }>;
+    slowest: Array<{ id: string; at: string; method: string; path: string; status: number; latencyMs: number }>;
+  };
+}
+
+// ── businesses ──
+
+export type BusinessStatus = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
+
+export interface BusinessSummary {
+  id: string;
+  name: string;
+  slug: string;
+  status: BusinessStatus;
+  statusReason: string | null;
+  statusChangedAt: string | null;
+  statusChangedBy: string | null;
+  createdAt: string;
+  owner: { userId: string; name: string; email: string | null; phone: string | null } | null;
+  type: { category: string; type: string } | null;
+  brands: number;
+  outlets: number;
+  place: string | null;
+  members: number;
+  stores: number;
+  last30: { bills: number; netMinor: number };
+  lastActiveAt: string | null;
+}
+
+export interface BusinessDetail extends BusinessSummary {
+  brandList: Array<{ id: string; name: string; category: string | null; type: string | null; createdAt: string }>;
+  outletList: Array<{
+    id: string;
+    code: string;
+    name: string;
+    address: string;
+    status: string;
+    gstin: string | null;
+    licences: Array<{ type: string; number: string }>;
+  }>;
+  legalEntities: Array<{ id: string; legalName: string; tradeName: string | null; pan: string | null }>;
+  storeList: RestaurantSummary[];
+  activity: AuditEntry[];
+}
+
+export interface BusinessQuery {
+  q?: string;
+  /** Left out: every business that is not closed. */
+  status?: BusinessStatus;
+  categoryId?: string;
+  page?: number;
+  limit?: number;
+}
+
+export type BusinessChange = 'SUSPEND' | 'REACTIVATE' | 'ACTIVATE' | 'CLOSE' | 'RESTORE';
+
+export type ActivityRange = 'today' | '7d' | '30d';
+
+export interface ActiveBusiness {
+  id: string;
+  name: string;
+  status: BusinessStatus;
+  owner: { name: string; email: string | null; phone: string | null } | null;
+  bills: number;
+  netMinor: number;
+  billsSeries: number[];
+  checkIns: number;
+  phones: number;
+  checkInsSeries: number[];
+}
+
+export interface ActiveBusinesses extends Paged<ActiveBusiness> {
+  range: ActivityRange;
+  by: 'bills' | 'checkIns';
+  dates: number[];
+  summary: { billing: number; bills: number; netMinor: number; checkedIn: number; checkIns: number; phones: number };
+}
+
+export interface Member {
+  id: string;
+  userId: string | null;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  roles: Array<{ id: string; name: string; outlet: string | null }>;
+  isOwner: boolean;
+  isAdmin: boolean;
+  status: 'ACTIVE' | 'SUSPENDED' | 'LEFT';
+  accountStatus: 'ACTIVE' | 'BLOCKED' | 'DELETED' | 'NONE';
+  lastLoginAt: string | null;
+  joinedAt: string;
+}
+
+export interface Members extends Paged<Member> {
+  roles: Array<{ id: string; name: string; isOwner: boolean }>;
+}
+
+export type MemberChange = { roleId: string } | { action: 'BLOCK' | 'UNBLOCK' | 'REMOVE' | 'RESTORE' };
+
+export interface BusinessTypeRow {
+  id: string;
+  code: string;
+  name: string;
+  sortOrder: number;
+  isActive: boolean;
+  brands: number;
+  createdAt: string;
+}
+
+export interface BusinessCategory extends BusinessTypeRow {
+  types: BusinessTypeRow[];
+}
+
+export interface BusinessTypeSave {
+  name?: string;
+  sortOrder?: number;
+  isActive?: boolean;
+}
+
+// ── users ──
+
+export type AccountStatus = 'ACTIVE' | 'BLOCKED' | 'DELETED';
+export type SignInProvider = 'PASSWORD' | 'PHONE_OTP' | 'GOOGLE' | 'APPLE';
+
+export interface UserSummary {
+  id: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+  status: AccountStatus;
+  statusReason: string | null;
+  statusChangedAt: string | null;
+  statusChangedBy: string | null;
+  isAdmin: boolean;
+  signsInWith: SignInProvider[];
+  businesses: Array<{ id: string; name: string; role: string | null }>;
+  installs: number;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface UserDetail extends UserSummary {
+  memberships: Array<{ tenantId: string; tenantName: string; tenantStatus: string; roles: string[]; status: string; joinedAt: string }>;
+  installList: Array<{ id: string; storeName: string | null; deviceModel: string | null; appVersion: string | null; lastCheckInAt: string }>;
+  sessions: Array<{ id: string; device: string | null; ipAddress: string | null; createdAt: string; expiresAt: string }>;
+  activity: AuditEntry[];
+}
+
+export interface UserQuery {
+  q?: string;
+  /** Left out: every account that is not deleted. */
+  status?: AccountStatus;
+  kind?: 'BUSINESS' | 'NONE' | 'ADMIN';
+  provider?: 'PASSWORD' | 'PHONE_OTP' | 'GOOGLE';
+  page?: number;
+  limit?: number;
+}
+
+export type UserChange = 'BLOCK' | 'UNBLOCK' | 'DELETE' | 'RESTORE' | 'SIGN_OUT';
 
 // ── keys, installs, stores ──
 

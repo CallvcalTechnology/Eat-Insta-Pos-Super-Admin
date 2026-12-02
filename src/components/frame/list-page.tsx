@@ -24,17 +24,22 @@ export interface ListPageProps {
   title: string;
   subtitle?: string;
   actions?: React.ReactNode;
-  search: SearchBox;
+  /** Left out when the list has no search. */
+  search?: SearchBox;
   filters?: FilterGroup[];
   query: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown };
   isEmpty: boolean;
   empty: { title: string; description?: string; action?: React.ReactNode };
   pagination?: PaginationProps;
   bare?: boolean;
+  /** Figure tiles over the toolbar (Callvcal's ListHeaderBand). */
+  band?: React.ReactNode;
+  /** Beside the search, for a switch that drives the whole page. */
+  beside?: React.ReactNode;
   children: React.ReactNode;
 }
 
-export function ListPage({ title, subtitle, actions, search, filters, query, isEmpty, empty, pagination, bare = false, children }: ListPageProps) {
+export function ListPage({ title, subtitle, actions, search, filters, query, isEmpty, empty, pagination, bare = false, band, beside, children }: ListPageProps) {
   const state = query.isLoading ? (
     <LoadingState label={`Loading ${title.toLowerCase()}…`} />
   ) : query.isError ? (
@@ -45,7 +50,13 @@ export function ListPage({ title, subtitle, actions, search, filters, query, isE
   const pager = pagination && !state ? <Pagination {...pagination} /> : null;
 
   return (
-    <PageShell variant="fill" title={title} subtitle={subtitle} bar={<FilterBar search={search} filters={filters} actions={actions} />}>
+    <PageShell variant="fill" title={title} subtitle={subtitle} bar={
+        <>
+          {band ? <div className="shrink-0 border-b border-border bg-surface px-4 py-3">{band}</div> : null}
+          <FilterBar search={search} beside={beside} filters={filters} actions={actions} />
+        </>
+      }
+    >
       <div className="scroll-thin min-h-0 flex-1 overflow-y-auto p-4">
         <div
           data-frame="list-card"

@@ -17,7 +17,7 @@ import { caseAnswer } from './cases';
 import RestaurantsPage from '@/app/(app)/restaurants/page';
 import RestaurantPage from '@/app/(app)/restaurants/[id]/page';
 import InstallPage from '@/app/(app)/installs/[id]/page';
-import { NAV } from '@/lib/nav';
+import { itemsFor, NAV } from '@/lib/nav';
 import { formatDateTime } from '@/lib/format';
 import type {
   DayFigures,
@@ -702,13 +702,24 @@ describe('the admin itself', () => {
     expect((json('node_modules/next/package.json') as { version: string }).version).toBe('16.4.6');
   });
 
-  it('Stores is the first entry of the rail; the landing page stays Installs', () => {
-    expect(NAV[0]!.children.map((n) => [n.href, n.label])).toEqual([
+  it("the rail follows Callvcal's order, and the landing page is the Overview", () => {
+    expect(NAV.map((e) => e.label)).toEqual([
+      'Overview',
+      'Business management',
+      'User management',
+      'Store management',
+      'Live Operations',
+      'Sales & Analytics',
+      'System Health',
+      'Admin Management',
+    ]);
+    expect(itemsFor(['stores', 'installs', 'keys']).map((n) => [n.href, n.label])).toEqual([
       ['/restaurants', 'Stores'],
       ['/installs', 'Installs'],
       ['/keys', 'Activation keys'],
+      ['/live', 'Live Operations'],
     ]);
-    expect(readFileSync(root('src/app/page.tsx'), 'utf8')).toContain("redirect('/installs')");
+    expect(readFileSync(root('src/app/page.tsx'), 'utf8')).toContain("redirect('/overview')");
   });
 
   it('raw HTML is a lint error (react/no-danger)', async () => {

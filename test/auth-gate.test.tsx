@@ -190,7 +190,7 @@ describe('sign-in', () => {
     render(<AuthScreen />);
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Eatinsta admin');
-    expect(screen.getByText('Sign in to manage keys and installs')).toBeInTheDocument();
+    expect(screen.getByText('Sign in to manage Eatinsta')).toBeInTheDocument();
     // The one way in is live.
     await waitFor(() => expect(gis.callback).not.toBeNull());
 
@@ -228,7 +228,7 @@ describe('sign-in', () => {
 
     answers['/v1/auth/google'] = () => ok(tokens({ accessToken: 'access-google' }));
     await act(async () => gis.callback!({ credential: 'g'.repeat(120) }));
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/installs'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/overview'));
     expect(tokenStore.access).toBe('access-google');
     unmount();
 

@@ -36,18 +36,33 @@ export function PageBar({ className, ...props }: React.HTMLAttributes<HTMLDivEle
   );
 }
 
-export function FilterBar({ search, filters = [], actions }: { search: SearchBox; filters?: FilterGroup[]; actions?: React.ReactNode }) {
+export function FilterBar({
+  search,
+  beside,
+  filters = [],
+  actions,
+}: {
+  search?: SearchBox;
+  beside?: React.ReactNode;
+  filters?: FilterGroup[];
+  actions?: React.ReactNode;
+}) {
   return (
     <PageBar data-frame="list-toolbar">
-      <div className="relative">
-        <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
-        <input
-          value={search.value}
-          onChange={(e) => search.onChange(e.target.value)}
-          placeholder={search.placeholder}
-          aria-label={search.label}
-          className="h-9 w-[260px] max-w-full rounded-[10px] border border-border bg-surface-muted pl-9 pr-3 text-[13px] text-fg outline-none placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:ring-2 focus:ring-brand-200"
-        />
+      <div className="flex flex-wrap items-center gap-2">
+        {search ? (
+          <div className="relative">
+            <Search size={14} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-fg-subtle" />
+            <input
+              value={search.value}
+              onChange={(e) => search.onChange(e.target.value)}
+              placeholder={search.placeholder}
+              aria-label={search.label}
+              className="h-9 w-[260px] max-w-full rounded-[10px] border border-border bg-surface-muted pl-9 pr-3 text-[13px] text-fg outline-none placeholder:text-fg-subtle focus:border-primary focus:bg-surface focus:ring-2 focus:ring-brand-200"
+            />
+          </div>
+        ) : null}
+        {beside}
       </div>
       <div className="flex flex-wrap items-center gap-2">
         {filters.length > 0 ? <Filters filters={filters} /> : null}

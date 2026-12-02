@@ -40,7 +40,7 @@ import { GoogleButton } from './google-button';
 
 const COPY = {
   heading: 'Eatinsta admin',
-  sub: 'Sign in to manage keys and installs',
+  sub: 'Sign in to manage Eatinsta',
 } as const;
 
 /* ── shared primitives ───────────────────────────────────────────────────── */
@@ -57,7 +57,7 @@ export function AuthAlert({ children }: { children?: React.ReactNode }) {
 
 /**
  * Where a visitor lands once they have a session: the gated page they were
- * bounced off (`?next=`, sanitised), else /installs. The admin has no
+ * bounced off (`?next=`, sanitised), else /overview. The admin has no
  * onboarding, so every sign-in goes to the same place and the platform-admin
  * gate decides what it sees.
  *

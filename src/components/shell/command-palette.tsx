@@ -2,7 +2,7 @@
 
 /**
  * ⌘K: Callvcal super admin's palette (AdminCommandPalette.jsx). It jumps to a section, or to a
- * store, an install or a key the server finds (from 2 characters, after a short pause). Only what
+ * business, user, store, install or key the server finds (from 2 characters, after a short pause). Only what
  * this admin's role opens is offered or asked for.
  */
 
@@ -10,14 +10,14 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowRight, KeyRound, Loader2, Search, Smartphone, Store, type LucideIcon } from 'lucide-react';
+import { ArrowRight, Building2, KeyRound, Loader2, Search, Smartphone, Store, User, type LucideIcon } from 'lucide-react';
 import { installName } from '@/components/installs/installs-table';
 import { storeName } from '@/components/restaurants/restaurants-table';
 import { platformApi } from '@/lib/api/endpoints';
 import type { AdminCapability } from '@/lib/api/types';
-import { displayText } from '@/lib/format';
+import { displayText, formatPhone } from '@/lib/format';
 import { useDebounced } from '@/lib/hooks/debounce';
-import { navFor } from '@/lib/nav';
+import { isGroup, navFor } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 
 interface Jump {
@@ -35,12 +35,30 @@ const LIMIT = 6;
 async function lookUp(q: string, permissions: readonly AdminCapability[], signal: AbortSignal): Promise<Jump[]> {
   const may = (c: AdminCapability) => permissions.includes(c);
   const none = Promise.resolve({ items: [] });
-  const [stores, installs, keys] = await Promise.all([
+  const [businesses, users, stores, installs, keys] = await Promise.all([
+    may('businesses') ? platformApi.businesses.list({ q, limit: LIMIT }, signal) : none,
+    may('users') ? platformApi.users.list({ q, limit: LIMIT }, signal) : none,
     may('stores') ? platformApi.restaurants.list({ q, limit: LIMIT }, signal) : none,
     may('installs') ? platformApi.installs.list({ q, limit: LIMIT }, signal) : none,
     may('keys') ? platformApi.keys.list({ q, limit: LIMIT }, signal) : none,
   ]);
   return [
+    ...businesses.items.map((b) => ({
+      id: `b-${b.id}`,
+      href: `/businesses/${b.id}`,
+      label: displayText(b.name),
+      sub: b.owner ? displayText(b.owner.name) : undefined,
+      section: 'Jump to business',
+      icon: Building2,
+    })),
+    ...users.items.map((u) => ({
+      id: `u-${u.id}`,
+      href: `/users/${u.id}`,
+      label: displayText(u.name),
+      sub: u.email ? displayText(u.email) : formatPhone(u.phone),
+      section: 'Jump to user',
+      icon: User,
+    })),
     ...stores.items.map((s) => ({
       id: `s-${s.id}`,
       href: `/restaurants/${s.id}`,
@@ -109,8 +127,8 @@ function Body({ permissions, onClose }: { permissions: readonly AdminCapability[
   });
   const pending = searching && (found.isFetching || q !== typed);
 
-  const sections: Jump[] = navFor(permissions).flatMap((g) =>
-    g.children.map((c) => ({ id: c.href, href: c.href, label: c.label, section: g.label, icon: c.icon })),
+  const sections: Jump[] = navFor(permissions).flatMap((e) =>
+    (isGroup(e) ? e.children : [e]).map((c) => ({ id: c.href, href: c.href, label: c.label, section: isGroup(e) ? e.label : 'Navigate', icon: c.icon })),
   );
   const needle = typed.toLowerCase();
   const matching = needle ? sections.filter((s) => `${s.label} ${s.section}`.toLowerCase().includes(needle)) : sections;
@@ -149,7 +167,7 @@ function Body({ permissions, onClose }: { permissions: readonly AdminCapability[
           }}
           onKeyDown={onKeyDown}
           aria-label="Search"
-          placeholder="Jump to a section, store, install or key…"
+          placeholder="Jump to a section, business, user, store or key…"
           className="flex-1 bg-transparent text-[14px] text-fg outline-none placeholder:text-fg-subtle"
         />
         <kbd className="rounded-[6px] bg-surface-sunken px-1.5 py-0.5 font-sans text-[11px] font-bold text-fg-muted">esc</kbd>
