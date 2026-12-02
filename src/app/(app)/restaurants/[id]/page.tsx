@@ -5,7 +5,8 @@
 // "Erase sales data" is the page's one action (on an emailed request, M2a-R23):
 // every sale, bill and list the phone sent is deleted, the store's ID and dates
 // stay, and the phone stops sending until its owner turns sales on again.
-// "Sales" is filled by W2 (the analytics Insights shows).
+// "Sales" is the analytics Insights shows the owner, drawn by Insights' own
+// components (W2).
 
 import * as React from 'react';
 import Link from 'next/link';
@@ -15,6 +16,7 @@ import { DetailPage, Facts, SectionCard } from '@/components/frame/detail-page';
 import { versionText } from '@/components/installs/installs-table';
 import { DevicesTable, phoneShort } from '@/components/restaurants/devices-table';
 import { FigureChecksTable } from '@/components/restaurants/figure-checks-table';
+import { RestaurantSales } from '@/components/restaurants/restaurant-sales';
 import { storeName } from '@/components/restaurants/restaurants-table';
 import { ClockBadge, FiguresBadge, UploadStatusBadge } from '@/components/status/badges';
 import { Button } from '@/components/ui/button';
@@ -86,9 +88,7 @@ function RestaurantView() {
             )}
           </SectionCard>
           <ParkedRows parked={store.parked} />
-          <SectionCard title="Sales" flush>
-            <EmptyState title="Not shown here yet" description="This store's sales will be shown here, as Eatinsta Insights shows them." />
-          </SectionCard>
+          <RestaurantSales store={store} />
           <ConfirmDialog
             open={asking}
             onOpenChange={setAsking}

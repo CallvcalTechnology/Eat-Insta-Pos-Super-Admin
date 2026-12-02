@@ -166,6 +166,8 @@ describe('making a key', () => {
     await user.click(screen.getByRole('button', { name: 'New key' }));
     const drawer = await screen.findByRole('dialog', { name: 'New key' });
     const create = within(drawer).getByRole('button', { name: 'Create key' });
+    // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
+    expect(document.body.textContent).not.toMatch(/restaurant/i);
     expect(create).toBeDisabled();
 
     await user.type(within(drawer).getByLabelText(/^For/), 'W2 Test');
@@ -206,6 +208,8 @@ describe('making a key', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'EIK-008J' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /QR code/ })).toBeInTheDocument();
+    // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
+    expect(document.body.textContent).not.toMatch(/restaurant/i);
     const message = shareMessage({ shortName: 'EIK-008J', token: TOKEN });
     expect(screen.getByTestId('share-message').textContent).toBe(message);
     expect(screen.getByRole('link', { name: 'Open in WhatsApp' })).toHaveAttribute('href', whatsAppLink('+919999900001', message));
@@ -252,6 +256,8 @@ describe('revoking', () => {
     await user.click(screen.getByRole('button', { name: 'Revoke' }));
 
     const dialog = await screen.findByRole('dialog', { name: 'Revoke EIK-008J?' });
+    // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
+    expect(document.body.textContent).not.toMatch(/restaurant/i);
     // Asked, not yet done.
     expect(calls.some((c) => c.path.endsWith('/revoke'))).toBe(false);
     await user.type(within(dialog).getByLabelText(/Reason/), 'Restaurant closed');
@@ -309,10 +315,12 @@ describe('the keys list', () => {
     const revoked = within(rows[2]!).getByText('Revoked');
     expect(revoked.className).toContain('bg-danger-soft');
     expect(revoked.className).toContain('text-danger');
-    const several = within(rows[1]!).getByText('2 active restaurants');
+    const several = within(rows[1]!).getByText('2 active stores');
     expect(several.className).toContain('bg-warning-soft');
     expect(several.className).toContain('text-warning');
-    expect(within(rows[0]!).queryByText(/active restaurants/)).toBeNull();
+    expect(within(rows[0]!).queryByText(/active stores/)).toBeNull();
+    // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
+    expect(document.body.textContent).not.toMatch(/restaurant/i);
 
     // The short name is the key's link, in mono; a missing phone is a dash.
     expect(within(rows[0]!).getByRole('link', { name: 'EIK-008J' })).toHaveAttribute('href', '/keys/k0000000-0000-7000-8000-000000000001');
@@ -349,6 +357,8 @@ describe('the keys list', () => {
     const user = userEvent.setup();
     renderWithProviders(<KeysPage />);
     expect(await screen.findByText('No activation keys yet')).toBeInTheDocument();
+    // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
+    expect(document.body.textContent).not.toMatch(/restaurant/i);
     await user.type(screen.getByRole('textbox', { name: 'Search keys' }), 'zz');
     expect(await screen.findByText('No keys match “zz”')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Clear search' }));

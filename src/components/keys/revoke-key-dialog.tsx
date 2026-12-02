@@ -36,7 +36,7 @@ export function RevokeKeyDialog({
       title={`Revoke ${target?.shortName ?? 'this key'}?`}
       description={
         <>
-          Billing keeps working on the restaurant&rsquo;s phone; it is told at its next check-in. No new install can use
+          Billing keeps working on the store&rsquo;s phone; it is told at its next check-in. No new install can use
           this key. This cannot be undone.
           {/* Phrasing content only: the description is a <p>. */}
           <label className="mt-4 block" htmlFor="revoke-reason">
@@ -45,7 +45,7 @@ export function RevokeKeyDialog({
               id="revoke-reason"
               value={reason}
               maxLength={200}
-              placeholder="Restaurant closed"
+              placeholder="Store closed"
               onChange={(e) => setReason(e.target.value)}
             />
           </label>

@@ -1,5 +1,9 @@
 // How the admin shows times, numbers and phones. Every date on screen comes
 // from the server, as an ISO string; a time is shown in this browser's zone.
+// Money is Insights' `rupees` (src/lib/analytics/format.ts, copied verbatim):
+// one formatter for every amount on screen.
+
+import { rupees } from '@/lib/analytics/format';
 
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
@@ -72,21 +76,9 @@ export function skewText(seconds: number | null | undefined): string {
   return `${size} ${seconds > 0 ? 'ahead' : 'behind'}`;
 }
 
-/**
- * "₹18,345.00", "−₹500.50": integer paise as rupees, grouped the Indian way.
- * Integer arithmetic only (BigInt), so no amount is ever rounded through a float.
- */
-export function formatRupees(minor: number): string {
-  if (!Number.isSafeInteger(minor)) return '—';
-  const abs = BigInt(Math.abs(minor));
-  const rupees = new Intl.NumberFormat('en-IN').format(abs / BigInt(100));
-  const paise = String(abs % BigInt(100)).padStart(2, '0');
-  return `${minor < 0 ? '\u2212' : ''}₹${rupees}.${paise}`;
-}
-
 /** "41 bills · ₹18,345.00": a count of bills and a net amount, as every store screen shows them. */
 export function billsAndNet(bills: number, netMinor: number): string {
-  return `${bills} ${bills === 1 ? 'bill' : 'bills'} · ${formatRupees(netMinor)}`;
+  return `${bills} ${bills === 1 ? 'bill' : 'bills'} · ${rupees(netMinor)}`;
 }
 
 /** 20261212 → "12 Dec 2026". A business date is a calendar date, not an instant: no time zone applies. */
@@ -102,26 +94,8 @@ export function formatBusinessDate(yyyymmdd: number | null | undefined): string 
 }
 
 /**
- * Bidirectional embedding, override and isolate controls (U+202A–U+202E,
- * U+2066–U+2069). In text a phone or a form sent us, they can flip what
- * follows them on screen ("Spice ‮gnorw‬" reads as "Spice wrong"),
- * so a name can pose as another. React already escapes markup; this closes the
- * other half.
+ * Free text from an install, a key or a phone, made safe to show (direction
+ * controls shown as "[U+202E]", blank as a dash). One implementation for every
+ * screen: Insights' copy of this function, which the analytics also use.
  */
-const DIRECTION_CONTROLS = /[‪-‮⁦-⁩]/g;
-
-/**
- * Free text from an install or a key, made safe to show: each direction
- * control is SHOWN as a visible mark ("[U+202E]") rather than dropped, so the
- * tampering is visible to us and cannot reorder the text. Null or blank is
- * `empty` (a dash by default). Every restaurant name, device model, OS
- * version, verified email, key label, note, revoke reason and admin name on
- * screen goes through this.
- */
-export function displayText(value: string | null | undefined, empty = '—'): string {
-  if (value === null || value === undefined || value.trim() === '') return empty;
-  return value.replace(
-    DIRECTION_CONTROLS,
-    (c) => `[U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}]`,
-  );
-}
+export { displayText } from '@/lib/analytics/display';

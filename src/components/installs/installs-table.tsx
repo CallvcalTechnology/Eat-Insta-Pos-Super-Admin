@@ -48,7 +48,7 @@ export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
     <Table>
       <THead>
         <tr>
-          <TH>Restaurant</TH>
+          <TH>Store</TH>
           <TH>Owner</TH>
           <TH>Verified</TH>
           <TH>Key</TH>

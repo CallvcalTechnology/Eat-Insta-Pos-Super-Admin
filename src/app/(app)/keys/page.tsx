@@ -50,7 +50,7 @@ export default function KeysPage() {
     <>
       <ListPage
         title="Activation keys"
-        subtitle="Keys we give to pilot restaurants. Each one signs up one restaurant."
+        subtitle="Keys we give to pilot stores. Each one signs up one store."
         actions={
           <Button variant="primary" onClick={() => setCreating(true)}>
             <Plus /> New key
@@ -86,7 +86,7 @@ export default function KeysPage() {
               ? { title: status === 'ACTIVE' ? 'No active keys' : 'No revoked keys' }
               : {
                   title: 'No activation keys yet',
-                  description: 'Make one for each pilot restaurant, then share it by QR or WhatsApp.',
+                  description: 'Make one for each pilot store, then share it by QR or WhatsApp.',
                   action: (
                     <Button variant="primary" size="sm" onClick={() => setCreating(true)}>
                       <Plus /> New key

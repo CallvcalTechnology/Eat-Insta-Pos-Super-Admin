@@ -13,6 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from './utils';
+import { caseAnswer } from './cases';
 import RestaurantsPage from '@/app/(app)/restaurants/page';
 import RestaurantPage from '@/app/(app)/restaurants/[id]/page';
 import InstallPage from '@/app/(app)/installs/[id]/page';
@@ -25,6 +26,7 @@ import type {
   RestaurantDevice,
   RestaurantSummary,
 } from '@/lib/api/types';
+import type { Section } from '@/lib/analytics/types';
 
 const push = vi.fn();
 let params: { id: string } = { id: '' };
@@ -155,6 +157,9 @@ beforeEach(() => {
         body: init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined,
       };
       calls.push(call);
+      // The store page's Sales card (W2) asks for a section: the shared cases' answer.
+      const analytics = /\/analytics\/([a-z]+)$/.exec(call.path);
+      if (analytics) return ok(caseAnswer(analytics[1] as Section));
       return answer(call);
     }),
   );
@@ -379,8 +384,8 @@ describe("a store's page", () => {
       expect(row!.textContent).not.toMatch(/null|undefined|NaN/);
     }
 
-    // Until W2, the Sales card holds a state in the same frame.
-    expect(section('Sales')).toHaveTextContent('Not shown here yet');
+    // The Sales card (W2) shows the store's Overview by default.
+    expect(await within(section('Sales')).findByText('Net sales')).toBeInTheDocument();
   });
 
   it('erase asks first, then shows Erased by us with the ID and dates kept', async () => {

@@ -134,7 +134,7 @@ describe('the installs list', () => {
 
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
-      'Restaurant',
+      'Store',
       'Owner',
       'Verified',
       'Key',
@@ -143,6 +143,8 @@ describe('the installs list', () => {
       'Last check-in',
       'Counts',
     ]);
+    // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
+    expect(document.body.textContent).not.toMatch(/restaurant/i);
     const [a, b, c] = await rowsOf();
     expect(within(a!).getByRole('link', { name: 'Eatinsta Test' })).toHaveAttribute('href', '/installs/i0000000-0000-7000-8000-000000000001');
     expect(within(a!).getByText('+91 99999 00001', { selector: 'span.block' })).toBeInTheDocument();
@@ -258,6 +260,10 @@ describe("an install's page", () => {
     // Every InstallSummary field has a row; the phone's own dates say so.
     const facts = screen.getByRole('heading', { level: 2, name: 'This install' }).closest('[data-section]') as HTMLElement;
     expect(within(facts).getAllByText('as the phone said').length).toBe(3);
+    expect(within(facts).getByText('Store name')).toBeInTheDocument();
+    expect(within(facts).getByText('Store ID')).toBeInTheDocument();
+    // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
+    expect(document.body.textContent).not.toMatch(/restaurant/i);
     expect(facts).toHaveTextContent('6f1c2e3a-4b5d-4e6f-8a7b-9c0d1e2f3a4b');
     expect(facts).toHaveTextContent('2026-12-01');
     const counts = screen.getByRole('heading', { level: 2, name: 'Counts' }).closest('[data-section]') as HTMLElement;
@@ -286,7 +292,7 @@ describe("an install's page", () => {
     await user.click(screen.getByRole('button', { name: 'Erase personal data' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(
-      "Erase this install's restaurant name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.",
+      "Erase this install's store name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.",
     );
     expect(calls.some((c) => c.path.endsWith('/erase'))).toBe(false);
     await user.click(within(dialog).getByRole('button', { name: 'Erase personal data' }));

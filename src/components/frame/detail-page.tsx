@@ -49,16 +49,22 @@ export function DetailPage({
   );
 }
 
-/** A titled card. `flush` hands the body to an edge-to-edge table or a state. */
+/**
+ * A titled card. `flush` hands the body to an edge-to-edge table or a state.
+ * `tabs` (a store's Sales) sit in a strip under the toolbar, as section tabs
+ * sit under pos-business's top bar (PageShell's `tabs`).
+ */
 export function SectionCard({
   title,
   actions,
+  tabs,
   flush = false,
   className,
   children,
 }: {
   title: string;
   actions?: React.ReactNode;
+  tabs?: React.ReactNode;
   flush?: boolean;
   className?: string;
   children: React.ReactNode;
@@ -69,6 +75,7 @@ export function SectionCard({
         <h2 className="text-sm font-semibold text-fg">{title}</h2>
         {actions ? <div className="ml-auto flex flex-wrap items-center gap-2">{actions}</div> : null}
       </CardToolbar>
+      {tabs ? <div className="border-b border-border px-4">{tabs}</div> : null}
       {flush ? children : <CardBody>{children}</CardBody>}
     </Card>
   );

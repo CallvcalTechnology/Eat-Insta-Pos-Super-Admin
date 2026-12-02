@@ -65,7 +65,7 @@ export default function InstallsPage() {
         q
           ? {
               title: `No installs match “${q}”`,
-              description: 'Search by restaurant, owner phone, verified phone or email, key, or install ID.',
+              description: 'Search by store, owner phone, verified phone or email, key, or install ID.',
               action: (
                 <Button size="sm" onClick={() => setSearch('')}>
                   Clear search

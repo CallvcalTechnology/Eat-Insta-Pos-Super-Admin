@@ -58,7 +58,7 @@ function KeyView() {
             <SectionCard title="Share this key" flush>
               <EmptyState
                 title="A revoked key is not shared"
-                description="It cannot sign up a new install. Make a new key for this restaurant if it needs one."
+                description="It cannot sign up a new install. Make a new key for this store if it needs one."
               />
             </SectionCard>
           )}

@@ -4,10 +4,11 @@ Our own small admin for the Eatinsta POS pilot (EATINSTA_O1_TRACKING_PLAN, Part 
 It makes **activation keys** (with their QR code and a WhatsApp-ready message),
 revokes them, and lists the **installs** of the app that check in with them and
 the **stores** whose phone sends its sales (EATINSTA_M2A_INSIGHTS_PLAN): their
-phones, the figure checks, erasing a store's sales on request, and revoking one
-phone's sales token.
+phones, the figure checks, its sales (the analytics Eatinsta Insights shows the
+owner, drawn by Insights' own components), erasing a store's sales on request, and
+revoking one phone's sales token.
 
-It is not a restaurant's dashboard (that is `pos-business`) and it is not
+It is not a store's own dashboard (that is `pos-business`) and it is not
 `Pos/eatinsta-admin` (Nolia's live admin for a different backend, which this repo
 never touches). It talks to **pos-backend**: `/v1/auth/*` to sign in, then
 `/v1/platform/*`, which only a **platform admin** may call.
@@ -90,11 +91,13 @@ src/
     (app)/            behind RequireAuth → RequirePlatformAdmin → the shell
     login/            sign-in only
   components/
-    ui/               pos-business's primitives, unchanged
+    ui/               pos-business's primitives, unchanged (tabs: its Menu tabs, taking the tabs as props)
+    analytics/        Eatinsta Insights' analytics components, verbatim (PROVENANCE.md)
     shell/            the shell; the sidebar's footer is the signed-in admin
     auth/             pos-business's sign-in, in sign-in mode only
     frame/            ListPage (the one list frame), Pagination, the admin gate
   lib/
+    analytics/        Insights' answer types, money format, period and displayText, verbatim
     api/              client (sessionStorage, refresh with the business), endpoints, types
     session.tsx       the signed-in platform admin and Sign out
 ```
@@ -114,3 +117,7 @@ npm run lint
 npm test
 npm run build
 ```
+
+The analytics files copied from Eatinsta Insights (`PROVENANCE.md`) must stay
+verbatim: `scripts/check-insights-copies.sh <path to eatinsta-insights>` prints
+nothing when they are.

@@ -27,6 +27,7 @@ import type {
   RestaurantSummary,
   Tokens,
 } from './types';
+import type { Period, Section, SectionAnswer } from '@/lib/analytics/types';
 
 // ── auth (as pos-business ee9e134) ──
 //
@@ -102,6 +103,13 @@ export const platformApi = {
       api.post<RestaurantDetail>(
         `/v1/platform/restaurants/${encodeURIComponent(id)}/devices/${encodeURIComponent(syncDeviceId)}/revoke`,
         {},
+      ),
+    /** One section of the store's analytics (D5), for `period`; any ACTIVE store. The same answer Insights gets. */
+    analytics: <S extends Section>(id: string, section: S, period: Period, signal?: AbortSignal) =>
+      api.get<SectionAnswer<S>>(
+        `/v1/platform/restaurants/${encodeURIComponent(id)}/analytics/${encodeURIComponent(section)}`,
+        { period },
+        signal,
       ),
   },
 };

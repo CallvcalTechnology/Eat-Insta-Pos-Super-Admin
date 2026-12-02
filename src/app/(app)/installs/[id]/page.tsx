@@ -29,7 +29,7 @@ import { useEraseInstall, useInstall } from '@/lib/hooks/installs';
 import type { InstallDetail } from '@/lib/api/types';
 
 export const ERASE_QUESTION =
-  "Erase this install's restaurant name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.";
+  "Erase this install's store name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.";
 
 const PHONE_SAID = 'as the phone said';
 
@@ -124,8 +124,8 @@ function InstallFacts({ install: i }: { install: InstallDetail }) {
               </span>
             ),
           },
-          { label: 'Restaurant', value: displayText(i.restaurantName) },
-          { label: 'Restaurant ID', value: <span className="font-mono text-xs">{i.restaurantId ?? '—'}</span> },
+          { label: 'Store name', value: displayText(i.restaurantName) },
+          { label: 'Store ID', value: <span className="font-mono text-xs">{i.restaurantId ?? '—'}</span> },
           // The store that uploads under this install's restaurant ID (M2a W1).
           ...(i.syncRestaurant
             ? [

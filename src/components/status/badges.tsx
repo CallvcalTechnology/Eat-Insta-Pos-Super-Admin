@@ -11,7 +11,7 @@
 // | Clock skew over 600 s    | Clock off <n> d/h/min (warning)         |
 // | Consent withdrawn        | Withdrawn (warning)                     |
 // | Erased by our admin      | Erased by us (warning)                  |
-// | activeRestaurants > 1    | <n> active restaurants (warning)        |
+// | activeRestaurants > 1    | <n> active stores (warning)             |
 //
 // Stores (EATINSTA_M2A_INSIGHTS_PLAN, W1):
 //
@@ -80,7 +80,7 @@ export function ErasedBadge({ at }: { at: string | null | undefined }) {
 /** One key should sign up one restaurant; more than one seen in 14 days is worth a look. */
 export function RestaurantsBadge({ count }: { count: number }) {
   if (count <= 1) return null;
-  return <Badge tone="warning">{count} active restaurants</Badge>;
+  return <Badge tone="warning">{count} active stores</Badge>;
 }
 
 /**

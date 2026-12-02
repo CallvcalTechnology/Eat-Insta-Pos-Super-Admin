@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
 import type { RestaurantDetail, RestaurantListQuery } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
+import { restaurantSalesQk } from '@/lib/hooks/restaurant-sales';
 
 export const restaurantsQk = {
   all: ['restaurants'] as const,
@@ -38,6 +39,7 @@ function useStoreChanged() {
   return (store: RestaurantDetail) => {
     qc.setQueryData(restaurantsQk.detail(store.id), store);
     void qc.invalidateQueries({ queryKey: ['restaurants', 'list'] });
+    void qc.invalidateQueries({ queryKey: restaurantSalesQk.store(store.id) });
     void qc.invalidateQueries({ queryKey: ['installs'] });
   };
 }

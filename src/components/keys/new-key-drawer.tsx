@@ -71,7 +71,7 @@ export function NewKeyDrawer({ onClose, onCreated }: { onClose: () => void; onCr
       open
       onOpenChange={(o) => !o && onClose()}
       title="New key"
-      description="A signed key for one restaurant. You can share it as a QR code or a WhatsApp message."
+      description="A signed key for one store. You can share it as a QR code or a WhatsApp message."
       footer={
         <>
           <Button variant="secondary" size="sm" onClick={onClose} disabled={busy}>
@@ -84,7 +84,7 @@ export function NewKeyDrawer({ onClose, onCreated }: { onClose: () => void; onCr
       }
     >
       <FormSection title="Basics">
-        <Field label="For" htmlFor="key-label" required error={fields.label} hint="The restaurant or person it is for. Only we see this.">
+        <Field label="For" htmlFor="key-label" required error={fields.label} hint="The store or person it is for. Only we see this.">
           <Input
             id="key-label"
             autoFocus
