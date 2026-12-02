@@ -62,17 +62,25 @@ Both are read at **build** time (Next inlines `NEXT_PUBLIC_*`), so rebuild after
 | Name | Default | Meaning |
 |---|---|---|
 | `NEXT_PUBLIC_API_BASE` | `http://localhost:4210` | pos-backend's address. Its `CORS_ORIGINS` must list this admin's origin. |
-| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | empty | The Google "Web application" OAuth client ID (pos-backend's `GOOGLE_CLIENT_ID`). Empty hides "Continue with Google". |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | empty (no way in: the card says so) | The Google "Web application" OAuth client ID (pos-backend's `GOOGLE_CLIENT_ID`). It is required: Google is the only way in (EATINSTA_O2_GOOGLE_ONLY_PLAN, O2-R1). |
 
 ---
 
 ## How sign-in works here
 
-- **Sign-in only.** Mobile code, email and password, or Google. There is no
-  sign-up: a number with no account is told "No Eatinsta admin account for this
-  number." and `/v1/auth/signup/phone` is never called. pos-backend still
-  creates an account for a new Google user (as it does for pos-business); that
-  account lands on the not-an-admin state.
+- **Google only, sign-in only** (EATINSTA_O2_GOOGLE_ONLY_PLAN, G3; O2-R1).
+  One button and nothing else: no one-time code, no email and password, no
+  sign-up. Every exchange sends `signInOnly: true`, so a Google account nobody
+  has added is told "No Eatinsta account for this Google account. Ask an
+  Eatinsta admin to add you." and nothing is created (O2-R7). An account that
+  exists but is not an admin signs in and lands on the not-an-admin state.
+  With no client id configured the card says so instead of showing a button
+  that cannot work.
+- **An admin is added, never self-made:** on the server
+  (`npm run platform-admin -- grant`) or in Admin Management. Its invite still
+  takes a mobile number, which pos-backend keys the invite on; signing in by
+  number is gone, so that invite wants moving to the Google account — a
+  pos-backend change (its `POST /v1/platform/admins/invite`), not this site's.
 - **Tokens live in `sessionStorage`** (`eia.accessToken`, `eia.refreshToken`,
   `eia.tenantId`), never `localStorage`: the session ends with the tab.
 - **Several businesses.** An access token is always for one business, and
@@ -108,7 +116,7 @@ src/
     analytics/        Eatinsta Insights' analytics components, verbatim (PROVENANCE.md)
     shell/            the rail, the top bar, ⌘K
     admin/            Admin Management's pieces (role cards, dialogs, chips, export)
-    auth/             pos-business's sign-in, in sign-in mode only
+    auth/             sign-in: the Google button, and nothing else
     frame/            ListPage (the one list frame), Pagination, the admin gate
   lib/
     analytics/        Insights' answer types, money format, period and displayText, verbatim

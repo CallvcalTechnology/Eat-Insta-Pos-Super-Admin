@@ -49,7 +49,11 @@ export type ErrorCode =
   | 'INSTALL_AUTH_FAILED'
   | 'ACTIVATION_KEY_INVALID'
   | 'ACTIVATION_KEY_REVOKED'
-  | 'INSTALL_LIMIT';
+  | 'INSTALL_LIMIT'
+  // What `POST /v1/auth/google` answers for a Google account with no Eatinsta
+  // account at all, now that `signInOnly: true` goes with every exchange
+  // (EATINSTA_O2_GOOGLE_ONLY_PLAN, O2-R7).
+  | 'NO_ACCOUNT';
 
 export class ApiError extends Error {
   constructor(

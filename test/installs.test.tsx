@@ -148,7 +148,7 @@ describe('the installs list', () => {
     const [a, b, c] = await rowsOf();
     expect(within(a!).getByRole('link', { name: 'Eatinsta Test' })).toHaveAttribute('href', '/installs/i0000000-0000-7000-8000-000000000001');
     expect(within(a!).getByText('+91 99999 00001', { selector: 'span.block' })).toBeInTheDocument();
-    const sms = within(a!).getByText('Verified · SMS');
+    const sms = within(a!).getByText('Verified · phone');
     expect(sms.className).toContain('text-success');
     expect(within(a!).getByText('1.0.0 (1)')).toBeInTheDocument();
     expect(within(a!).getByText('realme RMX3660')).toBeInTheDocument();

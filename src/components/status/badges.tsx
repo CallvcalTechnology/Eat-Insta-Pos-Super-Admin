@@ -6,7 +6,7 @@
 // |--------------------------|-----------------------------------------|
 // | Active key               | Active (success)                        |
 // | Revoked key              | Revoked (danger)                        |
-// | Verified                 | Verified · Google / Verified · SMS (success) |
+// | Verified                 | Verified · Google / Verified · phone (success) |
 // | Not verified             | Not verified (neutral)                  |
 // | Clock skew over 600 s    | Clock off <n> d/h/min (warning)         |
 // | Consent withdrawn        | Withdrawn (warning)                     |
@@ -49,7 +49,10 @@ export function KeyStatusBadge({ status }: { status: KeyStatus }) {
 
 export function VerificationBadge({ verification }: { verification: Verification }) {
   if (verification === 'GOOGLE') return <Badge tone="success">Verified · Google</Badge>;
-  if (verification === 'PHONE') return <Badge tone="success">Verified · SMS</Badge>;
+  // 'PHONE' is what an install verified BEFORE O2 made Google the only way in
+  // (EATINSTA_O2_GOOGLE_ONLY_PLAN): the server can still answer it for such a
+  // row, so it is still drawn — named by the method, not by the SMS that is gone.
+  if (verification === 'PHONE') return <Badge tone="success">Verified · phone</Badge>;
   return <Badge tone="neutral">Not verified</Badge>;
 }
 

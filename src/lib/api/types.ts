@@ -1,5 +1,5 @@
 // DTOs mirrored from pos-backend. Sources of truth:
-//   src/modules/auth/{auth.routes.ts,auth.service.ts}  (sign-in, copied from pos-business ee9e134)
+//   src/modules/auth/{auth.routes.ts,auth.service.ts}  (Google sign-in)
 //   src/modules/platform/platform.routes.ts            (the admin API, EATINSTA_O1 plan D4)
 //   src/modules/platform/restaurants.read.ts           (stores, EATINSTA_M2A_INSIGHTS_PLAN D4/D5)
 // Dates are ISO strings as JSON carries them. A business date is the integer
@@ -19,13 +19,7 @@ export interface Paged<T> {
   limit: number;
 }
 
-// ── auth (as pos-business) ──
-
-export interface LoginRequest {
-  login: string;
-  password: string;
-  tenantId?: string;
-}
+// ── auth: Google only (EATINSTA_O2_GOOGLE_ONLY_PLAN, O2-R1) ──
 
 /** One business the signed-in person works for. */
 export interface Membership {
@@ -61,60 +55,17 @@ export interface Me {
   [k: string]: unknown;
 }
 
-/** `POST /v1/auth/otp/start`. `region` is always 'IN' here. */
-export interface OtpStartRequest {
-  phone: string;
-  region?: string;
-}
-
-export interface OtpStartResult {
-  challengeId: string;
-  /** "•••• 10": the server never echoes the whole number back. */
-  phoneMasked: string;
-  expiresInSeconds: number;
-  resendInSeconds: number;
-  /** Present only when the server's SMS driver is the local log-only one. */
-  devCode?: string;
-}
-
-export interface OtpVerifyRequest {
-  challengeId: string;
-  code: string;
-  name?: string;
-  businessName?: string;
-  tenantId?: string;
-}
-
-/** What `verify` answers for a number that has no account. The admin never redeems it. */
-export interface OtpSignupRequired {
-  isNewUser: true;
-  phone: string;
-  signupToken: string;
-  needs: string[];
-}
-
-export type OtpVerifyResult = (Tokens & { isNewUser?: boolean }) | OtpSignupRequired;
-
-/** Discriminate on `signupToken`, not on `isNewUser` (see pos-business). */
-export function needsSignupName(result: OtpVerifyResult): result is OtpSignupRequired {
-  return typeof (result as OtpSignupRequired).signupToken === 'string';
-}
-
-export interface PhoneSignupRequest {
-  signupToken: string;
-  name: string;
-  businessName?: string;
-}
-
-export interface EmailSignupRequest {
-  name: string;
-  email: string;
-  password: string;
-  businessName?: string;
+/** `POST /v1/auth/google`, the one account path (O2-R1). The admin always
+ *  sends `signInOnly: true` (O2-R7): nothing is created by signing in. */
+export interface GoogleSignInRequest {
+  idToken: string;
+  signInOnly: true;
 }
 
 export type GoogleSignInResult = Tokens & { isNewUser?: boolean };
 
+/** The password floor pos-backend enforces on an admin added with one
+ *  (`POST /v1/platform/admins/create`). Nobody signs in with a password. */
 export const MIN_PASSWORD_LENGTH = 8;
 
 // ── the admin API (/v1/platform) ──

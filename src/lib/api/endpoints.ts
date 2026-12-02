@@ -14,7 +14,7 @@ import type {
   ApiLogQuery,
   AuditEntry,
   AuditQuery,
-  EmailSignupRequest,
+  GoogleSignInRequest,
   GoogleSignInResult,
   InstallDetail,
   InstallListQuery,
@@ -24,14 +24,8 @@ import type {
   KeyListQuery,
   KeyRevoke,
   KeySummary,
-  LoginRequest,
   Me,
-  OtpStartRequest,
-  OtpStartResult,
-  OtpVerifyRequest,
-  OtpVerifyResult,
   Paged,
-  PhoneSignupRequest,
   PlatformMe,
   RestaurantDetail,
   RestaurantListQuery,
@@ -41,30 +35,29 @@ import type {
   RoleSave,
   ServerLogLevel,
   ServerLogLine,
-  Tokens,
 } from './types';
 import type { Period, Section, SectionAnswer } from '@/lib/analytics/types';
 
-// ── auth (as pos-business ee9e134) ──
+// ── auth: Google only (EATINSTA_O2_GOOGLE_ONLY_PLAN, O2-R1) ──
 //
-// `signup` and `phoneSignup` are kept only because pos-business's email panel,
-// copied unchanged, names `signup` in its sign-up branch. The admin renders
-// that panel in sign-in mode only and its code panel never redeems a
-// `signupToken`, so neither is ever called (test/auth-gate.test.tsx).
+// Google is the one way in. There is no one-time code, no email and password
+// and no sign-up call of any kind: a platform admin is granted on the server or
+// added in Admin Management, never made here (test/auth-gate.test.tsx).
 
-/** Every pre-auth call is `anonymous: true`: there is no token to send, and a
- *  401 from one of these must not trigger the refresh-then-sign-out dance. */
+/** The pre-auth call is `anonymous: true`: there is no token to send, and a
+ *  401 from it must not trigger the refresh-then-sign-out dance. */
 const anon = <T>(path: string, body: unknown) => request<T>(path, { method: 'POST', body, anonymous: true });
 
 export const authApi = {
-  login: (body: LoginRequest) => anon<Tokens>('/v1/auth/login', body),
   logout: () => api.post<{ loggedOut: boolean }>('/v1/auth/logout'),
   me: () => api.get<Me>('/v1/auth/me'),
-  otpStart: (body: OtpStartRequest) => anon<OtpStartResult>('/v1/auth/otp/start', body),
-  otpVerify: (body: OtpVerifyRequest) => anon<OtpVerifyResult>('/v1/auth/otp/verify', body),
-  phoneSignup: (body: PhoneSignupRequest) => anon<Tokens>('/v1/auth/signup/phone', body),
-  signup: (body: EmailSignupRequest) => anon<Tokens>('/v1/auth/signup', body),
-  googleSignIn: (idToken: string) => anon<GoogleSignInResult>('/v1/auth/google', { idToken }),
+  /**
+   * Google, sign-in only (O2-R7). `signInOnly: true` always: a Google account
+   * with no Eatinsta account gets 404 NO_ACCOUNT and nothing is created on the
+   * server. Being an admin is a separate question, and the gate asks it.
+   */
+  google: (idToken: string) =>
+    anon<GoogleSignInResult>('/v1/auth/google', { idToken, signInOnly: true } satisfies GoogleSignInRequest),
 };
 
 // ── the admin API (pos-backend /v1/platform, platform admins only) ──

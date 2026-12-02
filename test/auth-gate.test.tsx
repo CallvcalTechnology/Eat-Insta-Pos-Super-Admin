@@ -1,7 +1,10 @@
-// Sign-in and the platform-admin gate: only a platform admin reaches the shell,
-// the admin offers no way to sign up, and a multi-business account still gets
-// a usable session.
+// Sign-in and the platform-admin gate: Google is the only way in
+// (EATINSTA_O2_GOOGLE_ONLY_PLAN, G3; O2-R1), only a platform admin reaches the
+// shell, the admin offers no way to sign up, and a multi-business account still
+// gets a usable session.
 
+import { readFileSync, readdirSync } from 'node:fs';
+import path from 'node:path';
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
@@ -17,8 +20,23 @@ const gis = vi.hoisted(() => {
 
 import AppLayout from '@/app/(app)/layout';
 import { AuthScreen } from '@/components/auth/auth-screen';
-import { GOOGLE_SIGN_IN_FAILED } from '@/components/auth/google-button';
+import { GOOGLE_SIGN_IN_FAILED, NO_ACCOUNT_FOR_GOOGLE } from '@/components/auth/google-button';
 import { tokenStore } from '@/lib/api/client';
+import { authApi } from '@/lib/api/endpoints';
+
+const repoRoot = path.resolve(__dirname, '..');
+
+/** Every source file under `src`, so a pin cannot be dodged by moving code. */
+function sources(dir = path.join(repoRoot, 'src')): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) return sources(full);
+    return /\.(ts|tsx|css)$/.test(e.name) ? [full] : [];
+  });
+}
+
+/** The only `/v1/auth` routes this admin may name (O2-R1). */
+const AUTH_ROUTES = ['/v1/auth/google', '/v1/auth/logout', '/v1/auth/me', '/v1/auth/refresh'];
 
 const replace = vi.fn();
 let search: URLSearchParams;
@@ -168,26 +186,49 @@ describe('the platform-admin gate', () => {
 });
 
 describe('sign-in', () => {
-  it('the admin shows no sign-up form or link; a new Google account lands on the not-an-admin state', async () => {
-    const user = userEvent.setup();
-    const { unmount } = render(<AuthScreen />);
+  it('offers Google and nothing else: no code, no email, no password, no sign-up', async () => {
+    render(<AuthScreen />);
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Eatinsta admin');
     expect(screen.getByText('Sign in to manage keys and installs')).toBeInTheDocument();
-    expect(document.querySelector('a[href="/signup"]')).toBeNull();
-    expect(screen.queryByText(/create an account/i)).toBeNull();
-    expect(screen.queryByText(/creates your account/i)).toBeNull();
-    await user.click(screen.getByRole('tab', { name: 'Email' }));
-    expect(screen.queryByLabelText('Full name')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Sign in' })).toBeInTheDocument();
-
-    // Google creates an account server-side for a new Google user (201). The
-    // admin does not onboard it: it goes where any sign-in goes.
-    answers['/v1/auth/google'] = () => ok({ ...tokens({ accessToken: 'access-google' }), isNewUser: true }, 201);
+    // The one way in is live.
     await waitFor(() => expect(gis.callback).not.toBeNull());
+
+    // No one-time code, no email and password, so no method tabs either.
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Email' })).toBeNull();
+    expect(screen.queryByLabelText('Mobile number')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'One-time code' })).toBeNull();
+    expect(screen.queryByLabelText(/password/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+    // No sign-up anywhere, and nothing to continue "or" with.
+    expect(document.querySelector('a[href*="signup"]')).toBeNull();
+    expect(screen.queryByText('or continue with')).toBeNull();
+    expect(document.body.textContent).not.toMatch(/one-time|\bOTP\b|\bSMS\b|mobile number|password/i);
+  });
+
+  it('a Google account with no Eatinsta account is told so, with nothing created (O2-R7)', async () => {
+    render(<AuthScreen />);
+    await waitFor(() => expect(gis.callback).not.toBeNull());
+
+    // `signInOnly: true` is what makes the server create nothing: a Google
+    // account nobody has added is 404 NO_ACCOUNT, and the card says so.
+    answers['/v1/auth/google'] = () => fail('NO_ACCOUNT', 'Not found', 404);
+    await act(async () => gis.callback!({ credential: 'g'.repeat(120) }));
+
+    expect(await screen.findByText(NO_ACCOUNT_FOR_GOOGLE)).toBeInTheDocument();
+    expect(calls).toEqual([{ path: '/v1/auth/google', body: { idToken: 'g'.repeat(120), signInOnly: true } }]);
+    expect(replace).not.toHaveBeenCalled();
+    expect(tokenStore.access).toBeNull();
+  });
+
+  it('an existing account that is not an admin signs in and lands on the not-an-admin state', async () => {
+    const { unmount } = render(<AuthScreen />);
+    await waitFor(() => expect(gis.callback).not.toBeNull());
+
+    answers['/v1/auth/google'] = () => ok(tokens({ accessToken: 'access-google' }));
     await act(async () => gis.callback!({ credential: 'g'.repeat(120) }));
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/installs'));
-    expect(replace).not.toHaveBeenCalledWith('/onboarding');
     expect(tokenStore.access).toBe('access-google');
     unmount();
 
@@ -195,51 +236,6 @@ describe('sign-in', () => {
     renderGate();
     expect(await screen.findByText('This account is not an Eatinsta admin')).toBeInTheDocument();
     expect(screen.queryByText('page body')).toBeNull();
-  });
-
-  it('a number with no account is told so, and sign-up is never called', async () => {
-    const user = userEvent.setup();
-    render(<AuthScreen />);
-    expect(screen.getByText('A 6-digit code arrives by SMS.')).toBeInTheDocument();
-
-    answers['/v1/auth/otp/start'] = () =>
-      ok({ challengeId: '3f1a6b8e-0000-4000-8000-000000000001', phoneMasked: '•••• 10', expiresInSeconds: 300, resendInSeconds: 30 });
-    await user.type(screen.getByLabelText('Mobile number'), '9876543210');
-    await user.click(screen.getByRole('button', { name: 'Send OTP' }));
-    await waitFor(() => expect(screen.getByRole('group', { name: 'One-time code' })).toBeInTheDocument());
-
-    answers['/v1/auth/otp/verify'] = () =>
-      ok({ isNewUser: true, phone: '+919876543210', signupToken: 'signup-token-abc', needs: ['name'] });
-    await user.click(screen.getAllByRole('textbox')[0]!);
-    await user.paste('428913');
-
-    expect(await screen.findByText('No Eatinsta admin account for this number.')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Full name')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Create account' })).toBeNull();
-    expect(paths().some((p) => p.includes('/signup'))).toBe(false);
-    expect(replace).not.toHaveBeenCalled();
-    expect(tokenStore.access).toBeNull();
-  });
-
-  it('an account with several businesses is given an access token for the first one', async () => {
-    search = new URLSearchParams('next=/keys');
-    const user = userEvent.setup();
-    render(<AuthScreen />);
-    await user.click(screen.getByRole('tab', { name: 'Email' }));
-
-    answers['/v1/auth/login'] = () => ok(tokens({ tenants: TWO, tenantId: null, accessToken: null }));
-    answers['/v1/auth/refresh'] = () =>
-      ok(tokens({ tenants: TWO, tenantId: T1, accessToken: 'access-first', refreshToken: 'refresh-token-0000000000000002' }));
-    await user.type(screen.getByLabelText('Email', { selector: 'input' }), 'consultant@demo.test');
-    await user.type(screen.getByLabelText('Password'), 'demo-pass-2026');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
-
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/keys'));
-    // The refresh that picks the business comes before anything else.
-    expect(paths()).toEqual(['/v1/auth/login', '/v1/auth/refresh']);
-    expect(calls[1]!.body).toEqual({ refreshToken: 'refresh-token-0000000000000001', tenantId: T1 });
-    expect(tokenStore.access).toBe('access-first');
-    expect(tokenStore.tenantId).toBe(T1);
   });
 
   // The button showed `err.message`, which for a 5xx is the SERVER's sentence
@@ -257,18 +253,72 @@ describe('sign-in', () => {
     expect(replace).not.toHaveBeenCalled();
   });
 
-  it('an account with no business is told so and stays on sign-in', async () => {
-    const user = userEvent.setup();
+  it('an account with several businesses is given an access token for the first one', async () => {
+    search = new URLSearchParams('next=/keys');
     render(<AuthScreen />);
-    await user.click(screen.getByRole('tab', { name: 'Email' }));
+    await waitFor(() => expect(gis.callback).not.toBeNull());
 
-    answers['/v1/auth/login'] = () => ok(tokens({ tenants: [], tenantId: null, accessToken: null }));
-    await user.type(screen.getByLabelText('Email', { selector: 'input' }), 'nobody@demo.test');
-    await user.type(screen.getByLabelText('Password'), 'demo-pass-2026');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    answers['/v1/auth/google'] = () => ok(tokens({ tenants: TWO, tenantId: null, accessToken: null }));
+    answers['/v1/auth/refresh'] = () =>
+      ok(tokens({ tenants: TWO, tenantId: T1, accessToken: 'access-first', refreshToken: 'refresh-token-0000000000000002' }));
+    await act(async () => gis.callback!({ credential: 'g'.repeat(120) }));
+
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/keys'));
+    // The refresh that picks the business comes before anything else.
+    expect(paths()).toEqual(['/v1/auth/google', '/v1/auth/refresh']);
+    expect(calls[1]!.body).toEqual({ refreshToken: 'refresh-token-0000000000000001', tenantId: T1 });
+    expect(tokenStore.access).toBe('access-first');
+    expect(tokenStore.tenantId).toBe(T1);
+  });
+
+  it('an account with no business is told so and stays on sign-in', async () => {
+    render(<AuthScreen />);
+    await waitFor(() => expect(gis.callback).not.toBeNull());
+
+    answers['/v1/auth/google'] = () => ok(tokens({ tenants: [], tenantId: null, accessToken: null }));
+    await act(async () => gis.callback!({ credential: 'g'.repeat(120) }));
 
     expect(await screen.findByText(/no business on this server/i)).toBeInTheDocument();
     expect(replace).not.toHaveBeenCalled();
     expect(tokenStore.access).toBeNull();
+  });
+
+  it('authApi has Google, sign-out and me, and no other way in (O2-R1)', () => {
+    expect(Object.keys(authApi).sort()).toEqual(['google', 'logout', 'me']);
+    for (const gone of ['otpStart', 'otpVerify', 'signup', 'phoneSignup', 'login', 'googleSignIn']) {
+      expect(gone in authApi).toBe(false);
+    }
+  });
+
+  it('names no sign-in route but Google, logout, me and refresh (O2-R1)', () => {
+    const found = sources().flatMap((file) =>
+      (readFileSync(file, 'utf8').match(/\/v1\/auth[a-z/-]*/g) ?? [])
+        .filter((route) => !AUTH_ROUTES.includes(route))
+        .map((route) => `${path.relative(repoRoot, file)}: ${route}`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  // Admin Management invites an admin by mobile number and pos-backend still
+  // keys that invite on a phone (`POST /v1/platform/admins/invite`), so its
+  // dialog still says a number out loud. Nobody signs in with a number any more
+  // (O2-R1), so that invite wants moving to the Google account — a pos-backend
+  // change, not this site's. Named here, not skipped quietly, so it cannot be
+  // forgotten; everything else must be clean.
+  const OPEN_FOR_ADMIN_MANAGEMENT = ['src/components/admin/add-admin-dialog.tsx'];
+
+  it('no code of the one-time-code path is left, named or imported (G3)', () => {
+    // Comment lines are skipped: a comment that says there is no one-time code
+    // any more is the point, not a leftover.
+    const code = (file: string) =>
+      readFileSync(file, 'utf8')
+        .split('\n')
+        .filter((l) => !/^\s*(\/\/|\/?\*)/.test(l))
+        .join('\n');
+    const found = sources()
+      .filter((file) => /\botp\b|one-time code|\bSMS\b|live-challenge|hooks\/countdown|email-panel/i.test(code(file)))
+      .map((file) => path.relative(repoRoot, file))
+      .filter((file) => !OPEN_FOR_ADMIN_MANAGEMENT.includes(file));
+    expect(found).toEqual([]);
   });
 });
