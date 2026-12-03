@@ -15,7 +15,7 @@ import { installName } from '@/components/installs/installs-table';
 import { storeName } from '@/components/restaurants/restaurants-table';
 import { platformApi } from '@/lib/api/endpoints';
 import type { AdminCapability } from '@/lib/api/types';
-import { displayText, formatPhone } from '@/lib/format';
+import { displayText } from '@/lib/format';
 import { useDebounced } from '@/lib/hooks/debounce';
 import { isGroup, navFor } from '@/lib/nav';
 import { cn } from '@/lib/utils';
@@ -55,7 +55,7 @@ async function lookUp(q: string, permissions: readonly AdminCapability[], signal
       id: `u-${u.id}`,
       href: `/users/${u.id}`,
       label: displayText(u.name),
-      sub: u.email ? displayText(u.email) : formatPhone(u.phone),
+      sub: displayText(u.email),
       section: 'Jump to user',
       icon: User,
     })),

@@ -51,7 +51,7 @@ export function OutUsersPage({ status }: { status: keyof typeof WORDS }) {
           name={w.file}
           limit={200}
           load={(limit) => platformApi.users.list({ ...filters, limit })}
-          toRow={(u) => ({ User: u.name, Email: u.email, Phone: u.phone, [w.when]: u.statusChangedAt, By: u.statusChangedBy, Reason: u.statusReason })}
+          toRow={(u) => ({ User: u.name, Email: u.email, [w.when]: u.statusChangedAt, By: u.statusChangedBy, Reason: u.statusReason })}
         />
       }
       query={query}

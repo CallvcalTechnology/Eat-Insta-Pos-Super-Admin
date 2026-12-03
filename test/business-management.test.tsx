@@ -70,8 +70,7 @@ const ROLES = [
 const person = (over: object = {}) => ({
   id: 'u2',
   name: 'Ravi Das',
-  email: null,
-  phone: '+919000000001',
+  email: 'ravi@das.test',
   status: 'ACTIVE',
   statusReason: null,
   statusChangedAt: null,
@@ -135,7 +134,6 @@ function inShell(ui: React.ReactElement, permissions: AdminCapability[], isSuper
     userId: 'me',
     name: 'Me',
     email: null,
-    phone: null,
     grantedAt: '2026-11-30T10:00:00.000Z',
     role: { id: 'r', key: 'k', name: 'Role', color: '#5b45da', isSuperAdmin },
     permissions,

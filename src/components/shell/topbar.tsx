@@ -20,7 +20,7 @@ import { SHELL_HEADER_HEIGHT } from '@/components/shell/sidebar';
 import { actionText } from '@/lib/admin-actions';
 import { platformApi } from '@/lib/api/endpoints';
 import { browserStore } from '@/lib/browser-store';
-import { displayText, formatPhone, relativeTime } from '@/lib/format';
+import { displayText, relativeTime } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -170,7 +170,7 @@ function Profile({ shell, dark, onFlipTheme }: { shell: ShellValue; dark: boolea
             <Avatar name={me.name} color={me.role.color} className="size-10 text-[14px]" />
             <div className="min-w-0">
               <p className="truncate text-[13px] font-bold text-fg">{name}</p>
-              <p className="truncate text-[11px] text-fg-muted">{me.email ? displayText(me.email) : formatPhone(me.phone)}</p>
+              <p className="truncate text-[11px] text-fg-muted">{displayText(me.email)}</p>
               <span className="mt-1 inline-block rounded-[6px] bg-primary-soft px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-wide text-primary-soft-fg">
                 {displayText(me.role.name)}
               </span>

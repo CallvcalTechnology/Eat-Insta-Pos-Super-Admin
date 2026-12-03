@@ -4,7 +4,7 @@
 
 import * as React from 'react';
 import { Ban, RotateCcw, Trash2, UserCog, UserPlus } from 'lucide-react';
-import { AddAdminDialog, type AddMode } from '@/components/admin/add-admin-dialog';
+import { AddAdminDialog } from '@/components/admin/add-admin-dialog';
 import { ChangeRoleDialog } from '@/components/admin/change-role-dialog';
 import { AdminStatusBadge, RoleChip } from '@/components/admin/chips';
 import { ExportButton } from '@/components/admin/export-button';
@@ -16,19 +16,17 @@ import { RowMenu, RowMenuItem, RowMenuSeparator } from '@/components/ui/menu';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { platformApi } from '@/lib/api/endpoints';
 import type { AdminStatus, AdminUser } from '@/lib/api/types';
-import { displayText, formatDateTime, formatPhone } from '@/lib/format';
+import { displayText, formatDateTime } from '@/lib/format';
 import { useAdmins, useRemoveAdmin, useRoleBoard, useUpdateAdmin } from '@/lib/hooks/admin-management';
 import { useListState } from '@/lib/hooks/list-state';
 
 type StatusFilter = 'all' | AdminStatus;
 
-const loginOf = (a: AdminUser) => (a.email ? displayText(a.email) : formatPhone(a.phone));
-
 export default function AdminUsersPage() {
   const list = useListState();
   const [status, setStatus] = React.useState<StatusFilter>('all');
   const [roleId, setRoleId] = React.useState('all');
-  const [adding, setAdding] = React.useState<AddMode | null>(null);
+  const [adding, setAdding] = React.useState(false);
   const [changing, setChanging] = React.useState<AdminUser | null>(null);
   const [removing, setRemoving] = React.useState<AdminUser | null>(null);
 
@@ -73,13 +71,10 @@ export default function AdminUsersPage() {
               name="admin-users.csv"
               limit={200}
               load={(limit) => platformApi.admins.list({ ...filters, limit })}
-              toRow={(a) => ({ Admin: a.name, Email: a.email, Phone: a.phone, Role: a.role.name, Status: a.status, 'Last active': a.lastActiveAt, Added: a.addedAt })}
+              toRow={(a) => ({ Admin: a.name, Email: a.email, Role: a.role.name, Status: a.status, 'Last active': a.lastActiveAt, Added: a.addedAt })}
             />
-            <Button variant="primary" onClick={() => setAdding('password')} disabled={roles.length === 0}>
+            <Button variant="primary" onClick={() => setAdding(true)} disabled={roles.length === 0}>
               <UserPlus /> Add admin
-            </Button>
-            <Button onClick={() => setAdding('mobile')} disabled={roles.length === 0}>
-              Invite by mobile
             </Button>
           </>
         }
@@ -115,7 +110,7 @@ export default function AdminUsersPage() {
                         {displayText(a.name)}
                         {a.isYou ? <span className="ml-1.5 text-[11px] font-semibold text-fg-subtle">you</span> : null}
                       </p>
-                      <p className="truncate text-[11.5px] text-fg-muted">{loginOf(a)}</p>
+                      <p className="truncate text-[11.5px] text-fg-muted">{displayText(a.email)}</p>
                     </div>
                   </div>
                 </TD>
@@ -165,7 +160,7 @@ export default function AdminUsersPage() {
         </Table>
       </ListPage>
 
-      {adding ? <AddAdminDialog mode={adding} roles={roles} onClose={() => setAdding(null)} /> : null}
+      {adding ? <AddAdminDialog roles={roles} onClose={() => setAdding(false)} /> : null}
       {changing ? <ChangeRoleDialog admin={changing} roles={roles} onClose={() => setChanging(null)} /> : null}
       <ConfirmDialog
         open={removing !== null}

@@ -64,10 +64,6 @@ export interface GoogleSignInRequest {
 
 export type GoogleSignInResult = Tokens & { isNewUser?: boolean };
 
-/** The password floor pos-backend enforces on an admin added with one
- *  (`POST /v1/platform/admins/create`). Nobody signs in with a password. */
-export const MIN_PASSWORD_LENGTH = 8;
-
 // ── the admin API (/v1/platform) ──
 
 /** What a console role may open (pos-backend src/modules/platform/capabilities.ts). */
@@ -98,7 +94,6 @@ export interface PlatformMe {
   userId: string;
   name: string;
   email: string | null;
-  phone: string | null;
   grantedAt: string;
   role: AdminRoleRef;
   permissions: AdminCapability[];
@@ -112,7 +107,6 @@ export interface AdminUser {
   id: string;
   name: string;
   email: string | null;
-  phone: string | null;
   role: AdminRoleRef;
   status: AdminStatus;
   lastActiveAt: string | null;
@@ -128,16 +122,10 @@ export interface AdminListQuery {
   limit?: number;
 }
 
+/** By the email address of their Google account: the one way in. */
 export interface AdminInvite {
   name: string;
-  phone: string;
-  roleId: string;
-}
-
-export interface AdminCreate {
-  name: string;
   email: string;
-  password: string;
   roleId: string;
 }
 
@@ -479,7 +467,6 @@ export interface UserSummary {
   id: string;
   name: string;
   email: string | null;
-  phone: string | null;
   status: AccountStatus;
   statusReason: string | null;
   statusChangedAt: string | null;
@@ -504,7 +491,7 @@ export interface UserQuery {
   /** Left out: every account that is not deleted. */
   status?: AccountStatus;
   kind?: 'BUSINESS' | 'NONE' | 'ADMIN';
-  provider?: 'PASSWORD' | 'PHONE_OTP' | 'GOOGLE';
+  provider?: 'PASSWORD' | 'GOOGLE';
   page?: number;
   limit?: number;
 }

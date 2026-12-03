@@ -67,7 +67,6 @@ const ME = {
   userId: 'u1',
   name: 'Asha Rao',
   email: 'asha@eatinsta.test',
-  phone: null,
   grantedAt: '2026-11-30T10:00:00.000Z',
   role: ROLE,
   permissions: ['stores', 'installs', 'keys', 'audit', 'health', 'team', 'settings'],
@@ -299,14 +298,6 @@ describe('sign-in', () => {
     expect(found).toEqual([]);
   });
 
-  // Admin Management invites an admin by mobile number and pos-backend still
-  // keys that invite on a phone (`POST /v1/platform/admins/invite`), so its
-  // dialog still says a number out loud. Nobody signs in with a number any more
-  // (O2-R1), so that invite wants moving to the Google account — a pos-backend
-  // change, not this site's. Named here, not skipped quietly, so it cannot be
-  // forgotten; everything else must be clean.
-  const OPEN_FOR_ADMIN_MANAGEMENT = ['src/components/admin/add-admin-dialog.tsx'];
-
   it('no code of the one-time-code path is left, named or imported (G3)', () => {
     // Comment lines are skipped: a comment that says there is no one-time code
     // any more is the point, not a leftover.
@@ -317,8 +308,7 @@ describe('sign-in', () => {
         .join('\n');
     const found = sources()
       .filter((file) => /\botp\b|one-time code|\bSMS\b|live-challenge|hooks\/countdown|email-panel/i.test(code(file)))
-      .map((file) => path.relative(repoRoot, file))
-      .filter((file) => !OPEN_FOR_ADMIN_MANAGEMENT.includes(file));
+      .map((file) => path.relative(repoRoot, file));
     expect(found).toEqual([]);
   });
 });

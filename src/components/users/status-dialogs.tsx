@@ -36,7 +36,7 @@ export function UserStatusDialog({ dialog, onClose }: { dialog: UserDialog; onCl
       onClose={onClose}
       onConfirm={confirm}
     >
-      <p>The account moves to Deleted Users and is signed out everywhere. Its mobile number and email stay held, and you can restore it.</p>
+      <p>The account moves to Deleted Users and is signed out everywhere. Its email stays held, and you can restore it.</p>
       <p>This does not erase their data. Erase an install or a store on its own page.</p>
     </ReasonDialog>
   );

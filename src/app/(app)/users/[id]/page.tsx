@@ -1,6 +1,6 @@
 'use client';
 
-// One account (Callvcal's UserDetailPage). How a person signs in (phone, email, password) is shown and
+// One account (Callvcal's UserDetailPage). How a person signs in (their Google account) is shown and
 // never edited: changing one would hand the account to somebody else.
 
 import * as React from 'react';
@@ -13,7 +13,7 @@ import { DetailPage, Facts, SectionCard } from '@/components/frame/detail-page';
 import { MetricBand, MetricCard } from '@/components/frame/metric-card';
 import { RecordLink } from '@/components/shell/record-link';
 import { useShell } from '@/components/shell/shell-context';
-import { AccountStatusBadge, loginText, signInText } from '@/components/users/cells';
+import { AccountStatusBadge, signInText } from '@/components/users/cells';
 import { UserStatusDialog, type UserDialog } from '@/components/users/status-dialogs';
 import { Badge } from '@/components/ui/badge';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -24,7 +24,7 @@ import { Input } from '@/components/ui/input';
 import { EmptyState, LoadingState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import type { BusinessStatus, UserDetail } from '@/lib/api/types';
-import { deviceText, displayText, formatCount, formatDate, formatDateTime, formatPhone, relativeTime } from '@/lib/format';
+import { deviceText, displayText, formatCount, formatDate, formatDateTime, relativeTime } from '@/lib/format';
 import { useRenameUser, useUser, useUserStatus } from '@/lib/hooks/business-management';
 
 const TABS = [
@@ -58,7 +58,7 @@ function UserView() {
   return (
     <DetailPage
       title={u ? displayText(u.name) : 'User'}
-      subtitle={u ? loginText(u) : undefined}
+      subtitle={u ? displayText(u.email) : undefined}
       query={query}
       loadingLabel="Loading the user…"
       tabs={{
@@ -152,7 +152,6 @@ function Overview({ user: u }: { user: UserDetail }) {
               ),
             },
             { label: 'Name', value: displayText(u.name) },
-            { label: 'Mobile', value: formatPhone(u.phone), hint: u.phone ? 'signs in with it' : undefined },
             { label: 'Email', value: displayText(u.email) },
             { label: 'Signs in with', value: signInText(u.signsInWith) },
             { label: 'Eatinsta admin', value: u.isAdmin ? 'Yes' : 'No' },
@@ -297,7 +296,7 @@ function RenameDialog({ user, onClose }: { user: UserDetail; onClose: () => void
             if (ready) rename.mutate({ id: user.id, name: name.trim() }, { onSuccess: onClose });
           }}
         >
-          <Field label="Name" htmlFor="user-name" required hint="Their mobile, email and password are how they sign in, and cannot be changed here.">
+          <Field label="Name" htmlFor="user-name" required hint="Their email is how they sign in, and cannot be changed here.">
             <Input id="user-name" autoFocus value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
           </Field>
           <div className="mt-5 flex justify-end gap-2">

@@ -7,7 +7,6 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
 import type {
-  AdminCreate,
   AdminInvite,
   AdminListQuery,
   AdminSettingsChange,
@@ -43,13 +42,13 @@ export function useAdmins(q: AdminListQuery) {
 }
 
 /** Errors stay with the form that made them (field messages), so no toast here. */
-export function useAddAdmin() {
+export function useInviteAdmin() {
   const refresh = useRefresh('admins', 'roles');
   return useMutation({
-    mutationFn: (body: AdminInvite | AdminCreate) => ('password' in body ? platformApi.admins.create(body) : platformApi.admins.invite(body)),
+    mutationFn: (body: AdminInvite) => platformApi.admins.invite(body),
     onSuccess: (admin) => {
       refresh();
-      toast.success(`${admin.name} is an admin now`);
+      toast.success(`${admin.name} is invited`);
     },
   });
 }

@@ -90,10 +90,9 @@ Both are read at **build** time (Next inlines `NEXT_PUBLIC_*`), so rebuild after
   With no client id configured the card says so instead of showing a button
   that cannot work.
 - **An admin is added, never self-made:** on the server
-  (`npm run platform-admin -- grant`) or in Admin Management. Its invite still
-  takes a mobile number, which pos-backend keys the invite on; signing in by
-  number is gone, so that invite wants moving to the Google account — a
-  pos-backend change (its `POST /v1/platform/admins/invite`), not this site's.
+  (`npm run platform-admin -- grant`) or in Admin Management. An invite is the
+  email address of their Google account; they are Invited until their first
+  Google sign-in on it.
 - **Tokens live in `sessionStorage`** (`eia.accessToken`, `eia.refreshToken`,
   `eia.tenantId`), never `localStorage`: the session ends with the tab.
 - **Several businesses.** An access token is always for one business, and

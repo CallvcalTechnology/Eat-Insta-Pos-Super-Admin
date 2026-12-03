@@ -8,7 +8,7 @@ import { RoleChip } from '@/components/admin/chips';
 import { Panel, PanelPage } from '@/components/admin/panel';
 import { Facts } from '@/components/frame/detail-page';
 import { Avatar } from '@/components/shell/avatar';
-import { displayText, formatDateTime, formatPhone } from '@/lib/format';
+import { displayText, formatDateTime } from '@/lib/format';
 import { NAV_ITEMS } from '@/lib/nav';
 import { useAdmin } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
@@ -45,7 +45,6 @@ function Profile() {
       <Facts
         rows={[
           { label: 'Email', value: displayText(me.email) },
-          { label: 'Mobile', value: formatPhone(me.phone) },
           { label: 'Admin since', value: formatDateTime(me.grantedAt) },
           { label: 'You can open', value: NAV_ITEMS.filter((n) => me.permissions.includes(n.capability)).map((n) => n.label).join(', ') || '—' },
         ]}

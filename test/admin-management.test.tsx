@@ -47,7 +47,6 @@ const admin = (over: object) => ({
   id: 'a1',
   name: 'Asha Rao',
   email: 'asha@eatinsta.test',
-  phone: null,
   role: SUPER,
   status: 'ACTIVE',
   lastActiveAt: '2026-12-01T10:00:00.000Z',
@@ -77,7 +76,7 @@ beforeEach(() => {
   push.mockReset();
   calls = [];
   answers = {
-    'GET /v1/platform/admins': () => jsonOk(paged([admin({ isYou: true }), admin({ id: 'a2', name: 'Ravi', email: null, phone: '+919876543210', role: SUPPORT, status: 'INVITED', lastActiveAt: null })])),
+    'GET /v1/platform/admins': () => jsonOk(paged([admin({ isYou: true }), admin({ id: 'a2', name: 'Ravi', email: 'ravi@eatinsta.test', role: SUPPORT, status: 'INVITED', lastActiveAt: null })])),
     'GET /v1/platform/roles': () => jsonOk(BOARD),
     'GET /v1/platform/role-templates': () => jsonOk({ roles: [role(SUPPORT, { isOwner: true, isSuperAdmin: undefined, name: 'Owner', permissions: ['keys', 'team'] })], permissions: PERMS }),
     'GET /v1/platform/audit-logs': () => jsonOk(paged([entry()])),
@@ -101,7 +100,7 @@ describe('Admin User', () => {
     const user = userEvent.setup();
     renderWithProviders(<AdminUsersPage />);
     expect(await screen.findByText('Ravi')).toBeInTheDocument();
-    expect(screen.getByText('+91 98765 43210')).toBeInTheDocument();
+    expect(screen.getByText('ravi@eatinsta.test')).toBeInTheDocument();
     expect(screen.getByText('Invited')).toBeInTheDocument();
     expect(screen.getByText('you')).toBeInTheDocument();
 
@@ -112,44 +111,42 @@ describe('Admin User', () => {
     expect((await screen.findAllByRole('menuitem')).map((m) => m.textContent?.trim())).toEqual(['Change role', 'Suspend', 'Remove']);
   });
 
-  it('adds an admin with an email and a password, never defaulting to Super Admin', async () => {
-    answers['POST /v1/platform/admins/create'] = () => jsonOk(admin({ id: 'a3', name: 'New Person' }));
+  it('adds an admin by their Google email, never defaulting to Super Admin, and asks for no password', async () => {
+    answers['POST /v1/platform/admins/invite'] = () => jsonOk(admin({ id: 'a3', name: 'New Person', status: 'INVITED' }));
     const user = userEvent.setup();
     renderWithProviders(<AdminUsersPage />);
     await screen.findByText('Ravi');
     await waitFor(() => expect(screen.getByRole('button', { name: 'Add admin' })).toBeEnabled());
+    expect(screen.queryByRole('button', { name: /Invite by mobile/ })).toBeNull();
     await user.click(screen.getByRole('button', { name: 'Add admin' }));
 
     const dialog = await screen.findByRole('dialog');
-    const create = within(dialog).getByRole('button', { name: 'Create admin' });
+    const add = within(dialog).getByRole('button', { name: 'Add admin' });
+    expect(within(dialog).queryByLabelText(/password|mobile/i)).toBeNull();
     await user.type(within(dialog).getByLabelText(/^Name/), 'New Person');
-    await user.type(within(dialog).getByLabelText(/^Email/), 'new@eatinsta.test');
-    await user.type(within(dialog).getByLabelText(/^Password/), 'short');
-    expect(create).toBeDisabled();
-    await user.click(within(dialog).getByRole('button', { name: 'Generate a password' }));
-    const password = (within(dialog).getByLabelText(/^Password/) as HTMLInputElement).value;
-    expect(password).toHaveLength(14);
-    await user.click(create);
+    expect(add).toBeDisabled();
+    await user.type(within(dialog).getByLabelText(/^Google account email/), 'new@eatinsta.test');
+    await user.click(add);
     await waitFor(() =>
-      expect(sent('POST', '/v1/platform/admins/create')[0]?.body).toEqual({ name: 'New Person', email: 'new@eatinsta.test', password, roleId: SUPPORT.id }),
+      expect(sent('POST', '/v1/platform/admins/invite')[0]?.body).toEqual({ name: 'New Person', email: 'new@eatinsta.test', roleId: SUPPORT.id }),
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
   it("shows the server's sentence on the field it blames, and stays open", async () => {
     answers['POST /v1/platform/admins/invite'] = () =>
-      new Response(JSON.stringify({ success: false, code: 'CONFLICT', message: 'This person is already an admin', details: { field: 'phone' } }), {
+      new Response(JSON.stringify({ success: false, code: 'CONFLICT', message: 'This person is already an admin', details: { field: 'email' } }), {
         status: 409,
         headers: { 'content-type': 'application/json' },
       });
     const user = userEvent.setup();
     renderWithProviders(<AdminUsersPage />);
     await screen.findByText('Ravi');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Invite by mobile' })).toBeEnabled());
-    await user.click(screen.getByRole('button', { name: 'Invite by mobile' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Add admin' })).toBeEnabled());
+    await user.click(screen.getByRole('button', { name: 'Add admin' }));
     const dialog = await screen.findByRole('dialog');
     await user.type(within(dialog).getByLabelText(/^Name/), 'Ravi');
-    await user.type(within(dialog).getByLabelText(/^Mobile number/), '98765 43210');
+    await user.type(within(dialog).getByLabelText(/^Google account email/), 'ravi@eatinsta.test');
     await user.click(within(dialog).getByRole('button', { name: 'Add admin' }));
     expect(await within(dialog).findByText('This person is already an admin')).toBeInTheDocument();
   });

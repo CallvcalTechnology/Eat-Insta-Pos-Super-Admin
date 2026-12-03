@@ -5,7 +5,6 @@ import { api, request } from './client';
 import type {
   ActiveBusinesses,
   ActivityRange,
-  AdminCreate,
   AdminInvite,
   AdminListQuery,
   AdminSettings,
@@ -159,10 +158,8 @@ export const platformApi = {
 
   admins: {
     list: (q: AdminListQuery = {}, signal?: AbortSignal) => api.get<Paged<AdminUser>>('/v1/platform/admins', { ...q }, signal),
-    /** By mobile number: they sign in with a code. An existing account is added as it is. */
+    /** Invited until their first Google sign-in on that address. 409 when it has an account that is not a Google one. */
     invite: (body: AdminInvite) => api.post<AdminUser>('/v1/platform/admins/invite', body),
-    /** A new account with an email and a password. 409 when the email has an account. */
-    create: (body: AdminCreate) => api.post<AdminUser>('/v1/platform/admins/create', body),
     update: (id: string, body: AdminUpdate) => api.patch<AdminUser>(`/v1/platform/admins/${encodeURIComponent(id)}`, body),
     remove: (id: string) => api.del<AdminUser>(`/v1/platform/admins/${encodeURIComponent(id)}`),
     restore: (id: string) => api.post<AdminUser>(`/v1/platform/admins/${encodeURIComponent(id)}/restore`),

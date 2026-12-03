@@ -13,7 +13,7 @@ import { RowMenu, RowMenuItem, RowMenuSeparator } from '@/components/ui/menu';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { platformApi } from '@/lib/api/endpoints';
 import type { UserQuery } from '@/lib/api/types';
-import { displayText, formatCount, formatDate, formatPhone, relativeTime } from '@/lib/format';
+import { displayText, formatCount, formatDate, relativeTime } from '@/lib/format';
 import { useUsers, useUserStatus } from '@/lib/hooks/business-management';
 import { useListState } from '@/lib/hooks/list-state';
 
@@ -44,7 +44,7 @@ export default function UsersPage() {
       <ListPage
         title="All Users"
         subtitle="Every account on Eatinsta, across every business"
-        search={{ value: list.search, onChange: list.setSearch, placeholder: 'Search users, emails, phones…', label: 'Search users' }}
+        search={{ value: list.search, onChange: list.setSearch, placeholder: 'Search users, emails…', label: 'Search users' }}
         filters={[
           {
             label: 'Status',
@@ -76,9 +76,8 @@ export default function UsersPage() {
             onChange: list.refilter(setProvider),
             options: [
               { value: 'all', label: 'All' },
-              { value: 'PHONE_OTP', label: 'Mobile' },
-              { value: 'PASSWORD', label: 'Email' },
               { value: 'GOOGLE', label: 'Google' },
+              { value: 'PASSWORD', label: 'Email' },
             ],
           },
         ]}
@@ -90,7 +89,6 @@ export default function UsersPage() {
             toRow={(u) => ({
               User: u.name,
               Email: u.email,
-              Phone: u.phone,
               Status: u.status,
               'Signs in with': signInText(u.signsInWith),
               Businesses: u.businesses.map((b) => b.name).join('; '),
@@ -102,7 +100,7 @@ export default function UsersPage() {
         }
         query={query}
         isEmpty={rows.length === 0}
-        empty={narrowed ? { title: 'No users match', description: 'Search by name, email, phone or ID.' } : { title: 'No users yet' }}
+        empty={narrowed ? { title: 'No users match', description: 'Search by name, email or ID.' } : { title: 'No users yet' }}
         pagination={list.pagination(query.data?.total ?? 0)}
       >
         <Table>
@@ -111,7 +109,6 @@ export default function UsersPage() {
               <TH>User</TH>
               <TH>Status</TH>
               <TH>Business</TH>
-              <TH className="hidden 2xl:table-cell">Mobile</TH>
               <TH className="hidden xl:table-cell">Signs in with</TH>
               <TH align="right" className="hidden min-[1400px]:table-cell">
                 Installs
@@ -142,7 +139,6 @@ export default function UsersPage() {
                 <TD className="max-w-52">
                   <BusinessesCell businesses={u.businesses} />
                 </TD>
-                <TD className="hidden whitespace-nowrap text-[12.5px] 2xl:table-cell">{formatPhone(u.phone)}</TD>
                 <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted xl:table-cell">{signInText(u.signsInWith)}</TD>
                 <TD align="right" className="tabular hidden font-semibold min-[1400px]:table-cell">
                   {formatCount(u.installs)}
