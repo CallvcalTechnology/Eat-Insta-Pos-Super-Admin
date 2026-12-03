@@ -26,3 +26,12 @@ cannot drift apart.
 | File | From | How |
 |---|---|---|
 | `test/fixtures/sales-cases.json` | eatinsta-insights 830a345 (`test/fixtures/sales-cases.json`) | verbatim; itself pos-backend `bda66dd` (`contract/sales-cases.json`, B2), byte for byte |
+
+## Deployment (2026-12-03)
+
+`deploy/server/*` and `.github/workflows/deploy.yml` follow **pos-backend `99b1189`**'s
+`deploy/server` and `.github/workflows/deploy.yml`: the same scripts, the same three jobs and the
+same SSH handling, changed for a Next.js console — no database, no migrations, `/healthz` in place
+of `/ready`, and one image per environment (its API origin is compiled in), tagged
+`<env>-<sha>`, which `config.sh` refuses to run in the other environment. They are not verbatim
+copies, so they carry no line; a fix to the SSH or rollback handling in one belongs in the other.

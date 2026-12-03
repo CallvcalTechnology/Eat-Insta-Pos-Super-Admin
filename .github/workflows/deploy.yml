@@ -1,0 +1,180 @@
+# Deploy the Eatinsta super admin:
+#   push to production -> production  https://admin.eatinsta.com      /var/www/eatinsta_pos/admin
+#   push to qa         -> qa          https://qa.admin.eatinsta.com   /var/www/eatinsta_pos_qa/admin
+#
+#   check ──> build ──> deploy
+#   typecheck   image -> ECR                 copy deploy/server/*.sh to the server, run ./deploy.sh
+#   lint, tests (<env>-<sha> + latest|qa)    (pull -> restart -> /healthz -> prune)
+#
+# One image per environment: `next build` compiles BUILD_API_BASE and BUILD_GOOGLE_CLIENT_ID
+# below into the bundle and the Content-Security-Policy, so each branch builds its own image and
+# tags it with its environment's name; deploy/server/config.sh refuses the other one's tags.
+#
+# deploy.sh is run pinned to the image THIS run built, so a second push landing mid-run cannot
+# change what ships. If the new console does not answer /healthz, deploy.sh puts the previous one
+# back and this job fails.
+#
+# Build + push only (no rollout): Actions -> Deploy -> Run workflow -> tick skip_deploy.
+# Roll back by hand: ssh to the server, cd <dir above> && IMAGE_TAG=<env>-<old sha> ./deploy.sh
+#
+# Repository settings -> Secrets and variables -> Actions (the same as pos-backend's):
+#   secrets   AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY   IAM user that can push to ECR in ap-south-1
+#             SSH_PRIVATE_KEY                            key for ubuntu@ the server (the whole file)
+#   variables SSH_HOST                                   the server's hostname
+#             SSH_KNOWN_HOSTS (optional)                 output of: ssh-keyscan <SSH_HOST>
+#             SSH_USER (optional, default ubuntu)
+name: Deploy
+
+on:
+  push:
+    branches: [production, qa]
+  workflow_dispatch:
+    inputs:
+      skip_deploy:
+        description: Build and push the image only, do not roll it onto the server
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-eatinsta-pos-admin-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  ECR_REPOSITORY: eatinsta-admin
+  # production is production; every other branch this runs for is qa.
+  DEPLOY_DIR: ${{ github.ref_name == 'production' && '/var/www/eatinsta_pos/admin' || '/var/www/eatinsta_pos_qa/admin' }}
+  TAG_PREFIX: ${{ github.ref_name == 'production' && 'production' || 'qa' }}
+  STREAM_TAG: ${{ github.ref_name == 'production' && 'latest' || 'qa' }}
+  # Compiled into the image. Public values: every page the console serves carries both.
+  BUILD_API_BASE: ${{ github.ref_name == 'production' && 'https://api.eatinsta.com' || 'https://qa.api.eatinsta.com' }}
+  BUILD_GOOGLE_CLIENT_ID: 630930882552-tuo5s1ll6rq0e8udsmiibn1u722jl93s.apps.googleusercontent.com
+
+jobs:
+  check:
+    name: Typecheck, lint and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  build:
+    name: Build and push to ECR
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      tag: ${{ steps.image.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: false
+
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Ensure the ECR repository exists
+        run: |
+          aws ecr describe-repositories --repository-names "$ECR_REPOSITORY" >/dev/null 2>&1 ||
+            aws ecr create-repository --repository-name "$ECR_REPOSITORY" >/dev/null
+
+      - id: image
+        name: Image name
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          echo "tag=${TAG_PREFIX}-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "sha=${REGISTRY}/${ECR_REPOSITORY}:${TAG_PREFIX}-${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
+          echo "stream=${REGISTRY}/${ECR_REPOSITORY}:${STREAM_TAG}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Dockerfile
+          # The server is x86_64, and so is the runner: no emulation.
+          platforms: linux/amd64
+          push: true
+          build-args: |
+            NEXT_PUBLIC_API_BASE=${{ env.BUILD_API_BASE }}
+            NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ env.BUILD_GOOGLE_CLIENT_ID }}
+          tags: |
+            ${{ steps.image.outputs.sha }}
+            ${{ steps.image.outputs.stream }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          # The server pulls with plain docker; attestation manifests only clutter ECR.
+          provenance: false
+          sbom: false
+
+  deploy:
+    name: Deploy to the server
+    needs: build
+    if: ${{ !inputs.skip_deploy }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # Plain OpenSSH rather than a third-party ssh action: nothing we have not read handles the key.
+      - name: SSH key and known_hosts
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS || secrets.SSH_KNOWN_HOSTS }}
+          SSH_HOST: ${{ vars.SSH_HOST || secrets.SSH_HOST }}
+        run: |
+          [ -n "$SSH_PRIVATE_KEY" ] || { echo "::error::SSH_PRIVATE_KEY secret is not set"; exit 1; }
+          [ -n "$SSH_HOST" ] || { echo "::error::SSH_HOST variable is not set"; exit 1; }
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/deploy_key
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            echo "::warning::SSH_KNOWN_HOSTS is not set, trusting the host key seen now. Pin it: ssh-keyscan $SSH_HOST"
+            ssh-keyscan -H "$SSH_HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+
+      - name: Copy deploy/server to the server (never .env)
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST || secrets.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER || 'ubuntu' }}
+        run: |
+          tar -C deploy/server --exclude=.env -czf - . |
+            ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+              "$SSH_USER@$SSH_HOST" \
+              "mkdir -p '$DEPLOY_DIR' && tar -C '$DEPLOY_DIR' -xzf - && chmod +x '$DEPLOY_DIR'/*.sh"
+
+      - name: Run deploy.sh
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST || secrets.SSH_HOST }}
+          SSH_USER: ${{ vars.SSH_USER || 'ubuntu' }}
+          IMAGE_TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+            -o ServerAliveInterval=20 -o ServerAliveCountMax=30 \
+            "$SSH_USER@$SSH_HOST" \
+            "cd '$DEPLOY_DIR' && IMAGE_TAG='$IMAGE_TAG' ./deploy.sh"
+
+      - name: Remove the SSH key
+        if: always()
+        run: shred -u ~/.ssh/deploy_key 2>/dev/null || rm -f ~/.ssh/deploy_key

@@ -1,0 +1,15 @@
+# Apache site for the Eatinsta super admin. Production: admin.eatinsta.com -> 127.0.0.1:4130.
+# For qa use qa.admin.eatinsta.com -> 127.0.0.1:4131 and the name eatinsta-pos-qa-admin.
+#   sudo cp apache-vhost.conf.example /etc/apache2/sites-available/eatinsta-pos-admin.conf
+#   sudo a2ensite eatinsta-pos-admin && sudo apache2ctl configtest && sudo systemctl reload apache2
+#   sudo certbot --apache -d admin.eatinsta.com --redirect      (adds the :443 site and the redirect)
+
+<VirtualHost *:80>
+    ServerName admin.eatinsta.com
+    ProxyPreserveHost On
+    RequestHeader set X-Forwarded-Proto "https"
+    ProxyPass / http://127.0.0.1:4130/
+    ProxyPassReverse / http://127.0.0.1:4130/
+    ErrorLog ${APACHE_LOG_DIR}/eatinsta-pos-admin-error.log
+    CustomLog ${APACHE_LOG_DIR}/eatinsta-pos-admin-access.log combined
+</VirtualHost>

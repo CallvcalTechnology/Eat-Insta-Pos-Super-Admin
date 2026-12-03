@@ -1,0 +1,12 @@
+# What `next build` does not need. .env* above all: .env.local holds a developer's localhost
+# settings, and an image must only ever get its values from --build-arg (see Dockerfile).
+.env*
+.git
+.github
+.next
+node_modules
+coverage
+deploy
+*.tsbuildinfo
+.DS_Store
+npm-debug.log*

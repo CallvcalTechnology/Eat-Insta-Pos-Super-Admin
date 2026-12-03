@@ -79,6 +79,13 @@ Both are read at **build** time (Next inlines `NEXT_PUBLIC_*`), so rebuild after
 
 ---
 
+## Deploying
+
+Push to `qa` to deploy https://qa.admin.eatinsta.com, to `production` for
+https://admin.eatinsta.com; no other branch deploys anything. Each environment gets its own
+image, because `next build` compiles the API origin and the Google client ID in. How it works,
+the server folders, rollback and the GitHub settings it needs: `deploy/server/README.md`.
+
 ## How sign-in works here
 
 - **Google only, sign-in only** (EATINSTA_O2_GOOGLE_ONLY_PLAN, G3; O2-R1).

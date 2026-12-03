@@ -1,10 +1,13 @@
 // From pos-business ee9e134 (next.config.ts), changed for the admin: security
-// headers and no X-Powered-By (security review, M6); keep the rest in step.
+// headers and no X-Powered-By (security review, M6), and standalone output for the
+// Docker image (deploy/server); keep the rest in step.
 import type { NextConfig } from "next";
 import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  // The Docker image runs .next/standalone/server.js: only the files the server
+  // actually loads, not the whole node_modules (deploy/server, Dockerfile).
+  output: "standalone",
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
