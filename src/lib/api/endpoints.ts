@@ -28,7 +28,6 @@ import type {
   InstallDetail,
   InstallListQuery,
   InstallSummary,
-  KeyCreate,
   KeyDetail,
   KeyListQuery,
   KeyRevoke,
@@ -55,8 +54,16 @@ import type {
   ServerLogLine,
   SystemHealth,
   UserChange,
+  UserAdd,
   UserDetail,
   UserQuery,
+  BillingMode,
+  Plan,
+  PlanInput,
+  PaymentModeView,
+  PaymentQuery,
+  PaymentRow,
+  StorePaymentMode,
   UserSummary,
 } from './types';
 import type { Period, Section, SectionAnswer } from '@/lib/analytics/types';
@@ -108,7 +115,6 @@ export const platformApi = {
       ),
     get: (id: string) => api.get<KeyDetail>(`/v1/platform/activation-keys/${encodeURIComponent(id)}`),
     /** 201 with the key's text. 503 BUSY when the server has no signing key. */
-    create: (body: KeyCreate) => api.post<KeyDetail>('/v1/platform/activation-keys', body),
     /** Idempotent: revoking a revoked key returns it unchanged. */
     revoke: (id: string, body: KeyRevoke = {}) =>
       api.post<KeyDetail>(`/v1/platform/activation-keys/${encodeURIComponent(id)}/revoke`, body),
@@ -212,10 +218,29 @@ export const platformApi = {
     update: (id: string, body: BusinessTypeSave) =>
       api.patch<{ categories: BusinessCategory[] }>(`/v1/platform/business-types/types/${encodeURIComponent(id)}`, body),
   },
+  // ── subscriptions (O3) ──
+  plans: {
+    list: (archived = false) => api.get<Plan[]>('/v1/platform/plans', { archived: String(archived) }),
+    create: (body: PlanInput) => api.post<Plan>('/v1/platform/plans', body),
+    update: (id: string, body: Partial<PlanInput>) => api.patch<Plan>(`/v1/platform/plans/${encodeURIComponent(id)}`, body),
+    archive: (id: string) => api.post<Plan>(`/v1/platform/plans/${encodeURIComponent(id)}/archive`, {}),
+    restore: (id: string) => api.post<Plan>(`/v1/platform/plans/${encodeURIComponent(id)}/restore`, {}),
+  },
+  payments: {
+    list: (q: PaymentQuery = {}, signal?: AbortSignal) => api.get<Paged<PaymentRow>>('/v1/platform/payments', { ...q }, signal),
+  },
+  paymentMode: {
+    get: () => api.get<PaymentModeView>('/v1/platform/payment-mode'),
+    set: (storePaymentMode: StorePaymentMode) => api.put<PaymentModeView>('/v1/platform/payment-mode', { storePaymentMode }),
+  },
   users: {
     list: (q: UserQuery = {}, signal?: AbortSignal) => api.get<Paged<UserSummary>>('/v1/platform/users', { ...q }, signal),
     get: (id: string) => api.get<UserDetail>(`/v1/platform/users/${encodeURIComponent(id)}`),
     rename: (id: string, name: string) => api.patch<UserDetail>(`/v1/platform/users/${encodeURIComponent(id)}`, { name }),
+    add: (body: UserAdd) => api.post<{ user: UserDetail; key: KeyDetail }>('/v1/platform/users', body),
+    setEmail: (id: string, email: string) => api.patch<UserDetail>(`/v1/platform/users/${encodeURIComponent(id)}`, { email }),
+    setBilling: (id: string, billing: BillingMode) => api.patch<UserDetail>(`/v1/platform/users/${encodeURIComponent(id)}`, { billing }),
+    replaceKey: (id: string, reason: string) => api.post<UserDetail>(`/v1/platform/users/${encodeURIComponent(id)}/key/replace`, { reason }),
     /** BLOCK and DELETE need a reason. 409 for an Eatinsta admin, or a business's only owner. */
     setStatus: (id: string, change: UserChange, reason?: string) =>
       api.post<UserDetail>(`/v1/platform/users/${encodeURIComponent(id)}/status`, { change, ...(reason ? { reason } : {}) }),

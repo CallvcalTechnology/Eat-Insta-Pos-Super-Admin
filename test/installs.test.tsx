@@ -332,6 +332,7 @@ describe("a key's page", () => {
       installCount: 2,
       activeRestaurants: 1,
       lastCheckInAt: null,
+      user: null,
       token: 'EIK1040G04926D25ASKQH2CTNEYCVQQFYTRE1R015H1DSBYDV24C94146G1C7024JZV6M82CKE0T4C818YCZX3H0TNP4ZRFDZZCQTD9X9RN3MACN62X42V9EM0KYY6B9ZXPYNA75KPAN14',
     };
     params = { id: KEY_A };

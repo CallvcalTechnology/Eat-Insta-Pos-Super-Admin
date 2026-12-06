@@ -78,7 +78,8 @@ export type AdminCapability =
   | 'audit'
   | 'health'
   | 'team'
-  | 'settings';
+  | 'settings'
+  | 'subscriptions';
 
 export interface AdminRoleRef {
   id: string;
@@ -477,9 +478,18 @@ export interface UserSummary {
   installs: number;
   lastLoginAt: string | null;
   createdAt: string;
+  origin: UserOrigin;
+  billing: BillingMode;
+  /** Someone has signed in to it. An account we added is not, until its owner's first Google sign-in. */
+  claimed: boolean;
+  keyShortName: string | null;
 }
 
 export interface UserDetail extends UserSummary {
+  /** The ACTIVE key; `token` only for admins who may see keys. */
+  key: (Omit<KeyDetail, 'token'> & { token?: string }) | null;
+  subscription: { planName: string | null; endsAt: string | null; status: 'ACTIVE' | 'EXPIRED' | 'NONE' | 'MANUAL' };
+  payments: Payment[];
   memberships: Array<{ tenantId: string; tenantName: string; tenantStatus: string; roles: string[]; status: string; joinedAt: string }>;
   installList: Array<{ id: string; storeName: string | null; deviceModel: string | null; appVersion: string | null; lastCheckInAt: string }>;
   sessions: Array<{ id: string; device: string | null; ipAddress: string | null; createdAt: string; expiresAt: string }>;
@@ -492,6 +502,9 @@ export interface UserQuery {
   status?: AccountStatus;
   kind?: 'BUSINESS' | 'NONE' | 'ADMIN';
   provider?: 'PASSWORD' | 'GOOGLE';
+  origin?: UserOrigin;
+  /** 'false': accounts nobody has signed in to yet. */
+  claimed?: 'true' | 'false';
   page?: number;
   limit?: number;
 }
@@ -501,7 +514,7 @@ export type UserChange = 'BLOCK' | 'UNBLOCK' | 'DELETE' | 'RESTORE' | 'SIGN_OUT'
 // ── keys, installs, stores ──
 
 export type KeyStatus = 'ACTIVE' | 'REVOKED';
-export type KeyOrigin = 'ADMIN' | 'COMMAND';
+export type KeyOrigin = 'ADMIN' | 'COMMAND' | 'SIGN_UP';
 export type Verification = 'NONE' | 'GOOGLE' | 'PHONE';
 export type InstallPlatform = 'ANDROID' | 'IOS';
 
@@ -523,6 +536,8 @@ export interface KeySummary {
   /** Distinct restaurants among the key's installs seen in the last 14 days. */
   activeRestaurants: number;
   lastCheckInAt: string | null;
+  /** The account the key belongs to (O3); null for a key made before O3 that has none yet. */
+  user: { id: string; name: string; email: string | null } | null;
 }
 
 export interface KeyDetail extends KeySummary {
@@ -537,10 +552,74 @@ export interface KeyListQuery {
   limit?: number;
 }
 
-export interface KeyCreate {
-  label: string;
+/** Add user (O3): the person, and the store's contact number for the WhatsApp link. */
+export interface UserAdd {
+  name: string;
+  email: string;
   phone?: string;
   note?: string;
+}
+
+export type UserOrigin = 'SELF' | 'EATINSTA';
+export type BillingMode = 'IN_APP' | 'MANUAL';
+export type StorePaymentMode = 'OFF' | 'OPTIONAL' | 'REQUIRED';
+export type PaymentStatus = 'CREATED' | 'PAID' | 'FAILED';
+export type PlanPeriod = 'MONTH' | 'YEAR';
+
+export interface Plan {
+  id: string;
+  name: string;
+  tagline: string | null;
+  features: string[];
+  /** Paise. */
+  monthlyPriceMinor: number | null;
+  yearlyPriceMinor: number | null;
+  popular: boolean;
+  sortOrder: number;
+  archivedAt: string | null;
+}
+
+export interface PlanInput {
+  name: string;
+  tagline?: string | null;
+  features?: string[];
+  monthlyPriceMinor?: number | null;
+  yearlyPriceMinor?: number | null;
+  popular?: boolean;
+  sortOrder?: number;
+}
+
+export interface Payment {
+  id: string;
+  planName: string;
+  period: PlanPeriod;
+  amountMinor: number;
+  currency: string;
+  status: PaymentStatus;
+  razorpayOrderId: string;
+  razorpayPaymentId: string | null;
+  paidAt: string | null;
+  createdAt: string;
+}
+
+export interface PaymentRow extends Payment {
+  user: { id: string; name: string; email: string | null };
+}
+
+export interface PaymentQuery {
+  q?: string;
+  status?: PaymentStatus;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface PaymentModeView {
+  storePaymentMode: StorePaymentMode;
+  /** The server has Razorpay settings. */
+  paymentsAvailable: boolean;
+  activePlans: number;
 }
 
 export interface KeyRevoke {

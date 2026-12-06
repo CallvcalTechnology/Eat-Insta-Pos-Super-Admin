@@ -8,6 +8,8 @@ import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
 import type {
   ActivityRange,
+  BillingMode,
+  UserAdd,
   BusinessChange,
   BusinessQuery,
   BusinessTypeSave,
@@ -185,5 +187,51 @@ export function useRenameUser() {
       toast.success('Name saved');
     },
     onError: failed,
+  });
+}
+
+/** Add user (O3): errors stay with the drawer's fields, so no toast here. */
+export function useAddUser() {
+  const refresh = useRefresh('users', 'businesses', 'keys');
+  return useMutation({
+    mutationFn: (body: UserAdd) => platformApi.users.add(body),
+    onSuccess: ({ user, key }) => {
+      refresh();
+      toast.success(`${user.name} added with key ${key.shortName}`);
+    },
+  });
+}
+
+export function useSetUserEmail() {
+  const refresh = useRefresh('users');
+  return useMutation({
+    mutationFn: ({ id, email }: { id: string; email: string }) => platformApi.users.setEmail(id, email),
+    onSuccess: () => {
+      refresh();
+      toast.success('Email saved');
+    },
+  });
+}
+
+export function useSetBilling() {
+  const refresh = useRefresh('users');
+  return useMutation({
+    mutationFn: ({ id, billing }: { id: string; billing: BillingMode }) => platformApi.users.setBilling(id, billing),
+    onSuccess: (u) => {
+      refresh();
+      toast.success(u.billing === 'MANUAL' ? 'Billing set to manual' : 'Billing set to in-app');
+    },
+    onError: failed,
+  });
+}
+
+export function useReplaceKey() {
+  const refresh = useRefresh('users', 'keys');
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => platformApi.users.replaceKey(id, reason),
+    onSuccess: (u) => {
+      refresh();
+      toast.success(`New key ${u.key?.shortName ?? ''} made; the old one is revoked`);
+    },
   });
 }

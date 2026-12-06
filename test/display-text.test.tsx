@@ -95,6 +95,7 @@ describe('the probe on screen', () => {
       installCount: 0,
       activeRestaurants: 0,
       lastCheckInAt: null,
+      user: null,
     };
     vi.stubGlobal('fetch', vi.fn(async () => ok({ items: [key], total: 1, page: 1, limit: 50 })));
     const { container } = renderWithProviders(<KeysPage />);

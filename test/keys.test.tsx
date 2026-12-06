@@ -38,6 +38,7 @@ vi.mock('qrcode-generator', async (importOriginal) => {
 });
 
 import KeysPage from '@/app/(app)/keys/page';
+import UsersPage from '@/app/(app)/users/page';
 import KeyPage from '@/app/(app)/keys/[id]/page';
 import { KeyQr } from '@/components/keys/key-qr';
 import { shareMessage, whatsAppLink } from '@/lib/share-message';
@@ -69,6 +70,7 @@ const summary = (over: Partial<KeySummary> = {}): KeySummary => ({
   installCount: 1,
   activeRestaurants: 1,
   lastCheckInAt: null,
+  user: null,
   ...over,
 });
 const detail = (over: Partial<KeyDetail> = {}): KeyDetail => ({ ...summary(), token: TOKEN, ...over });
@@ -154,50 +156,54 @@ describe('the QR code', () => {
   });
 });
 
-describe('making a key', () => {
-  it("making a key needs a name; a bad phone shows the server's field message", async () => {
+describe('adding a user makes their key (O3)', () => {
+  it("Add user needs a name and a Google email; a bad phone shows the server's field message", async () => {
     const user = userEvent.setup();
     answer = (c) =>
       c.method === 'POST'
         ? fail('BAD_REQUEST', 'Enter a valid mobile number', 400, { field: 'phone' })
         : ok({ items: [], total: 0, page: 1, limit: 50 });
-    renderWithProviders(<KeysPage />);
+    renderWithProviders(<UsersPage />);
 
-    await user.click(screen.getByRole('button', { name: 'New key' }));
-    const drawer = await screen.findByRole('dialog', { name: 'New key' });
-    const create = within(drawer).getByRole('button', { name: 'Create key' });
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Add user' });
+    const add = within(drawer).getByRole('button', { name: 'Add user' });
     // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
     expect(document.body.textContent).not.toMatch(/restaurant/i);
-    expect(create).toBeDisabled();
+    expect(add).toBeDisabled();
 
-    await user.type(within(drawer).getByLabelText(/^For/), 'W2 Test');
+    await user.type(within(drawer).getByLabelText(/^Name/), 'W2 Test');
+    expect(add).toBeDisabled();
+    await user.type(within(drawer).getByLabelText(/^Google email/), 'owner@example.com');
     await user.type(within(drawer).getByLabelText(/^Owner's phone/), '12345');
-    expect(create).toBeEnabled();
-    await user.click(create);
+    expect(add).toBeEnabled();
+    await user.click(add);
 
     expect(await within(drawer).findByText('Enter a valid mobile number')).toBeInTheDocument();
     expect(within(drawer).getByLabelText(/^Owner's phone/)).toHaveAttribute('aria-invalid', 'true');
     const post = calls.find((c) => c.method === 'POST')!;
-    expect(post.path).toBe('/v1/platform/activation-keys');
-    expect(post.body).toEqual({ label: 'W2 Test', phone: '12345' });
+    expect(post.path).toBe('/v1/platform/users');
+    expect(post.body).toEqual({ name: 'W2 Test', email: 'owner@example.com', phone: '12345' });
     expect(push).not.toHaveBeenCalled();
   });
 
-  it('a made key opens its page with the QR and the message', async () => {
+  it("an added user opens on their key; the key's page shows the QR and the message", async () => {
     const user = userEvent.setup();
     const made = detail({ id: 'k0000000-0000-7000-8000-00000000000a', label: 'W2 Test', note: 'Pilot' });
-    answer = (c) => (c.method === 'POST' ? ok(made, 201) : ok({ items: [], total: 0, page: 1, limit: 50 }));
-    const { unmount } = renderWithProviders(<KeysPage />);
+    const account = { id: 'u0000000-0000-7000-8000-00000000000a', name: 'W2 Test' };
+    answer = (c) => (c.method === 'POST' ? ok({ user: account, key: made }, 201) : ok({ items: [], total: 0, page: 1, limit: 50 }));
+    const { unmount } = renderWithProviders(<UsersPage />);
 
-    await user.click(screen.getByRole('button', { name: 'New key' }));
-    const drawer = await screen.findByRole('dialog', { name: 'New key' });
-    await user.type(within(drawer).getByLabelText(/^For/), '  W2 Test ');
+    await user.click(screen.getByRole('button', { name: 'Add user' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Add user' });
+    await user.type(within(drawer).getByLabelText(/^Name/), '  W2 Test ');
+    await user.type(within(drawer).getByLabelText(/^Google email/), ' owner@example.com ');
     await user.type(within(drawer).getByLabelText(/^Owner's phone/), '9999900001');
     await user.type(within(drawer).getByLabelText(/^Note/), 'Pilot');
-    await user.click(within(drawer).getByRole('button', { name: 'Create key' }));
+    await user.click(within(drawer).getByRole('button', { name: 'Add user' }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/keys/${made.id}`));
-    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ label: 'W2 Test', phone: '9999900001', note: 'Pilot' });
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/users/${account.id}?tab=key`));
+    expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ name: 'W2 Test', email: 'owner@example.com', phone: '9999900001', note: 'Pilot' });
     unmount();
 
     // The key's page.
@@ -305,7 +311,7 @@ describe('the keys list', () => {
 
     const table = await screen.findByRole('table');
     const heads = within(table).getAllByRole('columnheader').map((h) => h.textContent);
-    expect(heads).toEqual(['Key', 'For', 'Phone', 'Installs', 'Last check-in', 'Status', 'Made', 'Actions']);
+    expect(heads).toEqual(['Key', 'For', 'User', 'Phone', 'Installs', 'Last check-in', 'Status', 'Made', 'Actions']);
 
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows).toHaveLength(3);

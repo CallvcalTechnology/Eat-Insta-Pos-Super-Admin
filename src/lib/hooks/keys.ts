@@ -6,7 +6,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
-import type { KeyCreate, KeyDetail, KeyListQuery } from '@/lib/api/types';
+import type { KeyDetail, KeyListQuery } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
 
 export const keysQk = {
@@ -29,19 +29,6 @@ export function useKey(id: string) {
     queryKey: keysQk.detail(id),
     queryFn: () => platformApi.keys.get(id),
     enabled: Boolean(id),
-  });
-}
-
-/** Errors stay with the form that made them (field messages), so no toast here. */
-export function useCreateKey() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (body: KeyCreate) => platformApi.keys.create(body),
-    onSuccess: (key) => {
-      qc.setQueryData(keysQk.detail(key.id), key);
-      void qc.invalidateQueries({ queryKey: ['keys', 'list'] });
-      toast.success(`${key.shortName} made`);
-    },
   });
 }
 

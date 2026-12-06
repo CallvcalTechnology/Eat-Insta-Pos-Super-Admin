@@ -708,6 +708,7 @@ describe('the admin itself', () => {
       'Business management',
       'User management',
       'Store management',
+      'Subscriptions',
       'Live Operations',
       'Sales & Analytics',
       'System Health',
