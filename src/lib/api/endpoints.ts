@@ -29,9 +29,7 @@ import type {
   InstallListQuery,
   InstallSummary,
   KeyDetail,
-  KeyListQuery,
   KeyRevoke,
-  KeySummary,
   LiveQuery,
   LiveStores,
   Me,
@@ -42,11 +40,12 @@ import type {
   OverviewBreakdown,
   OverviewSeries,
   OverviewStats,
+  OfflineStoreDetail,
+  OfflineStoreListQuery,
+  OfflineStoreSummary,
   Paged,
   PlatformMe,
   RestaurantDetail,
-  RestaurantListQuery,
-  RestaurantSummary,
   RoleBoard,
   RoleCard,
   RoleSave,
@@ -106,15 +105,7 @@ export const platformApi = {
   me: () => api.get<PlatformMe>('/v1/platform/me'),
 
   keys: {
-    /** Newest first. `q` matches the short name (with or without EIK-), the label or the phone's digits. */
-    list: (q: KeyListQuery = {}, signal?: AbortSignal) =>
-      api.get<Paged<KeySummary>>(
-        '/v1/platform/activation-keys',
-        { q: q.q, status: q.status, page: q.page, limit: q.limit },
-        signal,
-      ),
     get: (id: string) => api.get<KeyDetail>(`/v1/platform/activation-keys/${encodeURIComponent(id)}`),
-    /** 201 with the key's text. 503 BUSY when the server has no signing key. */
     /** Idempotent: revoking a revoked key returns it unchanged. */
     revoke: (id: string, body: KeyRevoke = {}) =>
       api.post<KeyDetail>(`/v1/platform/activation-keys/${encodeURIComponent(id)}/revoke`, body),
@@ -133,15 +124,19 @@ export const platformApi = {
     erase: (id: string) => api.post<InstallDetail>(`/v1/platform/installs/${encodeURIComponent(id)}/erase`, {}),
   },
 
-  /** Stores whose phone uploads its sales (M2a D5). The routes keep the code name "restaurants". */
-  restaurants: {
-    /** Latest upload first. `q` matches the store name, the owner's phone digits or email, or the start of the store ID. */
-    list: (q: RestaurantListQuery = {}, signal?: AbortSignal) =>
-      api.get<Paged<RestaurantSummary>>(
-        '/v1/platform/restaurants',
-        { q: q.q, status: q.status, page: q.page, limit: q.limit },
+  /** Every store the Eatinsta IQ app reported, latest seen first. `q` matches the store, owner, key or contact number. */
+  offlineStores: {
+    list: (q: OfflineStoreListQuery = {}, signal?: AbortSignal) =>
+      api.get<Paged<OfflineStoreSummary>>(
+        '/v1/platform/offline-stores',
+        { q: q.q, verified: q.verified, online: q.online, page: q.page, limit: q.limit },
         signal,
       ),
+    get: (id: string) => api.get<OfflineStoreDetail>(`/v1/platform/offline-stores/${encodeURIComponent(id)}`),
+  },
+
+  /** Stores whose phone uploads its sales (M2a D5). The routes keep the code name "restaurants". */
+  restaurants: {
     get: (id: string) => api.get<RestaurantDetail>(`/v1/platform/restaurants/${encodeURIComponent(id)}`),
     /** "Erase sales data" (on an emailed request): every Ds row of the store; the ID and the dates stay. */
     erase: (id: string) => api.post<RestaurantDetail>(`/v1/platform/restaurants/${encodeURIComponent(id)}/erase`, {}),

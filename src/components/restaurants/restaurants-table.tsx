@@ -20,8 +20,8 @@ import { billsAndNet, displayText, formatPhone, relativeTime } from '@/lib/forma
 import type { RestaurantSummary } from '@/lib/api/types';
 
 /** The name a store goes by: its own, else "Store" and the start of its ID (an erased store has no name). */
-export function storeName(r: Pick<RestaurantSummary, 'id' | 'name'>): string {
-  return r.name.trim() ? displayText(r.name) : `Store ${r.id.slice(0, 8)}`;
+export function storeName(r: { id: string; name: string | null }): string {
+  return r.name?.trim() ? displayText(r.name) : `Store ${r.id.slice(0, 8)}`;
 }
 
 /** The owner's phone, else their email: the second line under the owner's name. */

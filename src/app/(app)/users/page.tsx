@@ -17,7 +17,6 @@ import { ListPage } from "@/components/frame/list-page";
 import { AddUserDrawer } from "@/components/users/add-user-drawer";
 import {
   AccountStatusBadge,
-  BusinessesCell,
   signInText,
   UserCell,
 } from "@/components/users/cells";
@@ -89,7 +88,7 @@ export default function UsersPage() {
     <>
       <ListPage
         title="All Users"
-        subtitle="Every account on Eatinsta, across every business"
+        subtitle="Every account on Eatinsta"
         search={{
           value: list.search,
           onChange: list.setSearch,
@@ -115,8 +114,8 @@ export default function UsersPage() {
             onChange: list.refilter(setKind),
             options: [
               { value: "all", label: "All" },
-              { value: "BUSINESS", label: "In a business" },
-              { value: "NONE", label: "In no business" },
+              { value: "BUSINESS", label: "In an online business" },
+              { value: "NONE", label: "In no online business" },
               { value: "ADMIN", label: "Eatinsta admins" },
             ],
           },
@@ -158,7 +157,7 @@ export default function UsersPage() {
                 Email: u.email,
                 Status: u.status,
                 "Signs in with": signInText(u.signsInWith),
-                Businesses: u.businesses.map((b) => b.name).join("; "),
+                Stores: u.stores,
                 Installs: u.installs,
                 "Last sign-in": u.lastLoginAt,
                 Created: u.createdAt,
@@ -189,7 +188,7 @@ export default function UsersPage() {
             <tr>
               <TH>User</TH>
               <TH>Status</TH>
-              <TH>Business</TH>
+              <TH align="right">Stores</TH>
               <TH className="hidden xl:table-cell">Signs in with</TH>
               <TH align="right" className="hidden min-[1400px]:table-cell">
                 Installs
@@ -222,8 +221,8 @@ export default function UsersPage() {
                 <TD>
                   <AccountStatusBadge status={u.status} />
                 </TD>
-                <TD className="max-w-52">
-                  <BusinessesCell businesses={u.businesses} />
+                <TD align="right" className="tabular font-semibold">
+                  {formatCount(u.stores)}
                 </TD>
                 <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted xl:table-cell">
                   {signInText(u.signsInWith)}

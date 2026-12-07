@@ -2,16 +2,15 @@
 
 /**
  * ⌘K: Callvcal super admin's palette (AdminCommandPalette.jsx). It jumps to a section, or to a
- * business, user, store, install or key the server finds (from 2 characters, after a short pause). Only what
- * this admin's role opens is offered or asked for.
+ * business, user or store the server finds, from 2 characters after a short pause; a store is found
+ * by its key or contact number too. Only what this admin's role opens is offered or asked for.
  */
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowRight, Building2, KeyRound, Loader2, Search, Smartphone, Store, User, type LucideIcon } from 'lucide-react';
-import { installName } from '@/components/installs/installs-table';
+import { ArrowRight, Building2, Loader2, Search, Store, User, type LucideIcon } from 'lucide-react';
 import { storeName } from '@/components/restaurants/restaurants-table';
 import { platformApi } from '@/lib/api/endpoints';
 import type { AdminCapability } from '@/lib/api/types';
@@ -35,12 +34,10 @@ const LIMIT = 6;
 async function lookUp(q: string, permissions: readonly AdminCapability[], signal: AbortSignal): Promise<Jump[]> {
   const may = (c: AdminCapability) => permissions.includes(c);
   const none = Promise.resolve({ items: [] });
-  const [businesses, users, stores, installs, keys] = await Promise.all([
+  const [businesses, users, stores] = await Promise.all([
     may('businesses') ? platformApi.businesses.list({ q, limit: LIMIT }, signal) : none,
     may('users') ? platformApi.users.list({ q, limit: LIMIT }, signal) : none,
-    may('stores') ? platformApi.restaurants.list({ q, limit: LIMIT }, signal) : none,
-    may('installs') ? platformApi.installs.list({ q, limit: LIMIT }, signal) : none,
-    may('keys') ? platformApi.keys.list({ q, limit: LIMIT }, signal) : none,
+    may('stores') ? platformApi.offlineStores.list({ q, limit: LIMIT }, signal) : none,
   ]);
   return [
     ...businesses.items.map((b) => ({
@@ -61,27 +58,11 @@ async function lookUp(q: string, permissions: readonly AdminCapability[], signal
     })),
     ...stores.items.map((s) => ({
       id: `s-${s.id}`,
-      href: `/restaurants/${s.id}`,
+      href: `/stores/${s.id}`,
       label: storeName(s),
-      sub: displayText(s.tenant.name),
+      sub: s.owner ? displayText(s.owner.name) : s.key.shortName,
       section: 'Jump to store',
       icon: Store,
-    })),
-    ...installs.items.map((i) => ({
-      id: `i-${i.id}`,
-      href: `/installs/${i.id}`,
-      label: installName(i),
-      sub: i.key.shortName,
-      section: 'Jump to install',
-      icon: Smartphone,
-    })),
-    ...keys.items.map((k) => ({
-      id: `k-${k.id}`,
-      href: `/keys/${k.id}`,
-      label: k.shortName,
-      sub: displayText(k.label),
-      section: 'Jump to key',
-      icon: KeyRound,
     })),
   ];
 }

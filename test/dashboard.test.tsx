@@ -20,9 +20,9 @@ const kpi = (value: number) => ({ value, added: 2, delta: 10, series: Array.from
 const windowed = (value: number) => ({ ...kpi(value), added: null });
 const STATS = {
   days: 30,
-  kpis: { businesses: kpi(12), users: kpi(34), staff: kpi(5), stores: kpi(6), installs: kpi(7), keys: kpi(8), bills: windowed(900), sales: windowed(12345600) },
+  kpis: { businesses: kpi(12), users: kpi(34), staff: kpi(5), stores: kpi(6), bills: windowed(900), sales: windowed(12345600) },
   now: { storesOnline: 2, stores: 6, billsToday: 41, netTodayMinor: 1834500, phonesToday: 3, sessions: 4 },
-  attention: { suspendedBusinesses: 0, blockedUsers: 0, stoppedStores: 0, silentStores: 2, mismatchedStores: 0, sharedKeys: 0 },
+  attention: { suspendedBusinesses: 0, blockedUsers: 0, stoppedStores: 0, silentStores: 2, mismatchedStores: 0 },
 };
 const points = [
   { from: 20261201, to: 20261201, value: 3 },
@@ -45,7 +45,7 @@ beforeEach(() => {
   calls = [];
   answers = {
     '/v1/platform/overview': () => jsonOk(STATS),
-    '/v1/platform/overview/series': () => jsonOk({ metric: 'businesses', granularity: 'daily', points }),
+    '/v1/platform/overview/series': () => jsonOk({ metric: 'stores', granularity: 'daily', points }),
     '/v1/platform/overview/breakdown': () => jsonOk(BREAKDOWN),
   };
   vi.stubGlobal(
@@ -64,7 +64,12 @@ const asked = (path: string) => calls.filter((c) => c.path === path);
 describe('Overview', () => {
   it('shows what the server counted, and only the attention rows that need any', async () => {
     renderWithProviders(<OverviewPage />);
-    expect(await screen.findByText('Total businesses')).toBeInTheDocument();
+    expect(await screen.findByText('Offline stores')).toBeInTheDocument();
+    // Offline stores lead and are charted first; businesses are the online ones; no installs or keys figures.
+    expect(screen.getAllByRole('button', { name: /Offline stores|All users|Bills|Net sales|Online businesses|Staff/ }).map((b) => b.textContent)).toHaveLength(6);
+    expect(screen.getByText('Online businesses')).toBeInTheDocument();
+    expect(screen.queryByText(/App installs|Active keys|Keys used by several stores/)).toBeNull();
+    await waitFor(() => expect(asked('/v1/platform/overview/series')[0]!.query.metric).toBe('stores'));
     expect(screen.getByText('2 / 6')).toBeInTheDocument();
     expect(screen.getByText('Silent stores')).toBeInTheDocument();
     expect(screen.queryByText('Blocked users')).toBeNull();

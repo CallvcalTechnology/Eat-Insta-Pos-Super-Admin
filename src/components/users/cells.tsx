@@ -36,16 +36,3 @@ export function UserCell({ user: u }: { user: Pick<UserSummary, 'id' | 'name' | 
     </div>
   );
 }
-
-export function BusinessesCell({ businesses }: { businesses: UserSummary['businesses'] }) {
-  const [first, ...rest] = businesses;
-  if (!first) return <span className="text-fg-muted">None</span>;
-  return (
-    <div className="min-w-0">
-      <RecordLink href={`/businesses/${first.id}`} className="block truncate font-semibold">
-        {displayText(first.name)}
-      </RecordLink>
-      <p className="truncate text-[10.5px] text-fg-muted">{[first.role ? displayText(first.role) : null, rest.length > 0 ? `+${rest.length} more` : null].filter(Boolean).join(' · ')}</p>
-    </div>
-  );
-}

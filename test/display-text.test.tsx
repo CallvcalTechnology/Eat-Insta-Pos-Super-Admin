@@ -11,8 +11,8 @@ import { renderWithProviders } from './utils';
 import { displayText } from '@/lib/format';
 import { InstallsTable } from '@/components/installs/installs-table';
 import InstallPage from '@/app/(app)/installs/[id]/page';
-import KeysPage from '@/app/(app)/keys/page';
-import type { InstallSummary, KeySummary } from '@/lib/api/types';
+import StoresPage from '@/app/(app)/stores/page';
+import type { InstallSummary, OfflineStoreSummary } from '@/lib/api/types';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -79,26 +79,21 @@ describe('the probe on screen', () => {
     expect(container.textContent).not.toMatch(CONTROLS);
   });
 
-  it('the keys list shows a label the same way', async () => {
-    const key: KeySummary = {
-      id: 'k1',
-      shortName: 'EIK-008J',
-      label: PROBE,
-      phone: null,
-      note: 'note ‮etah',
-      status: 'ACTIVE',
-      origin: 'ADMIN',
-      issuedAt: '2026-11-30T09:00:00.000Z',
-      revokedAt: null,
-      revokedReason: null,
-      createdAt: '2026-11-30T09:00:00.000Z',
-      installCount: 0,
-      activeRestaurants: 0,
-      lastCheckInAt: null,
-      user: null,
+  it('the offline stores list shows a store and its owner the same way', async () => {
+    const store: OfflineStoreSummary = {
+      id: '0193a111-0000-7000-8000-000000000001',
+      name: PROBE,
+      contactPhone: '+919999900001',
+      owner: { id: 'u1', name: 'Owner ‮eman', email: 'a⁧b@example.com' },
+      key: { id: 'k1', shortName: 'EIK-008J', status: 'ACTIVE', userId: 'u1' },
+      phones: 1,
+      verified: true,
+      online: null,
+      firstSeenAt: '2026-11-30T09:00:00.000Z',
+      lastSeenAt: '2026-11-30T09:00:00.000Z',
     };
-    vi.stubGlobal('fetch', vi.fn(async () => ok({ items: [key], total: 1, page: 1, limit: 50 })));
-    const { container } = renderWithProviders(<KeysPage />);
+    vi.stubGlobal('fetch', vi.fn(async () => ok({ items: [store], total: 1, page: 1, limit: 50 })));
+    const { container } = renderWithProviders(<StoresPage />);
     expect(await screen.findByText(displayText(PROBE))).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
     expect(container.textContent).not.toMatch(CONTROLS);

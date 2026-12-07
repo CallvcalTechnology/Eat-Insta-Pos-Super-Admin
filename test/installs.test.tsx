@@ -1,16 +1,17 @@
-// Installs: the list and its eight columns, counts of any name, the clock and
-// erase states, an install's page (erase, its consent record, its check-ins),
-// and a key's page listing only that key's installs.
+// Installs: the installs table (a key's page lists them) and its eight columns, counts of any
+// name, the clock and erase states, an install's page (erase, its consent record, its check-ins),
+// and a key's page listing only that key's installs. The installs list itself is gone: a store's
+// page lists its phones (Offline store management, 2026-12-07).
 
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from './utils';
-import InstallsPage from '@/app/(app)/installs/page';
 import InstallPage from '@/app/(app)/installs/[id]/page';
 import KeyPage from '@/app/(app)/keys/[id]/page';
 import { CountsCell } from '@/components/installs/counts-cell';
+import { InstallsTable } from '@/components/installs/installs-table';
 import type { InstallDetail, InstallSummary, KeyDetail } from '@/lib/api/types';
 
 const push = vi.fn();
@@ -114,10 +115,9 @@ const rowsOf = async () => {
   return within(table).getAllByRole('row').slice(1);
 };
 
-describe('the installs list', () => {
-  it('the installs list shows the eight columns with their badges', async () => {
-    answer = () =>
-      paged([
+describe('the installs table', () => {
+  it('the installs table shows the eight columns with their badges', async () => {
+    const rows = [
         install(),
         install({
           id: 'i2',
@@ -129,8 +129,8 @@ describe('the installs list', () => {
           verifiedEmail: 'owner@zest.in',
         }),
         install({ id: 'i3', verification: 'NONE', verifiedPhone: null, verifiedAt: null }),
-      ]);
-    renderWithProviders(<InstallsPage />);
+    ];
+    renderWithProviders(<InstallsTable installs={rows} />);
 
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
@@ -182,14 +182,16 @@ describe('the installs list', () => {
   });
 
   it('a clock skew over ten minutes shows Clock off with its size', async () => {
-    answer = () =>
-      paged([
-        install({ id: 'a', clockSkewSeconds: 600 }),
-        install({ id: 'b', clockSkewSeconds: -3 * 3600 - 120 }),
-        install({ id: 'c', clockSkewSeconds: 2 * 86400 }),
-        install({ id: 'd', clockSkewSeconds: 1500 }),
-      ]);
-    renderWithProviders(<InstallsPage />);
+    renderWithProviders(
+      <InstallsTable
+        installs={[
+          install({ id: 'a', clockSkewSeconds: 600 }),
+          install({ id: 'b', clockSkewSeconds: -3 * 3600 - 120 }),
+          install({ id: 'c', clockSkewSeconds: 2 * 86400 }),
+          install({ id: 'd', clockSkewSeconds: 1500 }),
+        ]}
+      />,
+    );
     const [a, b, c, d] = await rowsOf();
     expect(within(a!).queryByText(/Clock off/)).toBeNull();
     const behind = within(b!).getByText('Clock off 3 h');
@@ -199,8 +201,7 @@ describe('the installs list', () => {
   });
 
   it('an erased install shows dashes and Withdrawn, never empty strings', async () => {
-    answer = () => paged([install({ ...ERASED, consentWithdrawnAt: '2026-11-30T09:00:00.000Z' })]);
-    renderWithProviders(<InstallsPage />);
+    renderWithProviders(<InstallsTable installs={[install({ ...ERASED, consentWithdrawnAt: '2026-11-30T09:00:00.000Z' })]} />);
     const [row] = await rowsOf();
     expect(within(row!).getByText('Withdrawn').className).toContain('text-warning');
     expect(within(row!).getByText('Not verified')).toBeInTheDocument();
@@ -210,25 +211,6 @@ describe('the installs list', () => {
     }
     expect(within(row!).getAllByText('—').length).toBeGreaterThanOrEqual(4);
     expect(row!.textContent).not.toMatch(/null|undefined|NaN/);
-  });
-
-  it('the search and the verification filter reach the API', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<InstallsPage />);
-    const list = () => calls.filter((c) => c.path === '/v1/platform/installs');
-    await waitFor(() => expect(list()).toHaveLength(1));
-    await user.type(screen.getByRole('textbox', { name: 'Search installs' }), 'zest');
-    await waitFor(() => expect(list().at(-1)!.query.get('q')).toBe('zest'));
-    await user.click(screen.getByRole('button', { name: /^Filters/ }));
-    await user.click(screen.getByRole('tab', { name: 'Not verified' }));
-    await waitFor(() => expect(list().at(-1)!.query.get('verification')).toBe('NONE'));
-    // "Verified" is either method: the API takes one, so both are asked.
-    await user.click(screen.getByRole('tab', { name: 'Verified' }));
-    await waitFor(() => {
-      const asked = list().map((c) => c.query.get('verification'));
-      expect(asked).toContain('GOOGLE');
-      expect(asked).toContain('PHONE');
-    });
   });
 });
 

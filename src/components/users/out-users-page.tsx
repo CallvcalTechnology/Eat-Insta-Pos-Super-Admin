@@ -5,11 +5,11 @@
 import { RotateCcw } from 'lucide-react';
 import { ExportButton } from '@/components/admin/export-button';
 import { ListPage } from '@/components/frame/list-page';
-import { BusinessesCell, UserCell } from '@/components/users/cells';
+import { UserCell } from '@/components/users/cells';
 import { Button } from '@/components/ui/button';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { platformApi } from '@/lib/api/endpoints';
-import { displayText, formatDateTime } from '@/lib/format';
+import { displayText, formatCount, formatDateTime } from '@/lib/format';
 import { useUsers, useUserStatus } from '@/lib/hooks/business-management';
 import { useListState } from '@/lib/hooks/list-state';
 
@@ -63,7 +63,7 @@ export function OutUsersPage({ status }: { status: keyof typeof WORDS }) {
         <THead>
           <tr>
             <TH>User</TH>
-            <TH>Business</TH>
+            <TH align="right">Stores</TH>
             <TH>{w.when}</TH>
             <TH>By</TH>
             <TH>Reason</TH>
@@ -78,8 +78,8 @@ export function OutUsersPage({ status }: { status: keyof typeof WORDS }) {
               <TD className="max-w-64">
                 <UserCell user={u} />
               </TD>
-              <TD className="max-w-52">
-                <BusinessesCell businesses={u.businesses} />
+              <TD align="right" className="tabular font-semibold">
+                {formatCount(u.stores)}
               </TD>
               <TD className="whitespace-nowrap text-[12px] text-fg-muted">{formatDateTime(u.statusChangedAt)}</TD>
               <TD className="whitespace-nowrap">{displayText(u.statusChangedBy)}</TD>

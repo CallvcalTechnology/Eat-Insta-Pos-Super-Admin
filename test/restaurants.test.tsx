@@ -1,5 +1,5 @@
-// Stores (EATINSTA_M2A_INSIGHTS_PLAN, W1): the list of stores whose phone sends
-// its sales, a store's page (its devices, the figure checks, parked rows),
+// Stores (EATINSTA_M2A_INSIGHTS_PLAN, W1): the table of stores whose phone sends
+// its sales (a business's page lists them), a store's page (its devices, the figure checks, parked rows),
 // erase and revoking one phone's token, the install page's link to its store,
 // and the admin's own pins (Next 16.4.6, raw HTML a lint error).
 //
@@ -14,10 +14,10 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from './utils';
 import { caseAnswer } from './cases';
-import RestaurantsPage from '@/app/(app)/restaurants/page';
 import RestaurantPage from '@/app/(app)/restaurants/[id]/page';
 import InstallPage from '@/app/(app)/installs/[id]/page';
-import { itemsFor, NAV } from '@/lib/nav';
+import { RestaurantsTable } from '@/components/restaurants/restaurants-table';
+import { activeNavItem, itemsFor, NAV } from '@/lib/nav';
 import { formatDateTime } from '@/lib/format';
 import type {
   DayFigures,
@@ -176,10 +176,9 @@ const section = (name: string) =>
   screen.getByRole('heading', { level: 2, name }).closest('[data-section]') as HTMLElement;
 const bodyRows = (el: HTMLElement) => within(el).getAllByRole('row').slice(1);
 
-describe('the stores list', () => {
-  it('the restaurants list shows its seven columns with their badges', async () => {
-    answer = () =>
-      paged([
+describe('the stores table', () => {
+  it('the stores table shows its seven columns with their badges', async () => {
+    const rows = [
         summary(),
         summary({
           id: 's2',
@@ -208,11 +207,9 @@ describe('the stores list', () => {
           figures: { checked: 3, mismatched: 1 },
           last30: { bills: 1, netMinor: -50050 },
         }),
-      ]);
-    renderWithProviders(<RestaurantsPage />);
+    ];
+    renderWithProviders(<RestaurantsTable restaurants={rows} />);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Stores' })).toBeInTheDocument();
-    expect(screen.getByText('Stores whose phone sends its sales to Eatinsta.')).toBeInTheDocument();
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
       'Store',
@@ -264,8 +261,7 @@ describe('the stores list', () => {
   // first" with a dash or an older time in the cell, and disagreed with the
   // same store's Insights subtitle (the websites' security review, finding 2).
   it("Last upload is the store's latest upload, not the uploading phone's own", async () => {
-    answer = () =>
-      paged([
+    const rows = [
         // The phone that pushed last has been replaced, so there is no uploader.
         summary({ id: 'r1', name: 'Replaced Phone Diner', uploader: null, lastUploadAt: ago(90_000) }),
         // The new phone has pushed nothing yet; the replaced one pushed 3 h ago.
@@ -277,8 +273,8 @@ describe('the stores list', () => {
         }),
         // Nothing has ever been uploaded: a dash, as before.
         summary({ id: 'r3', name: 'Silent Diner', uploader: null, lastUploadAt: null }),
-      ]);
-    renderWithProviders(<RestaurantsPage />);
+    ];
+    renderWithProviders(<RestaurantsTable restaurants={rows} />);
     const [r1, r2, r3] = await rowsOf();
 
     const upload = (row: HTMLElement) => within(row).getAllByRole('cell')[4]!.textContent;
@@ -286,62 +282,23 @@ describe('the stores list', () => {
     expect(upload(r2!)).toContain('3 h ago');
     expect(upload(r3!)).toBe('—');
   });
-
-  it('the search and the status filter reach the API as q and status', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<RestaurantsPage />);
-    const list = () => calls.filter((c) => c.path === '/v1/platform/restaurants');
-    await waitFor(() => expect(list()).toHaveLength(1));
-    expect(list()[0]!.query.get('status')).toBeNull();
-    expect(screen.getByRole('textbox', { name: 'Search stores' })).toHaveAttribute('placeholder', 'Search stores…');
-    await user.click(screen.getByRole('button', { name: /^Filters/ }));
-    expect(within(screen.getByRole('tablist', { name: 'Status' })).getAllByRole('tab').map((t) => t.textContent)).toEqual([
-      'All',
-      'Active',
-      'Erased',
-    ]);
-
-    await user.type(screen.getByRole('textbox', { name: 'Search stores' }), 'zest');
-    await waitFor(() => expect(list().at(-1)!.query.get('q')).toBe('zest'));
-    await user.click(screen.getByRole('button', { name: /^Filters/ }));
-    await user.click(screen.getByRole('tab', { name: 'Erased' }));
-    await waitFor(() => expect(list().at(-1)!.query.get('status')).toBe('ERASED'));
-    expect(list().at(-1)!.query.get('q')).toBe('zest');
-    await user.click(screen.getByRole('tab', { name: 'Active' }));
-    await waitFor(() => expect(list().at(-1)!.query.get('status')).toBe('ACTIVE'));
-    await user.click(screen.getByRole('tab', { name: 'All' }));
-    await waitFor(() => expect(list().at(-1)!.query.get('status')).toBeNull());
-    expect(list().at(-1)!.query.get('page')).toBe('1');
-    expect(list().at(-1)!.query.get('limit')).toBe('50');
-  });
-
-  it('an empty list says so; an empty search offers to clear it', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<RestaurantsPage />);
-    expect(await screen.findByText('No stores yet')).toBeInTheDocument();
-    expect(screen.getByText('A store appears here after its phone first sends sales.')).toBeInTheDocument();
-    await user.type(screen.getByRole('textbox', { name: 'Search stores' }), 'nobody');
-    expect(await screen.findByText('No stores match “nobody”')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Clear search' }));
-    expect(screen.getByRole('textbox', { name: 'Search stores' })).toHaveValue('');
-  });
 });
 
 describe("a store's page", () => {
   it('a skewed uploader shows Clock off; a scrubbed field shows its danger badge', async () => {
     const skew = -3 * 3600 - 120;
-    answer = (c) =>
-      c.path === '/v1/platform/restaurants'
-        ? paged([summary({ uploader: { ...summary().uploader!, clockSkewSeconds: skew } })])
-        : ok(
-            detail({
-              uploader: { ...summary().uploader!, clockSkewSeconds: skew },
-              devices: [device({ clockSkewSeconds: skew, rowsScrubbed: 3 })],
-            }),
-          );
+    answer = () =>
+      ok(
+        detail({
+          uploader: { ...summary().uploader!, clockSkewSeconds: skew },
+          devices: [device({ clockSkewSeconds: skew, rowsScrubbed: 3 })],
+        }),
+      );
 
-    // The list: Clock off beside the last upload.
-    const list = renderWithProviders(<RestaurantsPage />);
+    // The table: Clock off beside the last upload.
+    const list = renderWithProviders(
+      <RestaurantsTable restaurants={[summary({ uploader: { ...summary().uploader!, clockSkewSeconds: skew } })]} />,
+    );
     const [row] = await rowsOf();
     expect(within(row!).getByText('Clock off 3 h').className).toContain('text-warning');
     list.unmount();
@@ -707,26 +664,35 @@ describe('the admin itself', () => {
       'Overview',
       'Business management',
       'User management',
-      'Store management',
+      'Offline store management',
       'Subscriptions',
       'Live Operations',
       'Sales & Analytics',
       'System Health',
       'Admin Management',
     ]);
+    // Offline store management is one list (owner, 2026-12-07): a store's phones, key and sales
+    // pages open from it, light it, and keep their own capability.
     expect(itemsFor(['stores', 'installs', 'keys']).map((n) => [n.href, n.label])).toEqual([
-      ['/restaurants', 'Stores'],
-      ['/installs', 'Installs'],
-      ['/keys', 'Activation keys'],
+      ['/stores', 'Stores'],
       ['/live', 'Live Operations'],
     ]);
+    expect(itemsFor(['installs', 'keys'])).toEqual([]);
+    for (const [page, capability] of [
+      ['/stores/s1', 'stores'],
+      ['/installs/i1', 'installs'],
+      ['/keys/k1', 'keys'],
+      ['/restaurants/r1', 'stores'],
+    ] as const) {
+      expect(activeNavItem(page)).toMatchObject({ href: '/stores', label: 'Stores', capability });
+    }
     expect(readFileSync(root('src/app/page.tsx'), 'utf8')).toContain("redirect('/overview')");
   });
 
   it('raw HTML is a lint error (react/no-danger)', async () => {
     const { ESLint } = await import('eslint');
     const eslint = new ESLint({ cwd: root('') });
-    const config = (await eslint.calculateConfigForFile(root('src/app/(app)/restaurants/page.tsx'))) as {
+    const config = (await eslint.calculateConfigForFile(root('src/app/(app)/stores/page.tsx'))) as {
       rules: Record<string, unknown[]>;
     };
     expect(config.rules['react/no-danger']![0]).toBe(2);

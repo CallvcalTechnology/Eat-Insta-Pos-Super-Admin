@@ -1,5 +1,5 @@
 // Activation keys: making one, its page (QR, message, WhatsApp, copy and
-// download), revoking it, and the list. Pages are mounted whole with fetch
+// download) and revoking it. Pages are mounted whole with fetch
 // mocked, so the requests the server would receive are what is asserted.
 
 import * as React from 'react';
@@ -37,7 +37,6 @@ vi.mock('qrcode-generator', async (importOriginal) => {
   return { default: spy };
 });
 
-import KeysPage from '@/app/(app)/keys/page';
 import UsersPage from '@/app/(app)/users/page';
 import KeyPage from '@/app/(app)/keys/[id]/page';
 import { KeyQr } from '@/components/keys/key-qr';
@@ -113,7 +112,6 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const listCalls = () => calls.filter((c) => c.method === 'GET' && c.path === '/v1/platform/activation-keys');
 
 describe('the QR code', () => {
   it('the QR is made in alphanumeric mode at level M from the key text', () => {
@@ -291,84 +289,5 @@ describe('revoking', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Revoke key' }));
     await waitFor(() => expect(calls.some((c) => c.path.endsWith('/revoke'))).toBe(true));
     expect(calls.find((c) => c.path.endsWith('/revoke'))!.body).toEqual({});
-  });
-});
-
-describe('the keys list', () => {
-  it('the keys list shows each state with its one word and colour', async () => {
-    answer = () =>
-      ok({
-        items: [
-          summary(),
-          summary({ id: 'k2', shortName: 'EIK-7JFG', label: 'Spice Route', installCount: 3, activeRestaurants: 2, lastCheckInAt: new Date().toISOString() }),
-          summary({ id: 'k3', shortName: 'EIK-K2QM', label: 'Zest Cafe', phone: null, status: 'REVOKED', revokedAt: '2026-11-29T00:00:00.000Z' }),
-        ],
-        total: 3,
-        page: 1,
-        limit: 50,
-      });
-    renderWithProviders(<KeysPage />);
-
-    const table = await screen.findByRole('table');
-    const heads = within(table).getAllByRole('columnheader').map((h) => h.textContent);
-    expect(heads).toEqual(['Key', 'For', 'User', 'Phone', 'Installs', 'Last check-in', 'Status', 'Made', 'Actions']);
-
-    const rows = within(table).getAllByRole('row').slice(1);
-    expect(rows).toHaveLength(3);
-    const active = within(rows[0]!).getByText('Active');
-    expect(active.className).toContain('bg-success-soft');
-    expect(active.className).toContain('text-success');
-    const revoked = within(rows[2]!).getByText('Revoked');
-    expect(revoked.className).toContain('bg-danger-soft');
-    expect(revoked.className).toContain('text-danger');
-    const several = within(rows[1]!).getByText('2 active stores');
-    expect(several.className).toContain('bg-warning-soft');
-    expect(several.className).toContain('text-warning');
-    expect(within(rows[0]!).queryByText(/active stores/)).toBeNull();
-    // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
-    expect(document.body.textContent).not.toMatch(/restaurant/i);
-
-    // The short name is the key's link, in mono; a missing phone is a dash.
-    expect(within(rows[0]!).getByRole('link', { name: 'EIK-008J' })).toHaveAttribute('href', '/keys/k0000000-0000-7000-8000-000000000001');
-    expect(within(rows[0]!).getByRole('link', { name: 'EIK-008J' }).className).toContain('font-mono');
-    expect(within(rows[0]!).getByText('+91 99999 00001')).toBeInTheDocument();
-    expect(within(rows[2]!).getAllByText('—').length).toBeGreaterThan(0);
-    expect(within(rows[1]!).getByText('just now')).toBeInTheDocument();
-  });
-
-  it('the search and the status filter reach the API as q and status', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<KeysPage />);
-    await waitFor(() => expect(listCalls()).toHaveLength(1));
-    expect(listCalls()[0]!.query.get('q')).toBeNull();
-    expect(listCalls()[0]!.query.get('status')).toBeNull();
-
-    await user.type(screen.getByRole('textbox', { name: 'Search keys' }), 'spice');
-    await waitFor(() => expect(listCalls().at(-1)!.query.get('q')).toBe('spice'));
-    // Debounced: one request for the word, not one per letter.
-    expect(listCalls().filter((c) => c.query.get('q') !== null)).toHaveLength(1);
-
-    await user.click(screen.getByRole('button', { name: /^Filters/ }));
-    await user.click(screen.getByRole('tab', { name: 'Revoked' }));
-    await waitFor(() => expect(listCalls().at(-1)!.query.get('status')).toBe('REVOKED'));
-    expect(listCalls().at(-1)!.query.get('q')).toBe('spice');
-
-    await user.click(screen.getByRole('tab', { name: 'Active' }));
-    await waitFor(() => expect(listCalls().at(-1)!.query.get('status')).toBe('ACTIVE'));
-
-    await user.click(screen.getByRole('tab', { name: 'All' }));
-    await waitFor(() => expect(listCalls().at(-1)!.query.get('status')).toBeNull());
-  });
-
-  it('an empty list offers New key; an empty search offers to clear it', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(<KeysPage />);
-    expect(await screen.findByText('No activation keys yet')).toBeInTheDocument();
-    // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
-    expect(document.body.textContent).not.toMatch(/restaurant/i);
-    await user.type(screen.getByRole('textbox', { name: 'Search keys' }), 'zz');
-    expect(await screen.findByText('No keys match “zz”')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Clear search' }));
-    expect(screen.getByRole('textbox', { name: 'Search keys' })).toHaveValue('');
   });
 });

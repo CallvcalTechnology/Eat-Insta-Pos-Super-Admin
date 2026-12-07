@@ -229,7 +229,8 @@ export type AdminSettingsChange = Partial<Omit<AdminSettings, 'updatedAt'>>;
 
 // ── the dashboard ──
 
-export type CountMetric = 'businesses' | 'users' | 'staff' | 'stores' | 'installs' | 'keys';
+/** `businesses` = online businesses; `stores` = every offline store the Eatinsta IQ app reported. */
+export type CountMetric = 'businesses' | 'users' | 'staff' | 'stores';
 export type Metric = CountMetric | 'bills' | 'sales';
 export type Granularity = 'daily' | 'weekly' | 'monthly';
 
@@ -253,7 +254,6 @@ export interface OverviewStats {
     stoppedStores: number;
     silentStores: number;
     mismatchedStores: number;
-    sharedKeys: number;
   };
 }
 
@@ -474,8 +474,11 @@ export interface UserSummary {
   statusChangedBy: string | null;
   isAdmin: boolean;
   signsInWith: SignInProvider[];
+  /** Online businesses only; an app account's own workspace is never one. */
   businesses: Array<{ id: string; name: string; role: string | null }>;
   installs: number;
+  /** The offline stores this person verified on a phone. */
+  stores: number;
   lastLoginAt: string | null;
   createdAt: string;
   origin: UserOrigin;
@@ -543,13 +546,6 @@ export interface KeySummary {
 export interface KeyDetail extends KeySummary {
   /** The canonical key text, "EIK1" + 138 symbols. */
   token: string;
-}
-
-export interface KeyListQuery {
-  q?: string;
-  status?: KeyStatus;
-  page?: number;
-  limit?: number;
 }
 
 /** Add user (O3): the person, and the store's contact number for the WhatsApp link. */
@@ -818,9 +814,50 @@ export interface RestaurantDetail extends RestaurantSummary {
   erasedBy: SyncErasedBy | null;
 }
 
-export interface RestaurantListQuery {
+// ── offline stores ──
+//
+// Offline store management (owner, 2026-12-07): every store the Eatinsta IQ app
+// reported, one row per store ID, verified or not, uploading its sales or not.
+
+export interface OfflineStoreSummary {
+  /** The store ID the app made. */
+  id: string;
+  name: string | null;
+  /** The store's contact number as its phone reported it; it signs nobody in. */
+  contactPhone: string | null;
+  owner: { id: string; name: string; email: string | null } | null;
+  key: { id: string; shortName: string; status: KeyStatus; userId: string | null };
+  phones: number;
+  verified: boolean;
+  /** Its uploading record when it sends sales to Eatinsta (a store's sales page). */
+  online: { id: string; status: SyncRestaurantStatus } | null;
+  firstSeenAt: string;
+  lastSeenAt: string;
+}
+
+export interface OfflineStorePhone {
+  installId: string;
+  deviceModel: string | null;
+  platform: InstallPlatform | null;
+  osVersion: string | null;
+  appVersion: string | null;
+  verification: Verification;
+  keyShortName: string;
+  firstCheckInAt: string;
+  lastCheckInAt: string;
+  consentWithdrawnAt: string | null;
+  erasedByAdminAt: string | null;
+}
+
+export interface OfflineStoreDetail extends OfflineStoreSummary {
+  phoneList: OfflineStorePhone[];
+}
+
+export interface OfflineStoreListQuery {
   q?: string;
-  status?: SyncRestaurantStatus;
+  verified?: boolean;
+  online?: boolean;
   page?: number;
   limit?: number;
 }
+

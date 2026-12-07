@@ -31,6 +31,14 @@
 // | One date's check: equal        | Matches (success)                     |
 // | One date's check: not equal    | Differs (danger)                      |
 //
+// Offline stores (owner, 2026-12-07):
+//
+// | State                          | Badge                                 |
+// |--------------------------------|---------------------------------------|
+// | Sends its sales to Eatinsta    | On (success)                          |
+// | Its sales were erased          | Erased (warning)                      |
+// | Never sent its sales           | Off (neutral)                         |
+//
 // The uploader's clock uses ClockBadge, as an install's does.
 
 import * as React from 'react';
@@ -40,6 +48,7 @@ import type {
   KeyStatus,
   RestaurantSummary,
   SyncDeviceStatus,
+  SyncRestaurantStatus,
   Verification,
 } from '@/lib/api/types';
 
@@ -102,6 +111,13 @@ export function UploadStatusBadge({
   }
   if (store.uploadStatus === 'STOPPED') return <Badge tone="warning">Stopped</Badge>;
   if (store.uploader?.status === 'REPLACED') return <Badge tone="neutral">Replaced</Badge>;
+  return <Badge tone="success">On</Badge>;
+}
+
+/** Whether an offline store sends its sales to Eatinsta; the store's page says more. */
+export function SalesUploadBadge({ online }: { online: { status: SyncRestaurantStatus } | null }) {
+  if (!online) return <Badge tone="neutral">Off</Badge>;
+  if (online.status === 'ERASED') return <Badge tone="warning">Erased</Badge>;
   return <Badge tone="success">On</Badge>;
 }
 

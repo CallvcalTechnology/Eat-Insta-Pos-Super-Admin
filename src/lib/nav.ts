@@ -8,7 +8,6 @@ import {
   CreditCard,
   Building2,
   HeartPulse,
-  KeyRound,
   Layers,
   LayoutDashboard,
   LockKeyhole,
@@ -19,7 +18,6 @@ import {
   Settings,
   Shield,
   ShieldCheck,
-  Smartphone,
   Store,
   Tags,
   Terminal,
@@ -38,6 +36,8 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   capability: AdminCapability;
+  /** Record pages with no list of their own that sit under this section, each behind its own capability. */
+  also?: ReadonlyArray<{ href: string; capability: AdminCapability }>;
 }
 
 export interface NavGroup {
@@ -110,26 +110,20 @@ export const NAV: NavEntry[] = [
   },
   {
     id: "stores",
-    label: "Store management",
+    label: "Offline store management",
     icon: Store,
     children: [
       {
-        href: "/restaurants",
+        href: "/stores",
         label: "Stores",
         icon: Store,
         capability: "stores",
-      },
-      {
-        href: "/installs",
-        label: "Installs",
-        icon: Smartphone,
-        capability: "installs",
-      },
-      {
-        href: "/keys",
-        label: "Activation keys",
-        icon: KeyRound,
-        capability: "keys",
+        // A store's phones, its key and its sales page are opened from it.
+        also: [
+          { href: "/installs", capability: "installs" },
+          { href: "/keys", capability: "keys" },
+          { href: "/restaurants", capability: "stores" },
+        ],
       },
     ],
   },
@@ -231,14 +225,22 @@ export const NAV: NavEntry[] = [
 const itemsOf = (e: NavEntry): NavItem[] => (isGroup(e) ? e.children : [e]);
 export const NAV_ITEMS: NavItem[] = NAV.flatMap(itemsOf);
 
-/** The entry a path belongs to: a record's page (`/keys/…`) lights its list. The longest match wins. */
+/**
+ * The entry a path belongs to: a record's page lights its list. The longest match wins. A page under
+ * an `also` path lights its section but keeps that path's capability, which the server checks too.
+ */
 export function activeNavItem(pathname: string | null): NavItem | null {
   let best: NavItem | null = null;
+  let bestLength = 0;
+  const under = (base: string) =>
+    pathname === base || Boolean(pathname?.startsWith(`${base}/`));
   for (const item of NAV_ITEMS) {
-    const matches =
-      pathname === item.href || pathname?.startsWith(`${item.href}/`);
-    if (matches && (best === null || item.href.length > best.href.length))
-      best = item;
+    for (const at of [item, ...(item.also ?? [])]) {
+      if (under(at.href) && at.href.length > bestLength) {
+        best = at === item ? item : { ...item, capability: at.capability };
+        bestLength = at.href.length;
+      }
+    }
   }
   return best;
 }
