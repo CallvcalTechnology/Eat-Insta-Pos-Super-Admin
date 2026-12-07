@@ -11,10 +11,27 @@ import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { storeName } from '@/components/restaurants/restaurants-table';
+import { RecordLink } from '@/components/shell/record-link';
 import { KeyStatusBadge, SalesUploadBadge, VerificationBadge } from '@/components/status/badges';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { displayText, formatCount, formatPhone, relativeTime } from '@/lib/format';
 import type { OfflineStoreSummary } from '@/lib/api/types';
+
+/**
+ * Who the store belongs to: the person who verified it (their page where this admin's role opens
+ * users), else how far it is verified. A store verified only by phone, before Google, has no person.
+ */
+export function OwnerCell({ store: s }: { store: Pick<OfflineStoreSummary, 'owner' | 'verified'> }) {
+  if (!s.owner) return <VerificationBadge verification={s.verified ? 'PHONE' : 'NONE'} />;
+  return (
+    <>
+      <RecordLink href={`/users/${s.owner.id}`} className="block truncate">
+        {displayText(s.owner.name)}
+      </RecordLink>
+      {s.owner.email ? <div className="truncate text-xs text-fg-muted">{displayText(s.owner.email)}</div> : null}
+    </>
+  );
+}
 
 export function OfflineStoresTable({ stores }: { stores: OfflineStoreSummary[] }) {
   const router = useRouter();
@@ -53,22 +70,17 @@ export function OfflineStoresTable({ stores }: { stores: OfflineStoreSummary[] }
               {s.contactPhone ? <div className="text-xs text-fg-muted">{formatPhone(s.contactPhone)}</div> : null}
             </TD>
             <TD className="max-w-56">
-              {s.owner ? (
-                <>
-                  <Link href={`/users/${s.owner.id}`} className="block truncate hover:text-primary hover:underline">
-                    {displayText(s.owner.name)}
-                  </Link>
-                  {s.owner.email ? <div className="truncate text-xs text-fg-muted">{displayText(s.owner.email)}</div> : null}
-                </>
-              ) : (
-                <VerificationBadge verification="NONE" />
-              )}
+              <OwnerCell store={s} />
             </TD>
             <TD className="hidden whitespace-nowrap lg:table-cell">
-              <span className="inline-flex items-center gap-2">
-                <span className="font-mono text-xs">{s.key.shortName}</span>
-                {s.key.status === 'REVOKED' ? <KeyStatusBadge status={s.key.status} /> : null}
-              </span>
+              {s.key ? (
+                <span className="inline-flex items-center gap-2">
+                  <span className="font-mono text-xs">{s.key.shortName}</span>
+                  {s.key.status === 'REVOKED' ? <KeyStatusBadge status={s.key.status} /> : null}
+                </span>
+              ) : (
+                '—'
+              )}
             </TD>
             <TD align="right" className="tabular hidden md:table-cell">
               {formatCount(s.phones)}

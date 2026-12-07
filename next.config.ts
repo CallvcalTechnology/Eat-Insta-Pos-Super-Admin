@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // The lists folded into Offline store management (owner, 2026-12-07); their record pages stay.
+  async redirects() {
+    return ["/installs", "/keys", "/restaurants"].map((source) => ({ source, destination: "/stores", permanent: false }));
+  },
   async headers() {
     return [
       {

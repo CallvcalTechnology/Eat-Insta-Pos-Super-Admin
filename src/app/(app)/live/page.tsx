@@ -69,7 +69,7 @@ export default function LivePage() {
         <THead>
           <tr>
             <TH>Store</TH>
-            <TH className="hidden xl:table-cell">Business</TH>
+            <TH className="hidden xl:table-cell">Workspace</TH>
             <TH>State</TH>
             <TH>Last upload</TH>
             <TH align="right">Bills today</TH>
@@ -87,7 +87,8 @@ export default function LivePage() {
                 <p className="text-[10.5px] text-fg-muted">Business day {formatBusinessDate(s.businessDate)}</p>
               </TD>
               <TD className="hidden max-w-52 truncate xl:table-cell">
-                <RecordLink href={`/businesses/${s.business.id}`}>{displayText(s.business.name)}</RecordLink>
+                {/* An app account's workspace, named after the person: not a business, so no link. */}
+                {displayText(s.business.name)}
               </TD>
               <TD>
                 <Badge tone={STATES[s.state].tone} title={STATES[s.state].title}>

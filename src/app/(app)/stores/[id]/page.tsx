@@ -12,6 +12,8 @@ import { BarChart3 } from 'lucide-react';
 import { DetailPage, Facts, SectionCard } from '@/components/frame/detail-page';
 import { osText } from '@/components/installs/installs-table';
 import { storeName } from '@/components/restaurants/restaurants-table';
+import { RecordLink } from '@/components/shell/record-link';
+import { OwnerCell } from '@/components/stores/offline-stores-table';
 import {
   ErasedBadge,
   KeyStatusBadge,
@@ -43,7 +45,7 @@ function OfflineStoreView() {
   return (
     <DetailPage
       title={store ? storeName(store) : 'Store'}
-      subtitle={store ? `Key ${store.key.shortName}` : undefined}
+      subtitle={store?.key ? `Key ${store.key.shortName}` : undefined}
       query={query}
       loadingLabel="Loading the store…"
       actions={
@@ -59,9 +61,19 @@ function OfflineStoreView() {
           <StoreFacts store={store} />
           <SectionCard title="Phones" flush>
             {store.phoneList.length === 0 ? (
-              <EmptyState title="No phones" description="A phone appears here once it checks in with this store." />
+              <EmptyState
+                title="No phones"
+                description="Its phones were erased or withdrew consent; its sales page still has its uploads."
+              />
             ) : (
-              <Phones store={store} />
+              <>
+                <Phones store={store} />
+                {store.phones > store.phoneList.length ? (
+                  <p className="border-t border-border px-5 py-3 text-xs text-fg-muted">
+                    The {store.phoneList.length} latest of {store.phones} phones.
+                  </p>
+                ) : null}
+              </>
             )}
           </SectionCard>
         </>
@@ -77,26 +89,18 @@ function StoreFacts({ store: s }: { store: OfflineStoreDetail }) {
         rows={[
           { label: 'Store name', value: displayText(s.name) },
           { label: 'Contact number', value: formatPhone(s.contactPhone), hint: s.contactPhone ? 'as the phone said' : undefined },
-          {
-            label: 'Owner',
-            value: s.owner ? (
-              <Link href={`/users/${s.owner.id}`} className="hover:text-primary hover:underline">
-                {displayText(s.owner.name)}
-                {s.owner.email ? <span className="ml-1.5 text-fg-muted">{displayText(s.owner.email)}</span> : null}
-              </Link>
-            ) : (
-              <VerificationBadge verification="NONE" />
-            ),
-          },
+          { label: 'Owner', value: <OwnerCell store={s} /> },
           {
             label: 'Key',
-            value: (
+            value: s.key ? (
               <span className="inline-flex items-center gap-2">
-                <Link href={`/keys/${s.key.id}`} className="font-mono hover:text-primary hover:underline">
+                <RecordLink href={`/keys/${s.key.id}`} className="font-mono">
                   {s.key.shortName}
-                </Link>
+                </RecordLink>
                 <KeyStatusBadge status={s.key.status} />
               </span>
+            ) : (
+              '—'
             ),
           },
           { label: 'Sales upload', value: <SalesUploadBadge online={s.online} /> },
@@ -126,9 +130,9 @@ function Phones({ store }: { store: OfflineStoreDetail }) {
         {store.phoneList.map((p) => (
           <TR key={p.installId}>
             <TD className="max-w-60">
-              <Link href={`/installs/${p.installId}`} className="block truncate font-medium hover:text-primary hover:underline">
+              <RecordLink href={`/installs/${p.installId}`} className="block truncate font-medium">
                 {p.deviceModel ? displayText(p.deviceModel) : `Install ${p.installId.slice(0, 8)}`}
-              </Link>
+              </RecordLink>
               {osText(p) ? <div className="text-xs text-fg-muted">{osText(p)}</div> : null}
             </TD>
             <TD>

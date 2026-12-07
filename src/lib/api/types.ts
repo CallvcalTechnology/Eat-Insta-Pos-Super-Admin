@@ -826,7 +826,8 @@ export interface OfflineStoreSummary {
   /** The store's contact number as its phone reported it; it signs nobody in. */
   contactPhone: string | null;
   owner: { id: string; name: string; email: string | null } | null;
-  key: { id: string; shortName: string; status: KeyStatus; userId: string | null };
+  /** Its latest phone's key; null for a store whose phones are all gone (it still uploads). */
+  key: { id: string; shortName: string; status: KeyStatus; userId: string | null } | null;
   phones: number;
   verified: boolean;
   /** Its uploading record when it sends sales to Eatinsta (a store's sales page). */

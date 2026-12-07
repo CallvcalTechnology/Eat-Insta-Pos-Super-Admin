@@ -83,6 +83,8 @@ describe('the offline stores list', () => {
           phones: 1,
         }),
         store({ id: 's3', name: null, online: { id: 's3', status: 'ERASED' } }),
+        // Verified by phone before Google (no person), and its phones are gone: no key.
+        store({ id: 's4', name: 'Old Diner', owner: null, verified: true, key: null, phones: 0 }),
       ]);
     renderWithProviders(<StoresPage />);
 
@@ -96,7 +98,7 @@ describe('the offline stores list', () => {
       'Sales upload',
       'Last seen',
     ]);
-    const [a, b, c] = await rowsOf();
+    const [a, b, c, d] = await rowsOf();
     expect(within(a!).getByRole('link', { name: 'Paid Store' })).toHaveAttribute('href', `/stores/${STORE}`);
     expect(within(a!).getByText('+91 99999 00001').className).toContain('text-fg-muted');
     expect(within(a!).getByRole('link', { name: 'Asha Rao' })).toHaveAttribute('href', '/users/u1');
@@ -113,7 +115,10 @@ describe('the offline stores list', () => {
     expect(within(c!).getByRole('link', { name: 'Store s3' })).toBeInTheDocument();
     expect(within(c!).getByText('Erased').className).toContain('text-warning');
 
-    for (const row of [a, b, c]) {
+    expect(within(d!).getByText('Verified · phone')).toBeInTheDocument();
+    expect(within(d!).getAllByRole('cell')[2]!.textContent).toBe('—');
+
+    for (const row of [a, b, c, d]) {
       for (const cell of within(row!).getAllByRole('cell')) expect(cell.textContent!.trim()).not.toBe('');
       expect(row!.textContent).not.toMatch(/null|undefined|NaN/);
     }
@@ -209,6 +214,22 @@ describe("an offline store's page", () => {
     expect(within(p1!).getByText('Verified · Google')).toBeInTheDocument();
     expect(within(p2!).getByRole('link', { name: 'Install i2' })).toHaveAttribute('href', '/installs/i2');
     expect(within(p2!).getByText('Withdrawn').className).toContain('text-warning');
+  });
+
+  it('a store whose phones are all gone says so, with no key', async () => {
+    params = { id: STORE };
+    answer = () => jsonOk(detail({ key: null, phones: 0, verified: false, phoneList: [] }));
+    renderWithProviders(<OfflineStorePage />);
+    await screen.findByRole('heading', { level: 1, name: 'Paid Store' });
+    expect(screen.getByText(/Its phones were erased or withdrew consent/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Sales/ })).toHaveAttribute('href', `/restaurants/${STORE}`);
+  });
+
+  it('a store with more phones than it lists says how many it shows', async () => {
+    params = { id: STORE };
+    answer = () => jsonOk(detail({ phones: 60 }));
+    renderWithProviders(<OfflineStorePage />);
+    expect(await screen.findByText('The 2 latest of 60 phones.')).toBeInTheDocument();
   });
 
   it('a store that sends no sales and has no owner has no Sales button and says Not verified', async () => {

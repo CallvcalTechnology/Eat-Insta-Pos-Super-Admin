@@ -95,7 +95,7 @@ export default function OverviewPage() {
 
   const rightNow: StatRow[] = s
     ? [
-        { icon: Radio, tone: 'success', label: 'Stores online', sub: 'Uploaded in the last 15 minutes', value: `${formatCount(s.now.storesOnline)} / ${formatCount(s.now.stores)}`, href: may('stores') ? '/live' : undefined },
+        { icon: Radio, tone: 'success', label: 'Stores online', sub: 'Of the stores sending sales: uploaded in the last 15 minutes', value: `${formatCount(s.now.storesOnline)} / ${formatCount(s.now.stores)}`, href: may('stores') ? '/live' : undefined },
         { icon: Receipt, tone: 'warning', label: 'Bills today', value: formatCount(s.now.billsToday), href: may('stores') ? '/live' : undefined },
         { icon: IndianRupee, tone: 'success', label: 'Net sales today', value: rupeesWhole(s.now.netTodayMinor), href: may('analytics') ? '/analytics' : undefined },
         { icon: Smartphone, tone: 'info', label: 'Phones checked in today', value: formatCount(s.now.phonesToday), href: may('stores') ? '/stores' : undefined },
@@ -188,8 +188,8 @@ export default function OverviewPage() {
                         id: t.id,
                         label: displayText(t.name),
                         value: t[rankBy],
-                        sub: `${rankBy === 'bills' ? rupeesWhole(t.netMinor) : `${plural(t.bills, 'bill', 'bills')}`} · ${displayText(t.business)}`,
-                        href: may('stores') ? `/restaurants/${t.id}` : undefined,
+                        sub: rankBy === 'bills' ? rupeesWhole(t.netMinor) : plural(t.bills, 'bill', 'bills'),
+                        href: may('stores') ? `/stores/${t.id}` : undefined,
                       }))}
                     format={rankBy === 'bills' ? formatCount : rupeesWhole}
                     empty="No bills uploaded in the last 30 days."

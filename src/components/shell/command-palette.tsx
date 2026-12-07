@@ -60,7 +60,7 @@ async function lookUp(q: string, permissions: readonly AdminCapability[], signal
       id: `s-${s.id}`,
       href: `/stores/${s.id}`,
       label: storeName(s),
-      sub: s.owner ? displayText(s.owner.name) : s.key.shortName,
+      sub: s.owner ? displayText(s.owner.name) : s.key?.shortName,
       section: 'Jump to store',
       icon: Store,
     })),
