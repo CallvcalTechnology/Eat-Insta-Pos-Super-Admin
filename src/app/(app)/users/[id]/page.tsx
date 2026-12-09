@@ -58,7 +58,7 @@ import {
   useUserStatus,
 } from "@/lib/hooks/business-management";
 import { formErrors } from "@/lib/describe-error";
-import { rupees } from "@/lib/analytics/format";
+import { periodLabel, paymentAmount } from "@/lib/payments";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -437,7 +437,7 @@ function Subscription({ user: u }: { user: UserDetail }) {
                 <TH>Plan</TH>
                 <TH align="right">Amount</TH>
                 <TH>Status</TH>
-                <TH className="hidden lg:table-cell">Razorpay payment</TH>
+                <TH className="hidden lg:table-cell">Payment id</TH>
               </tr>
             </THead>
             <tbody>
@@ -452,17 +452,16 @@ function Subscription({ user: u }: { user: UserDetail }) {
                       {formatDateTime(p.paidAt ?? p.createdAt)}
                     </TD>
                     <TD>
-                      {displayText(p.planName)} ·{" "}
-                      {p.period === "YEAR" ? "yearly" : "monthly"}
+                      {displayText(p.planName)} · {periodLabel(p.period)}
                     </TD>
                     <TD align="right" className="tabular font-semibold">
-                      {rupees(p.amountMinor)}
+                      {paymentAmount(p)}
                     </TD>
                     <TD>
                       <Badge tone={st.tone}>{st.label}</Badge>
                     </TD>
                     <TD className="hidden font-mono text-xs text-fg-muted lg:table-cell">
-                      {p.razorpayPaymentId ?? "—"}
+                      {p.razorpayPaymentId ?? p.storeTransactionId ?? "—"}
                     </TD>
                   </TR>
                 );

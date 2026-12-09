@@ -8,11 +8,11 @@ import { ListPage } from "@/components/frame/list-page";
 import { RecordLink } from "@/components/shell/record-link";
 import { Badge } from "@/components/ui/badge";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
-import { rupees } from "@/lib/analytics/format";
 import type { PaymentStatus } from "@/lib/api/types";
 import { displayText, formatDateTime } from "@/lib/format";
 import { useListState } from "@/lib/hooks/list-state";
 import { usePayments } from "@/lib/hooks/subscriptions";
+import { periodLabel, paymentAmount, paymentReference } from "@/lib/payments";
 
 const STATUS: Record<
   PaymentStatus,
@@ -41,7 +41,7 @@ export default function PaymentsPage() {
       search={{
         value: list.search,
         onChange: list.setSearch,
-        placeholder: "Search owner, email or Razorpay id…",
+        placeholder: "Search owner, email, Razorpay or store id…",
         label: "Search payments",
       }}
       filters={[
@@ -78,7 +78,7 @@ export default function PaymentsPage() {
             <TH>Plan</TH>
             <TH align="right">Amount</TH>
             <TH>Status</TH>
-            <TH className="hidden lg:table-cell">Razorpay order</TH>
+            <TH className="hidden lg:table-cell">Paid via</TH>
           </tr>
         </THead>
         <tbody>
@@ -101,17 +101,16 @@ export default function PaymentsPage() {
                   </span>
                 </TD>
                 <TD>
-                  {displayText(p.planName)} ·{" "}
-                  {p.period === "YEAR" ? "yearly" : "monthly"}
+                  {displayText(p.planName)} · {periodLabel(p.period)}
                 </TD>
                 <TD align="right" className="tabular font-semibold">
-                  {rupees(p.amountMinor)}
+                  {paymentAmount(p)}
                 </TD>
                 <TD>
                   <Badge tone={st.tone}>{st.label}</Badge>
                 </TD>
                 <TD className="hidden font-mono text-xs text-fg-muted lg:table-cell">
-                  {p.razorpayOrderId}
+                  {paymentReference(p)}
                 </TD>
               </TR>
             );
