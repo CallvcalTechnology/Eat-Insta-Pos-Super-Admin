@@ -168,7 +168,7 @@ export function FigureMatchBadge({ match }: { match: boolean }) {
 // | A code with no go-live time    | Not live yet (neutral)                |
 // | A code ended / paused / retired| Ended (neutral) / Paused (warning) / Replaced (neutral) |
 // | Commission on hold / payable   | On hold (neutral) / Payable (warning) |
-// | Commission paid / refunded     | Paid (success) / Refunded (danger)    |
+// | Commission paid / cancelled    | Paid (success) / Cancelled (danger): refunded or not counted, reason under it |
 // | A payout cancelled             | Cancelled (danger), else Paid (success) |
 
 const STAGE_TONE: Record<InfluencerStage, 'neutral' | 'info' | 'warning' | 'success'> = {
@@ -204,7 +204,7 @@ const SALE_BADGE: Record<SaleState, { label: string; tone: 'neutral' | 'warning'
   ON_HOLD: { label: 'On hold', tone: 'neutral' },
   PAYABLE: { label: 'Payable', tone: 'warning' },
   PAID: { label: 'Paid', tone: 'success' },
-  VOID: { label: 'Refunded', tone: 'danger' },
+  VOID: { label: 'Cancelled', tone: 'danger' },
 };
 
 export function SaleStateBadge({ state }: { state: SaleState }) {

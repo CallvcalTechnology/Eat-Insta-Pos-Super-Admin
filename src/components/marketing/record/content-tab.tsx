@@ -17,9 +17,20 @@ import { CONTENT_ITEMS } from '@/lib/marketing';
 
 export function ContentChecklist({ influencer: i }: { influencer: InfluencerDetail }) {
   const update = useUpdateInfluencer();
+  // Ticks show at once; a failed save puts the saved list back.
+  const [done, setDone] = React.useState<ContentItem[]>(i.contentDone);
   function toggle(item: ContentItem, on: boolean) {
-    const contentDone = on ? [...i.contentDone, item] : i.contentDone.filter((x) => x !== item);
-    update.mutate({ id: i.id, change: { contentDone }, quiet: true }, { onError: (e) => toast.error(describeError(e)) });
+    const contentDone = on ? [...done, item] : done.filter((x) => x !== item);
+    setDone(contentDone);
+    update.mutate(
+      { id: i.id, change: { contentDone }, quiet: true },
+      {
+        onError: (e) => {
+          setDone(i.contentDone);
+          toast.error(describeError(e));
+        },
+      },
+    );
   }
   return (
     <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
@@ -29,8 +40,7 @@ export function ContentChecklist({ influencer: i }: { influencer: InfluencerDeta
             <input
               type="checkbox"
               className="size-3.5 accent-[var(--primary)]"
-              checked={i.contentDone.includes(c.value)}
-              disabled={update.isPending}
+              checked={done.includes(c.value)}
               onChange={(e) => toggle(c.value, e.target.checked)}
             />
             {c.label}
@@ -72,7 +82,7 @@ export function ContentTab({ influencer: i }: { influencer: InfluencerDetail }) 
 
   return (
     <>
-      <SectionCard title={`Content checklist · ${i.contentDone.length} of ${CONTENT_ITEMS.length}`}>
+      <SectionCard title={`Content checklist · ${i.contentDone.length} of ${CONTENT_ITEMS.length} covered`}>
         <ContentChecklist influencer={i} />
       </SectionCard>
       <SectionCard title="Published content">

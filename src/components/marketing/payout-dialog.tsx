@@ -16,6 +16,7 @@ import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { rupees } from '@/lib/analytics/format';
 import type { AffiliatePayoutMethod, PayoutPreview } from '@/lib/api/types';
+import { ApiError } from '@/lib/api/client';
 import { describeError, formErrors } from '@/lib/describe-error';
 import { formatCount } from '@/lib/format';
 import { useCreatePayout, useInfluencers, usePayoutPreview } from '@/lib/hooks/marketing';
@@ -41,7 +42,7 @@ export function PayoutDialog({ influencerId, onClose }: { influencerId?: string;
           ) : preview.isError || !preview.data ? (
             <ErrorState description={describeError(preview.error)} onRetry={() => void preview.refetch()} className="min-h-32 py-6" />
           ) : (
-            <PayoutForm key={preview.data.influencer.id} preview={preview.data} onClose={onClose} />
+            <PayoutForm key={`${preview.data.influencer.id}-${preview.data.commissionMinor}`} preview={preview.data} onClose={onClose} onStale={() => void preview.refetch()} />
           )}
         </div>
       </DialogContent>
@@ -49,7 +50,7 @@ export function PayoutDialog({ influencerId, onClose }: { influencerId?: string;
   );
 }
 
-function PayoutForm({ preview: p, onClose }: { preview: PayoutPreview; onClose: () => void }) {
+function PayoutForm({ preview: p, onClose, onStale }: { preview: PayoutPreview; onClose: () => void; onStale: () => void }) {
   const create = useCreatePayout();
   const [gst, setGst] = React.useState(fromPaise(p.gstMinor));
   const [tds, setTds] = React.useState(fromPaise(p.tdsMinor));
@@ -78,6 +79,7 @@ function PayoutForm({ preview: p, onClose }: { preview: PayoutPreview; onClose: 
     create.mutate(
       {
         influencerId: p.influencer.id,
+        expectedCommissionMinor: p.commissionMinor,
         gstMinor,
         tdsMinor,
         method: method === 'none' ? null : method,
@@ -92,6 +94,8 @@ function PayoutForm({ preview: p, onClose }: { preview: PayoutPreview; onClose: 
           const parts = formErrors(err, 'Could not record the payout. Please try again.');
           setFields(parts.fields);
           if (parts.message) toast.error(parts.message);
+          // The payable total moved (a hold ended, a refund): show the new one.
+          if (err instanceof ApiError && err.code === 'CONFLICT') onStale();
         },
       },
     );

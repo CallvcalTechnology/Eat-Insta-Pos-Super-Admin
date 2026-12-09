@@ -197,7 +197,7 @@ describe("Payouts and refunds", () => {
     await user.type(screen.getByLabelText(/Reference \(UTR\)/), "UTR123");
     await user.click(screen.getByRole("button", { name: "Record ₹137.34" }));
     await waitFor(() => expect(sent).toBeDefined());
-    expect(sent).toMatchObject({ influencerId: "i1", gstMinor: 2_131, tdsMinor: 237, method: "UPI", reference: "UTR123", invoiceNo: null });
+    expect(sent).toMatchObject({ influencerId: "i1", expectedCommissionMinor: 11_840, gstMinor: 2_131, tdsMinor: 237, method: "UPI", reference: "UTR123", invoiceNo: null });
   });
 
   it("marking a sale refunded needs a reason and cancels only that sale's commission", async () => {

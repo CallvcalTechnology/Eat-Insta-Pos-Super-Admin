@@ -49,7 +49,7 @@ export const SALE_STATES: ReadonlyArray<{ value: SaleState; label: string }> = [
   { value: 'ON_HOLD', label: 'On hold' },
   { value: 'PAYABLE', label: 'Payable' },
   { value: 'PAID', label: 'Paid' },
-  { value: 'VOID', label: 'Refunded' },
+  { value: 'VOID', label: 'Cancelled' },
 ];
 
 /** What a partner agrees to (all three are needed to finish onboarding). */

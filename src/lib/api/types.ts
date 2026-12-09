@@ -873,7 +873,7 @@ export type AffiliatePayoutMethod = 'UPI' | 'BANK';
 export type CouponKind = 'FLASH' | 'CREATOR';
 /** WAITING: no go-live time yet. */
 export type CouponStatus = 'LIVE' | 'SCHEDULED' | 'WAITING' | 'ENDED' | 'PAUSED' | 'RETIRED';
-/** ON_HOLD: inside the refund window. */
+/** ON_HOLD: inside the refund window. VOID: refunded, or not counted (see voidReason). */
 export type SaleState = 'ON_HOLD' | 'PAYABLE' | 'PAID' | 'VOID';
 export type AgreementTerm = 'DISCLOSURE' | 'NO_COUPON_SITES' | 'CONTENT_REVIEW';
 export type ContentItem =
@@ -1106,6 +1106,8 @@ export interface PayoutPreview {
 
 export interface PayoutInput {
   influencerId: string;
+  /** The commission shown and paid: the server refuses the payout if it has changed since. */
+  expectedCommissionMinor: number;
   gstMinor: number;
   tdsMinor: number;
   method: AffiliatePayoutMethod | null;

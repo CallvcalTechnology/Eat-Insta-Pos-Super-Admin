@@ -37,7 +37,7 @@ export default function AffiliateSalesPage() {
           <MetricCard icon={Hourglass} tone="neutral" label="On hold" value={money("ON_HOLD")} hint={[count("ON_HOLD"), hold].filter(Boolean).join(" · ")} />
           <MetricCard icon={Wallet} tone="warning" label="Payable now" value={money("PAYABLE")} hint={count("PAYABLE")} />
           <MetricCard icon={CheckCircle2} tone="success" label="Paid out" value={money("PAID")} hint={count("PAID")} />
-          <MetricCard icon={Undo2} tone="danger" label="Refunded" value={money("VOID")} hint={count("VOID")} />
+          <MetricCard icon={Undo2} tone="danger" label="Cancelled" value={money("VOID")} hint={[count("VOID"), "refunded or not counted"].filter(Boolean).join(" · ")} />
         </MetricBand>
       }
       search={{ value: list.search, onChange: list.setSearch, placeholder: "Search code, influencer or buyer…", label: "Search sales" }}
