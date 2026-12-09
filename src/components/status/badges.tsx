@@ -44,9 +44,13 @@
 import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
 import { clockOffText } from '@/lib/format';
+import { stageLabel } from '@/lib/marketing';
 import type {
+  CouponStatus,
+  InfluencerStage,
   KeyStatus,
   RestaurantSummary,
+  SaleState,
   SyncDeviceStatus,
   SyncRestaurantStatus,
   Verification,
@@ -149,4 +153,65 @@ export function DeviceStatusBadge({ status }: { status: SyncDeviceStatus }) {
 /** One business date's figure check. */
 export function FigureMatchBadge({ match }: { match: boolean }) {
   return match ? <Badge tone="success">Matches</Badge> : <Badge tone="danger">Differs</Badge>;
+}
+
+// Influencer marketing (EATINSTA_INFLUENCER_MARKETING_DESIGN.md):
+//
+// | State                          | Badge                                 |
+// |--------------------------------|---------------------------------------|
+// | Researching · Shortlisted      | <stage> (neutral)                     |
+// | Contacted · Negotiating        | <stage> (info)                        |
+// | Onboarding                     | Onboarding (warning)                  |
+// | Partner                        | Partner (success)                     |
+// | Paused · Declined              | <stage> (neutral)                     |
+// | A code live / scheduled        | Live (success) / Scheduled (info)     |
+// | A code with no go-live time    | Not live yet (neutral)                |
+// | A code ended / paused / retired| Ended (neutral) / Paused (warning) / Replaced (neutral) |
+// | Commission on hold / payable   | On hold (neutral) / Payable (warning) |
+// | Commission paid / refunded     | Paid (success) / Refunded (danger)    |
+// | A payout cancelled             | Cancelled (danger), else Paid (success) |
+
+const STAGE_TONE: Record<InfluencerStage, 'neutral' | 'info' | 'warning' | 'success'> = {
+  RESEARCHING: 'neutral',
+  SHORTLISTED: 'neutral',
+  CONTACTED: 'info',
+  NEGOTIATING: 'info',
+  ONBOARDING: 'warning',
+  PARTNER: 'success',
+  PAUSED: 'neutral',
+  DECLINED: 'neutral',
+};
+
+export function StageBadge({ stage }: { stage: InfluencerStage }) {
+  return <Badge tone={STAGE_TONE[stage]}>{stageLabel(stage)}</Badge>;
+}
+
+const COUPON_BADGE: Record<CouponStatus, { label: string; tone: 'neutral' | 'info' | 'warning' | 'success' }> = {
+  LIVE: { label: 'Live', tone: 'success' },
+  SCHEDULED: { label: 'Scheduled', tone: 'info' },
+  WAITING: { label: 'Not live yet', tone: 'neutral' },
+  ENDED: { label: 'Ended', tone: 'neutral' },
+  PAUSED: { label: 'Paused', tone: 'warning' },
+  RETIRED: { label: 'Replaced', tone: 'neutral' },
+};
+
+export function CouponStatusBadge({ status }: { status: CouponStatus }) {
+  const b = COUPON_BADGE[status];
+  return <Badge tone={b.tone}>{b.label}</Badge>;
+}
+
+const SALE_BADGE: Record<SaleState, { label: string; tone: 'neutral' | 'warning' | 'success' | 'danger' }> = {
+  ON_HOLD: { label: 'On hold', tone: 'neutral' },
+  PAYABLE: { label: 'Payable', tone: 'warning' },
+  PAID: { label: 'Paid', tone: 'success' },
+  VOID: { label: 'Refunded', tone: 'danger' },
+};
+
+export function SaleStateBadge({ state }: { state: SaleState }) {
+  const b = SALE_BADGE[state];
+  return <Badge tone={b.tone}>{b.label}</Badge>;
+}
+
+export function PayoutStatusBadge({ cancelledAt }: { cancelledAt: string | null }) {
+  return cancelledAt ? <Badge tone="danger">Cancelled</Badge> : <Badge tone="success">Paid</Badge>;
 }

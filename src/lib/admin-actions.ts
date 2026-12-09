@@ -66,5 +66,6 @@ export const CATEGORIES: Record<AuditCategory, CategoryMeta> = {
   KEY: { label: 'Key', tone: 'bg-primary-soft text-primary', dot: 'bg-primary' },
   BUSINESS: { label: 'Business', tone: 'bg-warning-soft text-warning', dot: 'bg-warning' },
   USER: { label: 'User', tone: 'bg-info-soft text-info', dot: 'bg-info' },
+  MARKETING: { label: 'Marketing', tone: 'bg-success-soft text-success', dot: 'bg-success' },
   SYSTEM: { label: 'System', tone: 'bg-surface-sunken text-fg-muted', dot: 'bg-fg-muted' },
 };

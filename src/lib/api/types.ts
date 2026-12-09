@@ -79,7 +79,8 @@ export type AdminCapability =
   | 'health'
   | 'team'
   | 'settings'
-  | 'subscriptions';
+  | 'subscriptions'
+  | 'marketing';
 
 export interface AdminRoleRef {
   id: string;
@@ -163,7 +164,7 @@ export interface RoleSave {
   permissions?: string[];
 }
 
-export type AuditCategory = 'MEMBER' | 'ROLE' | 'SETTINGS' | 'SECURITY' | 'STORE' | 'INSTALL' | 'KEY' | 'SYSTEM' | 'BUSINESS' | 'USER';
+export type AuditCategory = 'MEMBER' | 'ROLE' | 'SETTINGS' | 'SECURITY' | 'STORE' | 'INSTALL' | 'KEY' | 'SYSTEM' | 'BUSINESS' | 'USER' | 'MARKETING';
 
 export interface AuditEntry {
   id: string;
@@ -862,3 +863,296 @@ export interface OfflineStoreListQuery {
   limit?: number;
 }
 
+
+// ── influencer marketing (pos-backend src/modules/marketing) ──
+
+export type InfluencerStage = 'RESEARCHING' | 'SHORTLISTED' | 'CONTACTED' | 'NEGOTIATING' | 'ONBOARDING' | 'PARTNER' | 'PAUSED' | 'DECLINED';
+export type InfluencerNiche = 'FOOD_CREATOR' | 'RESTAURANT_REVIEWER' | 'FOOD_BUSINESS_EDUCATOR' | 'ENTREPRENEURSHIP' | 'FOOD_TRAVEL' | 'OTHER';
+export type AudienceFit = 'HIGH' | 'MEDIUM' | 'LOW';
+export type AffiliatePayoutMethod = 'UPI' | 'BANK';
+export type CouponKind = 'FLASH' | 'CREATOR';
+/** WAITING: no go-live time yet. */
+export type CouponStatus = 'LIVE' | 'SCHEDULED' | 'WAITING' | 'ENDED' | 'PAUSED' | 'RETIRED';
+/** ON_HOLD: inside the refund window. */
+export type SaleState = 'ON_HOLD' | 'PAYABLE' | 'PAID' | 'VOID';
+export type AgreementTerm = 'DISCLOSURE' | 'NO_COUPON_SITES' | 'CONTENT_REVIEW';
+export type ContentItem =
+  | 'INTRO'
+  | 'DEMO_BILLING'
+  | 'DEMO_INVENTORY'
+  | 'DEMO_KOT'
+  | 'DEMO_OFFLINE'
+  | 'OWNER_BENEFITS'
+  | 'PLAN_OFFER'
+  | 'COUPON_CODE'
+  | 'LINK_IN_BIO'
+  | 'AD_LABEL';
+
+export interface InfluencerStats {
+  clicks: number;
+  sales: number;
+  revenueMinor: number;
+  /** Commission on hold + payable. */
+  owedMinor: number;
+}
+
+export interface InfluencerRow {
+  id: string;
+  name: string;
+  youtubeHandle: string | null;
+  youtubeSubscribers: number | null;
+  instagramHandle: string | null;
+  instagramFollowers: number | null;
+  engagementPercent: number | null;
+  niche: InfluencerNiche;
+  audienceFit: AudienceFit | null;
+  stage: InfluencerStage;
+  commissionPercent: number | null;
+  city: string | null;
+  /** When onboarding finished; a paused partner may go back to Partner. */
+  onboardedAt: string | null;
+  archivedAt: string | null;
+  createdAt: string;
+  stats: InfluencerStats;
+}
+
+export interface InfluencerList extends Paged<InfluencerRow> {
+  stageCounts: Record<InfluencerStage, number>;
+}
+
+export interface InfluencerQuery {
+  q?: string;
+  stage?: InfluencerStage;
+  niche?: InfluencerNiche;
+  fit?: AudienceFit;
+  platform?: 'YOUTUBE' | 'INSTAGRAM';
+  archived?: boolean;
+  /** Only those with commission on hold or payable. */
+  owing?: boolean;
+  sort?: 'newest' | 'name' | 'youtube' | 'instagram';
+  page?: number;
+  limit?: number;
+}
+
+export interface CouponRow {
+  id: string;
+  code: string;
+  kind: CouponKind;
+  discountPercent: number;
+  validFrom: string | null;
+  validTo: string | null;
+  maxUses: number | null;
+  status: CouponStatus;
+  uses: number;
+  revenueMinor: number;
+  influencer: { id: string; name: string; stage: InfluencerStage; archived: boolean };
+  createdAt: string;
+}
+
+export interface CouponQuery {
+  q?: string;
+  kind?: CouponKind;
+  status?: CouponStatus;
+  page?: number;
+  limit?: number;
+}
+
+export type CommissionTotals = Record<SaleState, { count: number; commissionMinor: number }> & { revenueMinor: number };
+
+export interface InfluencerDetail extends Omit<InfluencerRow, 'stats'> {
+  email: string | null;
+  phone: string | null;
+  language: string | null;
+  notes: string | null;
+  agreementSignedOn: string | null;
+  agreementRef: string | null;
+  agreedTerms: AgreementTerm[];
+  legalName: string | null;
+  pan: string | null;
+  gstin: string | null;
+  payoutMethod: AffiliatePayoutMethod | null;
+  upiId: string | null;
+  bankAccountName: string | null;
+  bankAccountNumber: string | null;
+  bankIfsc: string | null;
+  /** "UPI name@bank" or "A/c ••••1234 · IFSC". */
+  payTo: string | null;
+  linkSlug: string | null;
+  linkUrl: string | null;
+  kitSentOn: string | null;
+  goesLiveAt: string | null;
+  contentDone: ContentItem[];
+  coupons: CouponRow[];
+  posts: Array<{ id: string; url: string; title: string | null; postedOn: string | null; createdAt: string }>;
+  clicksByDay: Array<{ day: string; clicks: number }>;
+  stats: InfluencerStats;
+  commission: CommissionTotals;
+}
+
+/** Add influencer, and onboarding step 1. Blank text is sent as null. */
+export interface InfluencerProfileInput {
+  name: string;
+  youtubeHandle: string | null;
+  youtubeSubscribers: number | null;
+  instagramHandle: string | null;
+  instagramFollowers: number | null;
+  engagementPercent: number | null;
+  niche: InfluencerNiche;
+  audienceFit: AudienceFit | null;
+  stage?: InfluencerStage;
+  email: string | null;
+  phone: string | null;
+  city: string | null;
+  language: string | null;
+  notes: string | null;
+}
+
+export interface InfluencerPartnerInput {
+  commissionPercent: number | null;
+  agreementSignedOn: string | null;
+  agreementRef: string | null;
+  agreedTerms: AgreementTerm[];
+  legalName: string | null;
+  pan: string | null;
+  gstin: string | null;
+  payoutMethod: AffiliatePayoutMethod | null;
+  upiId: string | null;
+  bankAccountName: string | null;
+  bankAccountNumber: string | null;
+  bankIfsc: string | null;
+  kitSentOn: string | null;
+  contentDone: ContentItem[];
+}
+
+export type InfluencerChange = Partial<InfluencerProfileInput & InfluencerPartnerInput>;
+
+export interface CodesInput {
+  flashCode: string;
+  creatorCode: string;
+  linkSlug: string;
+}
+
+export interface SaleRow {
+  id: string;
+  createdAt: string;
+  influencer: { id: string; name: string };
+  couponCode: string;
+  buyer: { id: string; name: string; email: string | null };
+  planName: string;
+  period: 'MONTH' | 'YEAR';
+  listPriceMinor: number;
+  discountMinor: number;
+  paidMinor: number;
+  netMinor: number;
+  commissionPercent: number;
+  commissionMinor: number;
+  state: SaleState;
+  payableFrom: string;
+  payoutId: string | null;
+  voidReason: string | null;
+}
+
+export interface SaleList extends Paged<SaleRow> {
+  totals: CommissionTotals;
+}
+
+export interface SaleQuery {
+  q?: string;
+  status?: SaleState;
+  influencerId?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface PayoutRow {
+  id: string;
+  influencer: { id: string; name: string };
+  saleCount: number;
+  commissionMinor: number;
+  gstMinor: number;
+  tdsMinor: number;
+  paidMinor: number;
+  method: AffiliatePayoutMethod | null;
+  reference: string;
+  invoiceNo: string | null;
+  /** YYYY-MM-DD. */
+  paidOn: string;
+  note: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+}
+
+export interface PayoutQuery {
+  q?: string;
+  influencerId?: string;
+  status?: 'PAID' | 'CANCELLED';
+  page?: number;
+  limit?: number;
+}
+
+export interface PayoutPreview {
+  influencer: { id: string; name: string; hasPan: boolean; gstin: string | null; payoutMethod: AffiliatePayoutMethod | null; payTo: string | null };
+  saleCount: number;
+  commissionMinor: number;
+  /** Suggested; added when they are GST-registered. */
+  gstMinor: number;
+  /** Suggested (194H). */
+  tdsMinor: number;
+  tdsPercent: number;
+  year: { commissionMinor: number; tdsMinor: number; thresholdMinor: number };
+}
+
+export interface PayoutInput {
+  influencerId: string;
+  gstMinor: number;
+  tdsMinor: number;
+  method: AffiliatePayoutMethod | null;
+  reference: string;
+  invoiceNo: string | null;
+  /** YYYY-MM-DD. */
+  paidOn: string;
+  note: string | null;
+}
+
+export interface ProgramSettings {
+  flashDiscountPercent: number;
+  flashHours: number;
+  creatorDiscountPercent: number;
+  standardCommissionPercent: number;
+  goodCommissionPercent: number;
+  premiumCommissionPercent: number;
+  gstPercent: number;
+  holdDays: number;
+  tdsPercent: number;
+  tdsNoPanPercent: number;
+  tdsThresholdMinor: number;
+  landingUrl: string | null;
+  kitUrl: string | null;
+  updatedAt: string;
+}
+
+export type ProgramChange = Partial<Omit<ProgramSettings, 'updatedAt'>>;
+
+export type MarketingPeriod = '7d' | '30d' | '90d' | 'all';
+
+export interface MarketingOverview {
+  period: MarketingPeriod;
+  figures: {
+    influencers: number;
+    partners: number;
+    clicks: number;
+    sales: number;
+    revenueMinor: number;
+    discountMinor: number;
+    commissionMinor: number;
+    /** Sales per 100 clicks; null without clicks. */
+    conversionPercent: number | null;
+  };
+  funnel: Array<{ stage: InfluencerStage; count: number }>;
+  stageCounts: Record<InfluencerStage, number>;
+  balances: { onHoldMinor: number; payableMinor: number; paidMinor: number };
+  top: Array<{ id: string; name: string; sales: number; revenueMinor: number; commissionMinor: number; clicks: number }>;
+  series: Array<{ day: string; clicks: number; sales: number; revenueMinor: number }>;
+}

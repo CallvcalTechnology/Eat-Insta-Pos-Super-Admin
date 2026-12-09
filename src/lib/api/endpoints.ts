@@ -3,6 +3,24 @@
 
 import { api, request } from './client';
 import type {
+  CodesInput,
+  CouponQuery,
+  CouponRow,
+  InfluencerChange,
+  InfluencerDetail,
+  InfluencerList,
+  InfluencerProfileInput,
+  InfluencerQuery,
+  MarketingOverview,
+  MarketingPeriod,
+  PayoutInput,
+  PayoutPreview,
+  PayoutQuery,
+  PayoutRow,
+  ProgramChange,
+  ProgramSettings,
+  SaleList,
+  SaleQuery,
   ActiveBusinesses,
   ActivityRange,
   AdminInvite,
@@ -99,6 +117,8 @@ const roleRoutes = (base: string) => ({
   remove: (id: string) => api.del<RoleCard>(`${base}/${encodeURIComponent(id)}`),
   restore: (id: string) => api.post<RoleCard>(`${base}/${encodeURIComponent(id)}/restore`),
 });
+
+const M = '/v1/platform/marketing';
 
 export const platformApi = {
   /** Who is signed in, if they are a platform admin; 403 FORBIDDEN otherwise. */
@@ -239,5 +259,45 @@ export const platformApi = {
     /** BLOCK and DELETE need a reason. 409 for an Eatinsta admin, or a business's only owner. */
     setStatus: (id: string, change: UserChange, reason?: string) =>
       api.post<UserDetail>(`/v1/platform/users/${encodeURIComponent(id)}/status`, { change, ...(reason ? { reason } : {}) }),
+  },
+  // ── influencer marketing ──
+  marketing: {
+    overview: (period: MarketingPeriod, signal?: AbortSignal) => api.get<MarketingOverview>(`${M}/overview`, { period }, signal),
+    program: {
+      get: () => api.get<ProgramSettings>(`${M}/program`),
+      save: (change: ProgramChange) => api.put<ProgramSettings>(`${M}/program`, change),
+    },
+    influencers: {
+      list: (q: InfluencerQuery = {}, signal?: AbortSignal) =>
+        api.get<InfluencerList>(`${M}/influencers`, { ...q }, signal),
+      get: (id: string) => api.get<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}`),
+      create: (body: InfluencerProfileInput) => api.post<InfluencerDetail>(`${M}/influencers`, body),
+      update: (id: string, change: InfluencerChange) => api.patch<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}`, change),
+      archive: (id: string) => api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/archive`, {}),
+      restore: (id: string) => api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/restore`, {}),
+      /** 409 with details.missing when onboarding is not complete. */
+      finishOnboarding: (id: string) => api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/onboarding/finish`, {}),
+      createCodes: (id: string, body: CodesInput) => api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/codes`, body),
+      goLive: (id: string, at: string | null) => api.put<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/go-live`, { at }),
+      addPost: (id: string, body: { url: string; title: string | null; postedOn: string | null }) =>
+        api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/posts`, body),
+      removePost: (id: string, postId: string) =>
+        api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/posts/${encodeURIComponent(postId)}/remove`, {}),
+    },
+    coupons: {
+      list: (q: CouponQuery = {}, signal?: AbortSignal) => api.get<Paged<CouponRow>>(`${M}/coupons`, { ...q }, signal),
+      update: (id: string, change: { paused?: boolean; maxUses?: number | null }) => api.patch<null>(`${M}/coupons/${encodeURIComponent(id)}`, change),
+      replace: (id: string, code: string) => api.post<null>(`${M}/coupons/${encodeURIComponent(id)}/replace`, { code }),
+    },
+    sales: {
+      list: (q: SaleQuery = {}, signal?: AbortSignal) => api.get<SaleList>(`${M}/sales`, { ...q }, signal),
+      refund: (id: string, reason: string) => api.post<null>(`${M}/sales/${encodeURIComponent(id)}/refund`, { reason }),
+    },
+    payouts: {
+      list: (q: PayoutQuery = {}, signal?: AbortSignal) => api.get<Paged<PayoutRow>>(`${M}/payouts`, { ...q }, signal),
+      preview: (influencerId: string) => api.get<PayoutPreview>(`${M}/payouts/preview`, { influencerId }),
+      create: (body: PayoutInput) => api.post<{ id: string }>(`${M}/payouts`, body),
+      cancel: (id: string, reason: string) => api.post<null>(`${M}/payouts/${encodeURIComponent(id)}/cancel`, { reason }),
+    },
   },
 };

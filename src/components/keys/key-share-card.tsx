@@ -12,21 +12,12 @@
 
 import * as React from 'react';
 import { Copy, Download, MessageCircle } from 'lucide-react';
-import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { SectionCard } from '@/components/frame/detail-page';
 import { KeyQr, downloadQr, drawQr } from '@/components/keys/key-qr';
 import { shareMessage, whatsAppLink } from '@/lib/share-message';
 import type { KeyDetail } from '@/lib/api/types';
-
-async function copy(text: string, what: string) {
-  try {
-    await navigator.clipboard.writeText(text);
-    toast.success(`${what} copied`);
-  } catch {
-    toast.error(`Could not copy the ${what.toLowerCase()}. Select it and copy it instead.`);
-  }
-}
+import { copyText } from '@/lib/clipboard';
 
 export function KeyShareCard({ keyDetail }: { keyDetail: KeyDetail }) {
   const { shortName, token, phone } = keyDetail;
@@ -62,10 +53,10 @@ export function KeyShareCard({ keyDetail }: { keyDetail: KeyDetail }) {
             >
               <MessageCircle /> Open in WhatsApp
             </a>
-            <Button size="sm" onClick={() => void copy(message, 'Message')}>
+            <Button size="sm" onClick={() => void copyText(message, 'Message')}>
               <Copy /> Copy message
             </Button>
-            <Button size="sm" onClick={() => void copy(token, 'Key')}>
+            <Button size="sm" onClick={() => void copyText(token, 'Key')}>
               <Copy /> Copy key
             </Button>
             <Button size="sm" onClick={() => downloadQr(drawing, `${shortName}.svg`)}>
