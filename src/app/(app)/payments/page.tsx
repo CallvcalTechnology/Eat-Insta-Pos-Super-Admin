@@ -21,6 +21,7 @@ const STATUS: Record<
   PAID: { label: "Paid", tone: "success" },
   CREATED: { label: "Not completed", tone: "neutral" },
   FAILED: { label: "Failed", tone: "warning" },
+  REFUNDED: { label: "Refunded by store", tone: "warning" },
 };
 
 export default function PaymentsPage() {
@@ -55,6 +56,7 @@ export default function PaymentsPage() {
             { value: "PAID", label: "Paid" },
             { value: "CREATED", label: "Not completed" },
             { value: "FAILED", label: "Failed" },
+            { value: "REFUNDED", label: "Refunded" },
           ],
         },
       ]}

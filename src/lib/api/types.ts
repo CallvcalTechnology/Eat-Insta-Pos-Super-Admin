@@ -560,7 +560,7 @@ export interface UserAdd {
 export type UserOrigin = 'SELF' | 'EATINSTA';
 export type BillingMode = 'IN_APP' | 'MANUAL';
 export type StorePaymentMode = 'OFF' | 'OPTIONAL' | 'REQUIRED';
-export type PaymentStatus = 'CREATED' | 'PAID' | 'FAILED';
+export type PaymentStatus = 'CREATED' | 'PAID' | 'FAILED' | 'REFUNDED';
 export type PlanPeriod = 'MONTH' | 'YEAR' | 'LIFETIME';
 export type PaymentProvider = 'RAZORPAY' | 'APPLE' | 'GOOGLE_PLAY';
 export type AndroidIndiaBilling = 'PLAY_AND_RAZORPAY' | 'RAZORPAY_ONLY' | 'PLAY_ONLY';
@@ -612,6 +612,8 @@ export interface Payment {
   storeTransactionId: string | null;
   razorpayPaymentId: string | null;
   paidAt: string | null;
+  /** When the App Store or Google Play refunded or revoked it; the plan was withdrawn then. */
+  refundedAt?: string | null;
   createdAt: string;
 }
 

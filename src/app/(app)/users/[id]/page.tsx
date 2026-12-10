@@ -401,6 +401,7 @@ const PAYMENT_STATUS: Record<
   PAID: { label: "Paid", tone: "success" },
   CREATED: { label: "Not completed", tone: "neutral" },
   FAILED: { label: "Failed", tone: "warning" },
+  REFUNDED: { label: "Refunded by store", tone: "warning" },
 };
 
 function Subscription({ user: u }: { user: UserDetail }) {
