@@ -560,8 +560,10 @@ export interface UserAdd {
 export type UserOrigin = 'SELF' | 'EATINSTA';
 export type BillingMode = 'IN_APP' | 'MANUAL';
 export type StorePaymentMode = 'OFF' | 'OPTIONAL' | 'REQUIRED';
-export type PaymentStatus = 'CREATED' | 'PAID' | 'FAILED';
-export type PlanPeriod = 'MONTH' | 'YEAR';
+export type PaymentStatus = 'CREATED' | 'PAID' | 'FAILED' | 'REFUNDED';
+export type PlanPeriod = 'MONTH' | 'YEAR' | 'LIFETIME';
+export type PaymentProvider = 'RAZORPAY' | 'APPLE' | 'GOOGLE_PLAY';
+export type AndroidIndiaBilling = 'PLAY_AND_RAZORPAY' | 'RAZORPAY_ONLY' | 'PLAY_ONLY';
 
 export interface Plan {
   id: string;
@@ -571,6 +573,12 @@ export interface Plan {
   /** Paise. */
   monthlyPriceMinor: number | null;
   yearlyPriceMinor: number | null;
+  /** One payment, for life; GST included. */
+  lifetimePriceMinor: number | null;
+  /** The struck-out MRP beside the price in the app. Display only. */
+  mrpMinor: number | null;
+  appleProductId: string | null;
+  googleProductId: string | null;
   popular: boolean;
   sortOrder: number;
   archivedAt: string | null;
@@ -582,6 +590,10 @@ export interface PlanInput {
   features?: string[];
   monthlyPriceMinor?: number | null;
   yearlyPriceMinor?: number | null;
+  lifetimePriceMinor?: number | null;
+  mrpMinor?: number | null;
+  appleProductId?: string | null;
+  googleProductId?: string | null;
   popular?: boolean;
   sortOrder?: number;
 }
@@ -593,10 +605,30 @@ export interface Payment {
   amountMinor: number;
   currency: string;
   status: PaymentStatus;
-  razorpayOrderId: string;
+  provider: PaymentProvider;
+  /** Null for an App Store or Google Play purchase. */
+  razorpayOrderId: string | null;
+  /** Apple's original transaction id or Google Play's order id; null for Razorpay. */
+  storeTransactionId: string | null;
   razorpayPaymentId: string | null;
   paidAt: string | null;
+  /** When the store or Razorpay refunded or revoked it; the plan was withdrawn then. */
+  refundedAt?: string | null;
+  /**
+   * A Razorpay payment picked on Google Play's billing choice screen (India) must be reported to
+   * Google Play within 24 hours, and so must its refund. Null for every other payment.
+   */
+  playReport?: PlayReport | null;
   createdAt: string;
+}
+
+export interface PlayReport {
+  /** When Google Play took the sale; null until then. */
+  reportedAt: string | null;
+  /** Why the last try failed; retried hourly. Null when it went through. */
+  error: string | null;
+  /** How much of a refund Google Play has been told about, in paise. */
+  refundReportedMinor: number | null;
 }
 
 export interface PaymentRow extends Payment {
@@ -614,9 +646,17 @@ export interface PaymentQuery {
 
 export interface PaymentModeView {
   storePaymentMode: StorePaymentMode;
-  /** The server has Razorpay settings. */
+  /** The server can take money some way: Razorpay, the App Store or Google Play. */
   paymentsAvailable: boolean;
+  channels?: { razorpay: boolean; appStore: boolean; googlePlay: boolean };
   activePlans: number;
+}
+
+/** What the app shows around buying (PUT /v1/platform/app-purchase). */
+export interface AppPurchaseSettings {
+  /** A YouTube link or a public https video file; null shows no video page. */
+  introVideoUrl: string | null;
+  androidIndiaBilling: AndroidIndiaBilling;
 }
 
 export interface KeyRevoke {
@@ -1039,7 +1079,7 @@ export interface SaleRow {
   couponCode: string;
   buyer: { id: string; name: string; email: string | null };
   planName: string;
-  period: 'MONTH' | 'YEAR';
+  period: PlanPeriod;
   listPriceMinor: number;
   discountMinor: number;
   paidMinor: number;

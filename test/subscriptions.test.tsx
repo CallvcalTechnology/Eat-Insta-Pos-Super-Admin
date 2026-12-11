@@ -98,7 +98,9 @@ describe("plans", () => {
     expect(save).toBeDisabled();
     await user.type(within(dialog).getByLabelText(/^Monthly price/), "0");
     expect(
-      within(dialog).getByText("Set a monthly or a yearly price above zero."),
+      within(dialog).getByText(
+        "Set a lifetime, monthly or yearly price above zero.",
+      ),
     ).toBeInTheDocument();
     await user.clear(within(dialog).getByLabelText(/^Monthly price/));
     await user.type(within(dialog).getByLabelText(/^Yearly price/), "2,399.50");
@@ -116,8 +118,52 @@ describe("plans", () => {
       tagline: null,
       monthlyPriceMinor: null,
       yearlyPriceMinor: 239_950,
+      lifetimePriceMinor: null,
+      mrpMinor: null,
+      appleProductId: null,
+      googleProductId: null,
       features: ["Billing", "KOT"],
       popular: false,
+    });
+  });
+
+  it("a lifetime plan sold in the stores goes to the server with its MRP and product ids", async () => {
+    const user = userEvent.setup();
+    answer = (c) =>
+      c.path === "/v1/platform/payment-mode"
+        ? ok(MODE)
+        : c.method === "POST"
+          ? ok(plan({ id: "p3", name: "POS IQ" }), 201)
+          : ok([plan()]);
+    renderWithProviders(<PlansPage />);
+    await screen.findByText("Pro");
+    await user.click(screen.getByRole("button", { name: "Add plan" }));
+    const dialog = await screen.findByRole("dialog", { name: "Add plan" });
+    const save = within(dialog).getByRole("button", { name: "Add plan" });
+    await user.type(within(dialog).getByLabelText(/^Name/), "POS IQ");
+    await user.type(
+      within(dialog).getByLabelText(/^App Store product id/),
+      "com.eatinsta.posiq.lifetime",
+    );
+    // A store product with no lifetime price is refused before it is sent.
+    expect(save).toBeDisabled();
+    await user.type(within(dialog).getByLabelText(/^Lifetime price/), "5898");
+    await user.type(within(dialog).getByLabelText(/^MRP/), "10,999");
+    await user.type(
+      within(dialog).getByLabelText(/^Google Play product id/),
+      "posiq_lifetime",
+    );
+    await user.click(save);
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === "POST")).toBe(true),
+    );
+    expect(calls.find((c) => c.method === "POST")!.body).toMatchObject({
+      monthlyPriceMinor: null,
+      yearlyPriceMinor: null,
+      lifetimePriceMinor: 589_800,
+      mrpMinor: 1_099_900,
+      appleProductId: "com.eatinsta.posiq.lifetime",
+      googleProductId: "posiq_lifetime",
     });
   });
 
@@ -157,6 +203,45 @@ describe("payments", () => {
     await user.click(screen.getByRole("button", { name: /^Filters/ }));
     await user.click(screen.getByRole("tab", { name: "Paid" }));
     await waitFor(() => expect(calls.at(-1)!.query.get("status")).toBe("PAID"));
+  });
+
+  it("a Razorpay sale from Google Play's choice screen shows whether Play was told of it", async () => {
+    const row = (id: string, over: object) => ({
+      id,
+      planName: "EatInsta POS IQ",
+      period: "LIFETIME",
+      amountMinor: 589800,
+      currency: "INR",
+      status: "PAID",
+      provider: "RAZORPAY",
+      razorpayOrderId: `order_${id}`,
+      storeTransactionId: null,
+      razorpayPaymentId: `pay_${id}`,
+      paidAt: "2026-12-10T08:00:00.000Z",
+      refundedAt: null,
+      createdAt: "2026-12-10T08:00:00.000Z",
+      user: { id: "u1", name: "Asha Rao", email: "asha@example.com" },
+      ...over,
+    });
+    answer = () =>
+      ok({
+        items: [
+          row("a", {
+            playReport: { reportedAt: "2026-12-10T08:01:00.000Z", error: null, refundReportedMinor: null },
+          }),
+          row("b", {
+            playReport: { reportedAt: null, error: "Google Play refused the report: bad token", refundReportedMinor: null },
+          }),
+          row("c", { playReport: null }),
+        ],
+        total: 3,
+        page: 1,
+        limit: 50,
+      });
+    renderWithProviders(<PaymentsPage />);
+    expect(await screen.findByText("Reported to Google Play")).toBeInTheDocument();
+    expect(screen.getByText("Google Play report failed")).toBeInTheDocument();
+    expect(screen.queryByText("Not yet reported to Google Play")).not.toBeInTheDocument();
   });
 });
 

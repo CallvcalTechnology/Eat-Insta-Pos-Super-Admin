@@ -6,7 +6,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { Archive, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Archive, Clapperboard, Pencil, Plus, RotateCcw } from "lucide-react";
 import { ListPage } from "@/components/frame/list-page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -18,13 +18,20 @@ import { Select } from "@/components/ui/select";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { Toggle } from "@/components/ui/toggle";
 import { rupees } from "@/lib/analytics/format";
-import type { Plan, PlanInput, StorePaymentMode } from "@/lib/api/types";
+import type {
+  AndroidIndiaBilling,
+  Plan,
+  PlanInput,
+  StorePaymentMode,
+} from "@/lib/api/types";
 import { formErrors } from "@/lib/describe-error";
 import { displayText } from "@/lib/format";
 import {
+  useAppPurchase,
   usePaymentMode,
   usePlanArchive,
   usePlans,
+  useSaveAppPurchase,
   useSavePlan,
   useSetPaymentMode,
 } from "@/lib/hooks/subscriptions";
@@ -44,6 +51,7 @@ export default function PlansPage() {
   const setMode = useSetPaymentMode();
   const archive = usePlanArchive();
   const [editing, setEditing] = React.useState<Plan | "new" | null>(null);
+  const [purchaseSettings, setPurchaseSettings] = React.useState(false);
   const rows = (query.data ?? []).filter((p) =>
     status === "archived" ? p.archivedAt !== null : p.archivedAt === null,
   );
@@ -79,6 +87,9 @@ export default function PlansPage() {
               onValueChange={(v) => setMode.mutate(v as StorePaymentMode)}
               options={MODES}
             />
+            <Button onClick={() => setPurchaseSettings(true)}>
+              <Clapperboard /> App purchase
+            </Button>
             <Button variant="primary" onClick={() => setEditing("new")}>
               <Plus /> Add plan
             </Button>
@@ -110,6 +121,8 @@ export default function PlansPage() {
               <TH>Plan</TH>
               <TH align="right">Monthly</TH>
               <TH align="right">Yearly</TH>
+              <TH align="right">Lifetime</TH>
+              <TH className="hidden xl:table-cell">Store products</TH>
               <TH className="hidden lg:table-cell">Features</TH>
               <TH>Status</TH>
               <TH className="w-12" align="right">
@@ -135,6 +148,22 @@ export default function PlansPage() {
                 </TD>
                 <TD align="right" className="tabular">
                   {price(p.yearlyPriceMinor)}
+                </TD>
+                <TD align="right" className="tabular">
+                  {price(p.lifetimePriceMinor)}
+                  {p.mrpMinor ? (
+                    <span className="block text-[12px] text-fg-muted line-through">
+                      {rupees(p.mrpMinor)}
+                    </span>
+                  ) : null}
+                </TD>
+                <TD className="hidden max-w-56 text-[12px] text-fg-muted xl:table-cell">
+                  <span className="block truncate">
+                    iOS: {p.appleProductId ?? "—"}
+                  </span>
+                  <span className="block truncate">
+                    Play: {p.googleProductId ?? "—"}
+                  </span>
                 </TD>
                 <TD className="hidden max-w-72 truncate text-[12px] text-fg-muted lg:table-cell">
                   {p.features.join(" · ") || "—"}
@@ -177,6 +206,9 @@ export default function PlansPage() {
           </tbody>
         </Table>
       </ListPage>
+      {purchaseSettings ? (
+        <AppPurchaseDialog onClose={() => setPurchaseSettings(false)} />
+      ) : null}
       {editing ? (
         <PlanDialog
           plan={editing === "new" ? null : editing}
@@ -212,6 +244,16 @@ function PlanDialog({
   const [yearly, setYearly] = React.useState(
     fromPaise(plan?.yearlyPriceMinor ?? null),
   );
+  const [lifetime, setLifetime] = React.useState(
+    fromPaise(plan?.lifetimePriceMinor ?? null),
+  );
+  const [mrp, setMrp] = React.useState(fromPaise(plan?.mrpMinor ?? null));
+  const [appleProductId, setAppleProductId] = React.useState(
+    plan?.appleProductId ?? "",
+  );
+  const [googleProductId, setGoogleProductId] = React.useState(
+    plan?.googleProductId ?? "",
+  );
   const [features, setFeatures] = React.useState(
     (plan?.features ?? []).join("\n"),
   );
@@ -219,9 +261,18 @@ function PlanDialog({
   const [fields, setFields] = React.useState<Record<string, string>>({});
   const m = toPaise(monthly);
   const y = toPaise(yearly);
+  const l = toPaise(lifetime);
+  const r = toPaise(mrp);
   const pricesOk =
-    !Number.isNaN(m) && !Number.isNaN(y) && (m ?? 0) + (y ?? 0) > 0;
-  const ready = name.trim() !== "" && pricesOk;
+    !Number.isNaN(m) &&
+    !Number.isNaN(y) &&
+    !Number.isNaN(l) &&
+    !Number.isNaN(r) &&
+    (m ?? 0) + (y ?? 0) + (l ?? 0) > 0;
+  const productsNeedLifetime =
+    (appleProductId.trim() !== "" || googleProductId.trim() !== "") &&
+    l === null;
+  const ready = name.trim() !== "" && pricesOk && !productsNeedLifetime;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -231,6 +282,10 @@ function PlanDialog({
       tagline: tagline.trim() || null,
       monthlyPriceMinor: m,
       yearlyPriceMinor: y,
+      lifetimePriceMinor: l,
+      mrpMinor: r,
+      appleProductId: appleProductId.trim() || null,
+      googleProductId: googleProductId.trim() || null,
       features: features
         .split("\n")
         .map((f) => f.trim())
@@ -316,11 +371,83 @@ function PlanDialog({
               />
             </Field>
           </div>
-          {!pricesOk && (monthly || yearly) ? (
+          <div className="grid grid-cols-2 gap-3">
+            <Field
+              label="Lifetime price (₹)"
+              htmlFor="plan-lifetime"
+              error={fields.lifetimePriceMinor}
+              hint="One-time, GST included. What Razorpay charges."
+            >
+              <Input
+                id="plan-lifetime"
+                inputMode="decimal"
+                value={lifetime}
+                placeholder="5898"
+                onChange={(e) => setLifetime(e.target.value)}
+              />
+            </Field>
+            <Field
+              label="MRP (₹)"
+              htmlFor="plan-mrp"
+              error={fields.mrpMinor}
+              hint="Struck out beside the price. Never charged."
+            >
+              <Input
+                id="plan-mrp"
+                inputMode="decimal"
+                value={mrp}
+                placeholder="10999"
+                onChange={(e) => setMrp(e.target.value)}
+              />
+            </Field>
+          </div>
+          {!pricesOk && (monthly || yearly || lifetime || mrp) ? (
             <p className="text-[12px] text-danger">
-              Set a monthly or a yearly price above zero.
+              Set a lifetime, monthly or yearly price above zero.
             </p>
           ) : null}
+          <div className="grid grid-cols-2 gap-3">
+            <Field
+              label="App Store product id"
+              htmlFor="plan-apple-product"
+              error={fields.appleProductId}
+              hint="Non-consumable, from App Store Connect."
+            >
+              <Input
+                id="plan-apple-product"
+                value={appleProductId}
+                maxLength={100}
+                placeholder="com.eatinsta.posiq.lifetime"
+                onChange={(e) => setAppleProductId(e.target.value)}
+              />
+            </Field>
+            <Field
+              label="Google Play product id"
+              htmlFor="plan-google-product"
+              error={fields.googleProductId}
+              hint="One-time product, from Play Console."
+            >
+              <Input
+                id="plan-google-product"
+                value={googleProductId}
+                maxLength={100}
+                placeholder="posiq_lifetime"
+                onChange={(e) => setGoogleProductId(e.target.value)}
+              />
+            </Field>
+          </div>
+          {productsNeedLifetime ? (
+            <p className="text-[12px] text-danger">
+              A plan sold in the App Store or Google Play needs a lifetime
+              price.
+            </p>
+          ) : (
+            <p className="text-[12px] text-fg-muted">
+              Store prices are set in App Store Connect and Play Console; the
+              app shows the store&apos;s own price there. Coupons apply to
+              Razorpay only.
+            </p>
+          )}
           <Field
             label="Features"
             htmlFor="plan-features"
@@ -350,6 +477,108 @@ function PlanDialog({
               loading={save.isPending}
             >
               {plan ? "Save" : "Add plan"}
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const ANDROID_INDIA: ReadonlyArray<{
+  value: AndroidIndiaBilling;
+  label: string;
+}> = [
+  {
+    value: "PLAY_AND_RAZORPAY",
+    label: "Google Play and Razorpay (Play user choice billing)",
+  },
+  { value: "RAZORPAY_ONLY", label: "Razorpay only (builds outside Play)" },
+  { value: "PLAY_ONLY", label: "Google Play only" },
+];
+
+/** The video before the app's plans, and how Android phones in India pay. */
+function AppPurchaseDialog({ onClose }: { onClose: () => void }) {
+  const current = useAppPurchase();
+  const save = useSaveAppPurchase();
+  const [video, setVideo] = React.useState<string | null>(null);
+  const [android, setAndroid] = React.useState<AndroidIndiaBilling | null>(
+    null,
+  );
+  const [fields, setFields] = React.useState<Record<string, string>>({});
+  const videoValue = video ?? current.data?.introVideoUrl ?? "";
+  const androidValue =
+    android ?? current.data?.androidIndiaBilling ?? "PLAY_AND_RAZORPAY";
+  const videoOk =
+    videoValue.trim() === "" || /^https:\/\/\S+$/i.test(videoValue.trim());
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!videoOk || save.isPending) return;
+    setFields({});
+    save.mutate(
+      {
+        introVideoUrl: videoValue.trim() || null,
+        androidIndiaBilling: androidValue,
+      },
+      {
+        onSuccess: onClose,
+        onError: (err) => {
+          const parts = formErrors(err, "Could not save. Please try again.");
+          setFields(parts.fields);
+          if (parts.message) toast.error(parts.message);
+        },
+      },
+    );
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent size="sm" eyebrow="Plans" title="App purchase">
+        <form onSubmit={submit} className="space-y-3">
+          <Field
+            label="Video before the plans"
+            htmlFor="intro-video"
+            error={
+              fields.introVideoUrl ?? (videoOk ? undefined : "An https link")
+            }
+            hint="A YouTube link, or a public https MP4 (e.g. on S3). Blank: no video page."
+          >
+            <Input
+              id="intro-video"
+              autoFocus
+              value={videoValue}
+              maxLength={500}
+              disabled={!current.data}
+              placeholder="https://youtu.be/…"
+              onChange={(e) => setVideo(e.target.value)}
+            />
+          </Field>
+          <Field
+            label="Android phones in India pay with"
+            htmlFor="android-india"
+            error={fields.androidIndiaBilling}
+            hint="Apps on Google Play must offer Play billing beside Razorpay, and enrol in user choice billing in Play Console. iPhones and iPads always use the App Store; Android outside India always uses Google Play."
+          >
+            <Select
+              id="android-india"
+              value={androidValue}
+              disabled={!current.data}
+              onValueChange={(v) => setAndroid(v as AndroidIndiaBilling)}
+              options={ANDROID_INDIA}
+            />
+          </Field>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" onClick={onClose} disabled={save.isPending}>
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={!current.data || !videoOk}
+              loading={save.isPending}
+            >
+              Save
             </Button>
           </div>
         </form>

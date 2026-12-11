@@ -11,6 +11,7 @@ import {
 import { toast } from "sonner";
 import { platformApi } from "@/lib/api/endpoints";
 import type {
+  AppPurchaseSettings,
   PaymentQuery,
   PlanInput,
   StorePaymentMode,
@@ -20,7 +21,7 @@ import { describeError } from "@/lib/describe-error";
 function useRefresh() {
   const qc = useQueryClient();
   return () => {
-    for (const key of ["plans", "payment-mode", "audit"])
+    for (const key of ["plans", "payment-mode", "app-purchase", "audit"])
       void qc.invalidateQueries({ queryKey: [key] });
   };
 }
@@ -82,5 +83,24 @@ export function useSetPaymentMode() {
       toast.success("New store payment saved");
     },
     onError: (e) => toast.error(describeError(e)),
+  });
+}
+
+export const useAppPurchase = () =>
+  useQuery({
+    queryKey: ["app-purchase"],
+    queryFn: () => platformApi.appPurchase.get(),
+  });
+
+/** Errors stay with the form's fields, so no toast for them here. */
+export function useSaveAppPurchase() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (body: Partial<AppPurchaseSettings>) =>
+      platformApi.appPurchase.set(body),
+    onSuccess: () => {
+      refresh();
+      toast.success("App purchase settings saved");
+    },
   });
 }

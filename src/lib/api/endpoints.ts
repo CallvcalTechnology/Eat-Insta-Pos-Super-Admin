@@ -78,6 +78,7 @@ import type {
   Plan,
   PlanInput,
   PaymentModeView,
+  AppPurchaseSettings,
   PaymentQuery,
   PaymentRow,
   StorePaymentMode,
@@ -247,6 +248,10 @@ export const platformApi = {
   paymentMode: {
     get: () => api.get<PaymentModeView>('/v1/platform/payment-mode'),
     set: (storePaymentMode: StorePaymentMode) => api.put<PaymentModeView>('/v1/platform/payment-mode', { storePaymentMode }),
+  },
+  appPurchase: {
+    get: () => api.get<AppPurchaseSettings>('/v1/platform/app-purchase'),
+    set: (body: Partial<AppPurchaseSettings>) => api.put<AppPurchaseSettings>('/v1/platform/app-purchase', body),
   },
   users: {
     list: (q: UserQuery = {}, signal?: AbortSignal) => api.get<Paged<UserSummary>>('/v1/platform/users', { ...q }, signal),
