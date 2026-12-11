@@ -612,9 +612,23 @@ export interface Payment {
   storeTransactionId: string | null;
   razorpayPaymentId: string | null;
   paidAt: string | null;
-  /** When the App Store or Google Play refunded or revoked it; the plan was withdrawn then. */
+  /** When the store or Razorpay refunded or revoked it; the plan was withdrawn then. */
   refundedAt?: string | null;
+  /**
+   * A Razorpay payment picked on Google Play's billing choice screen (India) must be reported to
+   * Google Play within 24 hours, and so must its refund. Null for every other payment.
+   */
+  playReport?: PlayReport | null;
   createdAt: string;
+}
+
+export interface PlayReport {
+  /** When Google Play took the sale; null until then. */
+  reportedAt: string | null;
+  /** Why the last try failed; retried hourly. Null when it went through. */
+  error: string | null;
+  /** How much of a refund Google Play has been told about, in paise. */
+  refundReportedMinor: number | null;
 }
 
 export interface PaymentRow extends Payment {

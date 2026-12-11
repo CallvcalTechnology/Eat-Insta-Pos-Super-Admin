@@ -25,3 +25,19 @@ export function paymentAmount(
   if (p.currency === "INR") return rupees(p.amountMinor);
   return `${p.currency} ${(p.amountMinor / 100).toFixed(2)}`;
 }
+
+/** Where a Razorpay sale from Google Play's billing choice screen stands with Google Play. */
+export function playReportLabel(
+  p: Pick<Payment, "status" | "amountMinor" | "playReport">,
+): { label: string; tone: "success" | "warning" | "neutral"; detail?: string } | null {
+  const r = p.playReport;
+  if (!r) return null;
+  if (r.error) {
+    return { label: "Google Play report failed", tone: "warning", detail: r.error };
+  }
+  if (!r.reportedAt) return { label: "Not yet reported to Google Play", tone: "neutral" };
+  if (p.status === "REFUNDED" && (r.refundReportedMinor ?? 0) < p.amountMinor) {
+    return { label: "Refund not yet reported to Google Play", tone: "neutral" };
+  }
+  return { label: "Reported to Google Play", tone: "success" };
+}

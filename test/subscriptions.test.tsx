@@ -204,6 +204,45 @@ describe("payments", () => {
     await user.click(screen.getByRole("tab", { name: "Paid" }));
     await waitFor(() => expect(calls.at(-1)!.query.get("status")).toBe("PAID"));
   });
+
+  it("a Razorpay sale from Google Play's choice screen shows whether Play was told of it", async () => {
+    const row = (id: string, over: object) => ({
+      id,
+      planName: "EatInsta POS IQ",
+      period: "LIFETIME",
+      amountMinor: 589800,
+      currency: "INR",
+      status: "PAID",
+      provider: "RAZORPAY",
+      razorpayOrderId: `order_${id}`,
+      storeTransactionId: null,
+      razorpayPaymentId: `pay_${id}`,
+      paidAt: "2026-12-10T08:00:00.000Z",
+      refundedAt: null,
+      createdAt: "2026-12-10T08:00:00.000Z",
+      user: { id: "u1", name: "Asha Rao", email: "asha@example.com" },
+      ...over,
+    });
+    answer = () =>
+      ok({
+        items: [
+          row("a", {
+            playReport: { reportedAt: "2026-12-10T08:01:00.000Z", error: null, refundReportedMinor: null },
+          }),
+          row("b", {
+            playReport: { reportedAt: null, error: "Google Play refused the report: bad token", refundReportedMinor: null },
+          }),
+          row("c", { playReport: null }),
+        ],
+        total: 3,
+        page: 1,
+        limit: 50,
+      });
+    renderWithProviders(<PaymentsPage />);
+    expect(await screen.findByText("Reported to Google Play")).toBeInTheDocument();
+    expect(screen.getByText("Google Play report failed")).toBeInTheDocument();
+    expect(screen.queryByText("Not yet reported to Google Play")).not.toBeInTheDocument();
+  });
 });
 
 const TOKEN = vectors.valid[0]!.text;
