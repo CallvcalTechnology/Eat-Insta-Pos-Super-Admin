@@ -371,7 +371,7 @@ export interface BusinessSummary {
 }
 
 export interface BusinessDetail extends BusinessSummary {
-  brandList: Array<{ id: string; name: string; category: string | null; type: string | null; createdAt: string }>;
+  brandList: Array<{ id: string; name: string; category: string | null; type: string | null; typeId: string | null; createdAt: string }>;
   outletList: Array<{
     id: string;
     code: string;
@@ -458,6 +458,8 @@ export interface BusinessTypeSave {
   name?: string;
   sortOrder?: number;
   isActive?: boolean;
+  /** Sub-types only: moves it to this business type. */
+  categoryId?: string;
 }
 
 // ── users ──

@@ -126,6 +126,18 @@ export function useChangeMember(businessId: string) {
   });
 }
 
+/** Errors stay with the dialog that made them. */
+export function useChangeBrandType(businessId: string) {
+  const refresh = useRefresh('businesses', 'business-types');
+  return useMutation({
+    mutationFn: ({ brandId, businessTypeId }: { brandId: string; businessTypeId: string }) => platformApi.businesses.changeBrandType(businessId, brandId, businessTypeId),
+    onSuccess: () => {
+      refresh();
+      toast.success('Business type changed');
+    },
+  });
+}
+
 // ── business types ──
 
 export const useBusinessTypes = () => useQuery({ queryKey: ['business-types'], queryFn: ({ signal }) => platformApi.businessTypes.list(signal) });
@@ -134,7 +146,10 @@ export const useBusinessTypes = () => useQuery({ queryKey: ['business-types'], q
 export function useSaveBusinessType() {
   const refresh = useRefresh('business-types');
   return useMutation({
-    mutationFn: (v: { kind: 'new'; categoryId: string; name: string } | ({ kind: 'category' | 'type'; id: string } & BusinessTypeSave)) => {
+    mutationFn: (
+      v: { kind: 'new-category'; name: string } | { kind: 'new'; categoryId: string; name: string } | ({ kind: 'category' | 'type'; id: string } & BusinessTypeSave),
+    ) => {
+      if (v.kind === 'new-category') return platformApi.businessTypes.createCategory({ name: v.name });
       if (v.kind === 'new') return platformApi.businessTypes.create({ categoryId: v.categoryId, name: v.name });
       const { kind, id, ...body } = v;
       return kind === 'category' ? platformApi.businessTypes.updateCategory(id, body) : platformApi.businessTypes.update(id, body);

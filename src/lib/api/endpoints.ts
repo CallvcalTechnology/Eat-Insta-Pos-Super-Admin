@@ -223,6 +223,8 @@ export const platformApi = {
       api.post<BusinessSummary>(`/v1/platform/businesses/${encodeURIComponent(id)}/status`, { change, ...(reason ? { reason } : {}) }),
     members: (id: string, q: { q?: string; removed?: boolean; page?: number; limit?: number } = {}, signal?: AbortSignal) =>
       api.get<Members>(`/v1/platform/businesses/${encodeURIComponent(id)}/members`, { ...q }, signal),
+    changeBrandType: (id: string, brandId: string, businessTypeId: string) =>
+      api.patch<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/brands/${encodeURIComponent(brandId)}/type`, { businessTypeId }),
     changeMember: (id: string, staffId: string, change: MemberChange) =>
       api.patch<Member>(`/v1/platform/businesses/${encodeURIComponent(id)}/members/${encodeURIComponent(staffId)}`, change),
   },
@@ -230,6 +232,7 @@ export const platformApi = {
     list: (signal?: AbortSignal) => api.get<{ categories: BusinessCategory[] }>('/v1/platform/business-types', undefined, signal),
     updateCategory: (id: string, body: BusinessTypeSave) =>
       api.patch<{ categories: BusinessCategory[] }>(`/v1/platform/business-types/categories/${encodeURIComponent(id)}`, body),
+    createCategory: (body: { name: string }) => api.post<{ categories: BusinessCategory[] }>('/v1/platform/business-types/categories', body),
     create: (body: { categoryId: string; name: string }) => api.post<{ categories: BusinessCategory[] }>('/v1/platform/business-types/types', body),
     update: (id: string, body: BusinessTypeSave) =>
       api.patch<{ categories: BusinessCategory[] }>(`/v1/platform/business-types/types/${encodeURIComponent(id)}`, body),

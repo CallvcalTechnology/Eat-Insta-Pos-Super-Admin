@@ -5,8 +5,9 @@
 
 import * as React from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import { Ban, IndianRupee, Power, Receipt, RotateCcw, Store, Trash2, Users } from 'lucide-react';
+import { Ban, IndianRupee, Power, Receipt, RotateCcw, Store, Tags, Trash2, Users } from 'lucide-react';
 import { ActivityList } from '@/components/admin/activity-list';
+import { BrandTypeDialog } from '@/components/business/brand-type-dialog';
 import { BusinessStatusBadge } from '@/components/business/cells';
 import { MembersTable } from '@/components/business/members-table';
 import { BusinessStatusDialog, type BusinessDialog } from '@/components/business/status-dialogs';
@@ -16,6 +17,7 @@ import { RestaurantsTable } from '@/components/restaurants/restaurants-table';
 import { RecordLink } from '@/components/shell/record-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { RowMenu, RowMenuItem } from '@/components/ui/menu';
 import { EmptyState, LoadingState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { rupeesWhole } from '@/lib/analytics/format';
@@ -188,8 +190,12 @@ const OUTLET_STATUS: Record<string, { label: string; tone: 'success' | 'warning'
 };
 
 function Outlets({ business: b }: { business: BusinessDetail }) {
+  const [retyping, setRetyping] = React.useState<BusinessDetail['brandList'][number] | null>(null);
+  // A closed business is left as it was, like its people.
+  const closed = b.status === 'CLOSED';
   return (
     <>
+      {retyping ? <BrandTypeDialog businessId={b.id} brand={retyping} onClose={() => setRetyping(null)} /> : null}
       <SectionCard title="Brands" flush>
         {b.brandList.length === 0 ? (
           <EmptyState title="No brands" description="A brand appears here once the owner sets up a business on the web." />
@@ -200,6 +206,9 @@ function Outlets({ business: b }: { business: BusinessDetail }) {
                 <TH>Brand</TH>
                 <TH>Type</TH>
                 <TH>Since</TH>
+                <TH className="w-12" align="right">
+                  <span className="sr-only">Actions</span>
+                </TH>
               </tr>
             </THead>
             <tbody>
@@ -208,6 +217,15 @@ function Outlets({ business: b }: { business: BusinessDetail }) {
                   <TD className="font-semibold">{displayText(x.name)}</TD>
                   <TD>{x.type ? `${x.category} · ${x.type}` : <span className="text-fg-muted">Not chosen</span>}</TD>
                   <TD className="whitespace-nowrap text-[12px] text-fg-muted">{formatDate(x.createdAt)}</TD>
+                  <TD align="right">
+                    {closed ? null : (
+                      <RowMenu label={`Actions for ${displayText(x.name)}`}>
+                        <RowMenuItem onSelect={() => setRetyping(x)}>
+                          <Tags /> Change type
+                        </RowMenuItem>
+                      </RowMenu>
+                    )}
+                  </TD>
                 </TR>
               ))}
             </tbody>
