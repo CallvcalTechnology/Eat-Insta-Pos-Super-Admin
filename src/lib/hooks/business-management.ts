@@ -144,7 +144,8 @@ export const useBusinessTypes = () => useQuery({ queryKey: ['business-types'], q
 
 /** Errors stay with the form that made them. */
 export function useSaveBusinessType() {
-  const refresh = useRefresh('business-types');
+  // A rename or a move changes the "type · sub-type" every business page shows.
+  const refresh = useRefresh('business-types', 'businesses');
   return useMutation({
     mutationFn: (
       v: { kind: 'new-category'; name: string } | { kind: 'new'; categoryId: string; name: string } | ({ kind: 'category' | 'type'; id: string } & BusinessTypeSave),

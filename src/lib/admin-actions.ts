@@ -36,6 +36,8 @@ const ACTIONS: Record<string, string> = {
   'member.unblock': 'Unblocked a member in a business',
   'member.remove': 'Removed a member from a business',
   'member.restore': 'Restored a member to a business',
+  'business.type': 'Changed what kind of business a brand is',
+  'business_category.create': 'Added a business type',
   'business_type.create': 'Added a business sub-type',
   'business_type.update': 'Changed a business type',
   'user.block': 'Blocked a user',

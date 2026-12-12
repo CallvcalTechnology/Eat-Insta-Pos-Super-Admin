@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
-import { LoadingState } from '@/components/ui/states';
+import { ErrorState, LoadingState } from '@/components/ui/states';
 import type { BusinessDetail } from '@/lib/api/types';
-import { formErrors } from '@/lib/describe-error';
+import { describeError, formErrors } from '@/lib/describe-error';
 import { displayText } from '@/lib/format';
 import { useBusinessTypes, useChangeBrandType } from '@/lib/hooks/business-management';
 
@@ -31,7 +31,8 @@ export function BrandTypeDialog({ businessId, brand, onClose }: { businessId: st
   const chosenCategory = categoryId ?? now?.id ?? '';
   const chosenType = typeId ?? (now ? (brand.typeId ?? '') : '');
   const types = pickable.find((c) => c.id === chosenCategory)?.types ?? [];
-  const switchedOff = brand.typeId !== null && now === undefined;
+  // Only a list that loaded can say the brand's sub-type is no longer in it.
+  const switchedOff = query.isSuccess && brand.typeId !== null && now === undefined;
 
   function pickCategory(id: string) {
     setCategoryId(id);
@@ -58,6 +59,8 @@ export function BrandTypeDialog({ businessId, brand, onClose }: { businessId: st
       <DialogContent size="sm" eyebrow={displayText(brand.name)} title="Change type">
         {query.isPending ? (
           <LoadingState label="Loading business types…" />
+        ) : query.isError ? (
+          <ErrorState title="Could not load the business types" description={describeError(query.error)} onRetry={() => void query.refetch()} />
         ) : (
           <div className="space-y-3">
             <Field

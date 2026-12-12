@@ -13,6 +13,7 @@ import DeletedBusinessesPage from '@/app/(app)/deleted-businesses/page';
 import UserPage from '@/app/(app)/users/[id]/page';
 import UsersPage from '@/app/(app)/users/page';
 import { ShellContext } from '@/components/shell/shell-context';
+import { actionText } from '@/lib/admin-actions';
 import type { AdminCapability, PlatformMe } from '@/lib/api/types';
 
 const push = vi.fn();
@@ -316,6 +317,29 @@ describe("a business's brands", () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
+  it('a list that fails to load says so and offers a retry, and claims nothing about the brand', async () => {
+    answers['GET /v1/platform/businesses/b1'] = () => jsonOk(withBrand());
+    answers['GET /v1/platform/business-types'] = () => jsonErr('INTERNAL', 'Database error', 500);
+    search = new URLSearchParams('tab=outlets');
+    const user = userEvent.setup();
+    renderWithProviders(<BusinessPage />);
+    await user.click(await screen.findByRole('button', { name: 'Actions for Spice Online' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Change type/ }));
+    const dialog = await screen.findByRole('dialog');
+    const retry = await within(dialog).findByRole('button', { name: 'Try again' });
+    expect(within(dialog).queryByText(/switched off/)).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Save type' })).toBeDisabled();
+    answers['GET /v1/platform/business-types'] = () => jsonOk(CATEGORIES);
+    await user.click(retry);
+    expect(await within(dialog).findByRole('combobox', { name: /Sub-type/ })).toHaveTextContent('Cafe');
+  });
+
+  it('the activity log words a type change and a new type in plain words', () => {
+    expect(actionText('business.type')).toBe('Changed what kind of business a brand is');
+    expect(actionText('business_category.create')).toBe('Added a business type');
+    expect(actionText('business_type.create')).toBe('Added a business sub-type');
+  });
+
   it('a closed business offers no change', async () => {
     answers['GET /v1/platform/businesses/b1'] = () => jsonOk(withBrand({ status: 'CLOSED' }));
     search = new URLSearchParams('tab=outlets');
@@ -359,6 +383,24 @@ describe('Business Types', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
     // Moved without a new order, it goes last in Retail.
     await waitFor(() => expect(sent('PATCH', '/v1/platform/business-types/types/t1')[0]?.body).toEqual({ name: 'Cafe', categoryId: 'c2' }));
+  });
+
+  it("a saved change refreshes the businesses that show it", async () => {
+    answers['PATCH /v1/platform/business-types/types/t1'] = () => jsonOk(CATEGORIES);
+    pathname = '/businesses/b1';
+    const user = userEvent.setup();
+    renderWithProviders(
+      <>
+        <BusinessTypesPage />
+        <BusinessPage />
+      </>,
+    );
+    await waitFor(() => expect(sent('GET', '/v1/platform/businesses/b1')).toHaveLength(1));
+    await user.click(await screen.findByRole('button', { name: 'Show Food & Beverage sub-types' }));
+    await user.click(screen.getByRole('button', { name: 'Actions for Cafe' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Edit sub-type/ }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(sent('GET', '/v1/platform/businesses/b1').length).toBeGreaterThan(1));
   });
 
   it('a rename that stays put keeps sending the order, and a type is never moved', async () => {
