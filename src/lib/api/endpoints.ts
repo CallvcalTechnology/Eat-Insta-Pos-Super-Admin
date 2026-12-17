@@ -60,6 +60,9 @@ import type {
   OverviewStats,
   OfflineStoreDetail,
   OfflineStoreListQuery,
+  AppBusinessDetail,
+  AppBusinessListQuery,
+  AppBusinessSummary,
   OfflineStoreSummary,
   Paged,
   PlatformMe,
@@ -154,6 +157,27 @@ export const platformApi = {
         signal,
       ),
     get: (id: string) => api.get<OfflineStoreDetail>(`/v1/platform/offline-stores/${encodeURIComponent(id)}`),
+  },
+
+  /** Stores the app registered: Business Key, details, backups, PIN reset (2026-12-17). */
+  appBusinesses: {
+    list: (q: AppBusinessListQuery = {}, signal?: AbortSignal) =>
+      api.get<Paged<AppBusinessSummary>>(
+        '/v1/platform/app-businesses',
+        { q: q.q, verified: q.verified, backup: q.backup, page: q.page, limit: q.limit },
+        signal,
+      ),
+    get: (id: string) => api.get<AppBusinessDetail>(`/v1/platform/app-businesses/${encodeURIComponent(id)}`),
+    openPinReset: (id: string, reason?: string) =>
+      api.post<{ ticketId: string; expiresAt: number; store: AppBusinessDetail }>(
+        `/v1/platform/app-businesses/${encodeURIComponent(id)}/pin-reset`,
+        { reason: reason || null },
+      ),
+    cancelPinReset: (id: string, ticketId: string) =>
+      api.post<AppBusinessDetail>(
+        `/v1/platform/app-businesses/${encodeURIComponent(id)}/pin-reset/${encodeURIComponent(ticketId)}/cancel`,
+        {},
+      ),
   },
 
   /** Stores whose phone uploads its sales (M2a D5). The routes keep the code name "restaurants". */

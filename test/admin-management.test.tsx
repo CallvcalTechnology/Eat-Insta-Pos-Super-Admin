@@ -312,7 +312,7 @@ describe('⌘K and the sections', () => {
     const onOpenChange = vi.fn();
     renderWithProviders(<CommandPalette open onOpenChange={onOpenChange} permissions={['stores']} />);
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['Stores', 'Live Operations']);
+    expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['Stores', 'Registered stores', 'Live Operations']);
     // A store is found by its key too: the store's search covers it.
     await user.type(within(dialog).getByRole('textbox', { name: 'Search' }), 'eik-008');
     expect(await within(dialog).findByText('Spice Route')).toBeInTheDocument();

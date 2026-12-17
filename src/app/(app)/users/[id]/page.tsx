@@ -159,7 +159,12 @@ function UserView() {
           {tab === "key" ? <AccountKey user={u} /> : null}
           {tab === "plan" ? <Subscription user={u} /> : null}
           {tab === "businesses" ? <Businesses user={u} /> : null}
-          {tab === "phones" ? <Phones user={u} /> : null}
+          {tab === "phones" ? (
+            <>
+              <AppStores user={u} />
+              <Phones user={u} />
+            </>
+          ) : null}
           {tab === "sessions" ? <Sessions user={u} /> : null}
           {tab === "activity" ? (
             <ActivityList
@@ -734,6 +739,43 @@ function Phones({ user: u }: { user: UserDetail }) {
           </tbody>
         </Table>
       )}
+    </SectionCard>
+  );
+}
+
+/** The stores this person owns in the app (2026-12-17); shown under Phones. */
+function AppStores({ user: u }: { user: UserDetail }) {
+  const stores = u.appStores ?? [];
+  if (stores.length === 0) return null;
+  return (
+    <SectionCard title="Registered stores" flush>
+      <Table>
+        <THead>
+          <tr>
+            <TH>Store</TH>
+            <TH>Business Key</TH>
+            <TH>Owner PIN</TH>
+            <TH>Cloud backup</TH>
+          </tr>
+        </THead>
+        <tbody>
+          {stores.map((b) => (
+            <TR key={b.id}>
+              <TD>
+                <RecordLink href={`/app-businesses/${b.id}`} className="font-semibold">
+                  {displayText(b.name)}
+                </RecordLink>
+                {b.city ? <div className="text-xs text-fg-muted">{displayText(b.city)}</div> : null}
+              </TD>
+              <TD className="font-mono text-xs">{b.businessKey}</TD>
+              <TD>{b.ownerPinSet ? 'Set' : 'Not set'}</TD>
+              <TD className="whitespace-nowrap text-[12px] text-fg-muted">
+                {b.lastBackupAt ? relativeTime(b.lastBackupAt) : 'None'}
+              </TD>
+            </TR>
+          ))}
+        </tbody>
+      </Table>
     </SectionCard>
   );
 }

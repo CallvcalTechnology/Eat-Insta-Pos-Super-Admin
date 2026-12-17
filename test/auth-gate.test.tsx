@@ -150,7 +150,7 @@ describe('the platform-admin gate', () => {
     renderGate();
 
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Stores', 'Live Operations', 'Admin Activity', 'Audit Logs']);
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Stores', 'Registered stores', 'Live Operations', 'Admin Activity', 'Audit Logs']);
     expect(screen.queryByText('page body')).toBeNull();
     expect(screen.getByText(/have access to this section/)).toBeInTheDocument();
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/stores'));

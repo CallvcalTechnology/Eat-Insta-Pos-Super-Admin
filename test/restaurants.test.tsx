@@ -672,10 +672,12 @@ describe('the admin itself', () => {
       'System Health',
       'Admin Management',
     ]);
-    // Offline store management is one list (owner, 2026-12-07): a store's phones, key and sales
-    // pages open from it, light it, and keep their own capability.
+    // Offline store management (owner, 2026-12-07): a store's phones, key and sales pages open
+    // from Stores, light it, and keep their own capability. Registered stores (2026-12-17) lists
+    // what the app registered, with Business Keys and cloud backups.
     expect(itemsFor(['stores', 'installs', 'keys']).map((n) => [n.href, n.label])).toEqual([
       ['/stores', 'Stores'],
+      ['/app-businesses', 'Registered stores'],
       ['/live', 'Live Operations'],
     ]);
     expect(itemsFor(['installs', 'keys'])).toEqual([]);
