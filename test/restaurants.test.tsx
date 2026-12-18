@@ -667,6 +667,7 @@ describe('the admin itself', () => {
       'Offline store management',
       'Subscriptions',
       'Influencer marketing',
+      'AI assistant',
       'Live Operations',
       'Sales & Analytics',
       'System Health',

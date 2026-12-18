@@ -29,6 +29,12 @@ import type {
   AdminSettingsChange,
   MailSettings,
   MailSettingsChange,
+  AiModelOption,
+  AiProviderChange,
+  AiProviderKind,
+  AiSettings,
+  AiSettingsChange,
+  AiUsageReport,
   AdminUpdate,
   AdminUser,
   Analytics,
@@ -229,6 +235,19 @@ export const platformApi = {
     get: () => api.get<MailSettings>('/v1/platform/mail-settings'),
     update: (body: MailSettingsChange) => api.patch<MailSettings>('/v1/platform/mail-settings', body),
     test: (to: string) => api.post<MailSettings>('/v1/platform/mail-settings/test', { to }),
+  },
+
+  ai: {
+    get: () => api.get<AiSettings>('/v1/platform/ai/settings'),
+    update: (body: AiSettingsChange) => api.patch<AiSettings>('/v1/platform/ai/settings', body),
+    updateProvider: (kind: AiProviderKind, body: AiProviderChange) =>
+      api.patch<AiSettings>(`/v1/platform/ai/providers/${kind.toLowerCase()}`, body),
+    /** The provider's own model list; `apiKey` lists with a key not saved yet. */
+    models: (kind: AiProviderKind, apiKey?: string) =>
+      api.post<AiModelOption[]>(`/v1/platform/ai/providers/${kind.toLowerCase()}/models`, apiKey ? { apiKey } : {}),
+    test: (kind: AiProviderKind, model?: string) =>
+      api.post<AiSettings>(`/v1/platform/ai/providers/${kind.toLowerCase()}/test`, model ? { model } : {}),
+    usage: (q: { from?: string; to?: string }, signal?: AbortSignal) => api.get<AiUsageReport>('/v1/platform/ai/usage', { ...q }, signal),
   },
 
   // ── the dashboard ──

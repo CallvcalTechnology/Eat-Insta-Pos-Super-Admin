@@ -124,6 +124,9 @@ describe("plans", () => {
       googleProductId: null,
       features: ["Billing", "KOT"],
       popular: false,
+      // Blank AI limits use the AI settings' defaults.
+      aiDailyQuestions: null,
+      aiMonthlyQuestions: null,
     });
   });
 

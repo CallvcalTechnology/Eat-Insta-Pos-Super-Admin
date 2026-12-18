@@ -1,0 +1,158 @@
+// The AI assistant pages (2026-12-18): the provider card (key, model dropdown, Test), the limits,
+// the usage page, and a plan's AI limits.
+
+import * as React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { pickOption, renderWithProviders } from './utils';
+import AiSettingsPage from '@/app/(app)/ai-settings/page';
+import AiUsagePage from '@/app/(app)/ai-usage/page';
+import { istRange, paiseOf } from '@/lib/ai';
+import type { AiSettings, AiUsageReport } from '@/lib/api/types';
+
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
+  usePathname: () => '/ai-settings',
+  useSearchParams: () => new URLSearchParams(),
+  useParams: () => ({}),
+}));
+
+const ok = (data: unknown, status = 200) => new Response(JSON.stringify({ success: true, data }), { status, headers: { 'content-type': 'application/json' } });
+
+interface Call {
+  method: string;
+  path: string;
+  body: Record<string, unknown> | undefined;
+}
+let calls: Call[];
+let settings: AiSettings;
+
+const card = (over: Partial<AiSettings['providers'][number]> = {}): AiSettings['providers'][number] => ({
+  kind: 'ANTHROPIC',
+  name: 'Anthropic (Claude)',
+  active: false,
+  keySaved: false,
+  keyEnding: null,
+  keyUnreadable: false,
+  model: null,
+  suggestedModel: 'claude-opus-5-5',
+  price: null,
+  priceInputPerMTok: null,
+  priceOutputPerMTok: null,
+  lastTest: null,
+  updatedAt: null,
+  ...over,
+});
+
+const base = (over: Partial<AiSettings> = {}): AiSettings => ({
+  enabled: false,
+  defaultDailyQuestions: 5,
+  defaultMonthlyQuestions: 50,
+  maxStepsPerQuestion: 8,
+  effort: 'medium',
+  maxOutputTokens: 8000,
+  usdInrPaise: 8600,
+  ready: false,
+  providers: [card()],
+  updatedAt: '2026-12-18T10:00:00.000Z',
+  ...over,
+});
+
+const MODELS = [
+  { id: 'claude-opus-5-5', displayName: 'Claude Opus 5.5', createdAt: null, price: { input: 4, output: 20, cacheRead: 0.2 } },
+  { id: 'claude-haiku-5-5', displayName: 'Claude Haiku 5.5', createdAt: null, price: { input: 0.1, output: 0.5, cacheRead: 0.01 } },
+];
+
+const usage: AiUsageReport = {
+  from: '2026-11-19',
+  to: '2026-12-18',
+  usdInrPaise: 8600,
+  totals: { questions: 12, accounts: 3, calls: 30, failedCalls: 1, refusedCalls: 0, inputTokens: 40_000, outputTokens: 6_000, cacheReadTokens: 90_000, cacheWriteTokens: 5_000, costMicroUsd: 1_000_000, unpricedCalls: 0 },
+  byDay: [{ date: '2026-12-18', questions: 12, calls: 30, costMicroUsd: 1_000_000 }],
+  byModel: [{ model: 'claude-opus-5-5', calls: 29, inputTokens: 40_000, outputTokens: 6_000, costMicroUsd: 1_000_000 }],
+  topAccounts: [{ userId: 'u1', name: 'Sharma Dhaba', email: 'owner@example.test', questions: 9, costMicroUsd: 800_000, lastAskedAt: '2026-12-18T09:00:00.000Z' }],
+  recentFailures: [{ at: '2026-12-18T08:00:00.000Z', model: 'claude-opus-5-5', outcome: 'ERROR', error: 'RATE_LIMITED', email: 'owner@example.test' }],
+};
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+  window.sessionStorage.setItem('eia.accessToken', 'access-1');
+  calls = [];
+  settings = base();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string, init: RequestInit = {}) => {
+      const u = new URL(url);
+      const call = { method: init.method ?? 'GET', path: u.pathname, body: init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined };
+      calls.push(call);
+      if (call.path === '/v1/platform/ai/settings' && call.method === 'GET') return ok(settings);
+      if (call.path === '/v1/platform/ai/settings' && call.method === 'PATCH') {
+        settings = { ...settings, ...call.body, updatedAt: new Date().toISOString() };
+        return ok(settings);
+      }
+      if (call.path === '/v1/platform/ai/providers/anthropic/models') return ok(MODELS);
+      if (call.path === '/v1/platform/ai/providers/anthropic' && call.method === 'PATCH') {
+        settings = base({
+          ...settings,
+          providers: [card({ keySaved: true, keyEnding: 'WXYZ', model: String(call.body?.model ?? 'claude-opus-5-5'), price: MODELS[0]!.price, updatedAt: new Date().toISOString() })],
+        });
+        return ok(settings);
+      }
+      if (call.path === '/v1/platform/ai/providers/anthropic/test') {
+        settings = base({ ...settings, providers: [card({ ...settings.providers[0], lastTest: { at: '2026-12-18T10:05:00.000Z', ok: true, error: null, latencyMs: 812 } })] });
+        return ok(settings);
+      }
+      if (call.path === '/v1/platform/ai/usage') return ok(usage);
+      return new Response('{}', { status: 404 });
+    }),
+  );
+});
+
+describe('AI providers & limits', () => {
+  it('loads models with a pasted key, saves the key and the chosen model, and tests the provider', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AiSettingsPage />);
+    expect(await screen.findByText('Anthropic (Claude)')).toBeInTheDocument();
+    expect(screen.getByText('Not set up')).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('API key'), 'sk-ant-api03-test-key-0123456789WXYZ');
+    await user.click(screen.getByRole('button', { name: /Load models/ }));
+    await waitFor(() => expect(calls.some((c) => c.path.endsWith('/models') && c.body?.apiKey === 'sk-ant-api03-test-key-0123456789WXYZ')).toBe(true));
+    await pickOption(user, screen.getByLabelText('Model'), /Claude Haiku 5.5/);
+
+    await user.click(screen.getByRole('button', { name: /^Save$/ }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path.endsWith('/providers/anthropic'))?.body).toEqual({ apiKey: 'sk-ant-api03-test-key-0123456789WXYZ', model: 'claude-haiku-5-5' }));
+
+    await user.click(await screen.findByRole('button', { name: /Test/ }));
+    expect(await screen.findByText(/Worked · 812 ms/)).toBeInTheDocument();
+  });
+
+  it('saves only the limits that changed', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AiSettingsPage />);
+    const daily = await screen.findByLabelText('Questions per day');
+    await user.clear(daily);
+    await user.type(daily, '10');
+    await user.click(screen.getByRole('button', { name: /Save limits/ }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === '/v1/platform/ai/settings')?.body).toEqual({ defaultDailyQuestions: 10 }));
+  });
+});
+
+describe('AI usage', () => {
+  it('shows questions, cost in rupees, top accounts and failures', async () => {
+    renderWithProviders(<AiUsagePage />);
+    expect(await screen.findByText('Sharma Dhaba')).toBeInTheDocument();
+    expect(screen.getByText('RATE_LIMITED')).toBeInTheDocument();
+    // $1.00 at ₹86 a dollar.
+    expect(screen.getAllByText(/\$1\.00/).length).toBeGreaterThan(0);
+    const q = calls.find((c) => c.path === '/v1/platform/ai/usage');
+    expect(q).toBeTruthy();
+  });
+
+  it('counts India days and converts cost to paise', () => {
+    // 20:00 UTC on 17 Dec is 01:30 on 18 Dec in India.
+    expect(istRange(7, Date.parse('2026-12-17T20:00:00Z'))).toEqual({ from: '2026-12-12', to: '2026-12-18' });
+    expect(paiseOf(1_000_000, 8600)).toBe(8600);
+  });
+});
