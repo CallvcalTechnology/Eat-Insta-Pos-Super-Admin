@@ -127,3 +127,31 @@ export function deviceText(userAgent: string | null | undefined): string {
   const os = find([[/Windows/, 'Windows'], [/Android/, 'Android'], [/iPhone|iPad/, 'iOS'], [/Mac OS X/, 'macOS'], [/Linux/, 'Linux']]);
   return [browser, os].filter(Boolean).join(' · ') || displayText(userAgent);
 }
+
+let regionNames: Intl.DisplayNames | null | undefined;
+
+/** "IN" → "India"; an unknown code stays as it is. */
+export function countryName(code: string | null | undefined): string | null {
+  if (!code) return null;
+  if (regionNames === undefined) {
+    try {
+      regionNames = new Intl.DisplayNames(['en'], { type: 'region' });
+    } catch {
+      regionNames = null;
+    }
+  }
+  try {
+    return regionNames?.of(code.toUpperCase()) ?? code;
+  } catch {
+    return code;
+  }
+}
+
+/** "Bengaluru, Karnataka, India"; "Unknown place" when the IP had none; "—" when nothing was recorded. */
+export function placeText(p: { city: string | null; region: string | null; country: string | null } | null | undefined): string {
+  if (!p) return '—';
+  const parts = [p.city, p.region, countryName(p.country)].filter((x): x is string => Boolean(x));
+  // A city named after its state ("Delhi, Delhi") reads once.
+  const unique = parts.filter((x, i) => parts.indexOf(x) === i);
+  return unique.length > 0 ? unique.join(', ') : 'Unknown place';
+}

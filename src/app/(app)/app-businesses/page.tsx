@@ -10,6 +10,7 @@ import { RecordLink } from '@/components/shell/record-link';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
+import { GeoCredit, IpPlaceText } from '@/components/geo/ip-place';
 import { displayText, formatPhone, relativeTime } from '@/lib/format';
 import { useAppBusinesses } from '@/lib/hooks/app-businesses';
 import { useListState } from '@/lib/hooks/list-state';
@@ -102,6 +103,9 @@ function AppBusinessesTable({ rows }: { rows: AppBusinessSummary[] }) {
           <TH className="hidden md:table-cell">Owner</TH>
           <TH className="hidden lg:table-cell">GSTIN</TH>
           <TH className="hidden lg:table-cell">Contact</TH>
+          <TH className="hidden xl:table-cell">
+            Registered from <GeoCredit compact />
+          </TH>
           <TH>Cloud backup</TH>
           <TH className="hidden md:table-cell">Updated</TH>
         </tr>
@@ -129,6 +133,9 @@ function AppBusinessesTable({ rows }: { rows: AppBusinessSummary[] }) {
             </TD>
             <TD className="hidden font-mono text-xs lg:table-cell">{displayText(b.gstin)}</TD>
             <TD className="hidden whitespace-nowrap lg:table-cell">{formatPhone(b.phone)}</TD>
+            <TD className="hidden max-w-56 text-xs text-fg-muted xl:table-cell">
+              <IpPlaceText place={b.registeredFrom} showIp={false} />
+            </TD>
             <TD className="whitespace-nowrap text-fg-muted">
               {b.lastBackupAt ? relativeTime(b.lastBackupAt) : <Badge tone="neutral">None</Badge>}
             </TD>

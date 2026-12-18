@@ -514,6 +514,8 @@ export interface UserSummary {
   /** The offline stores this person verified on a phone. */
   stores: number;
   lastLoginAt: string | null;
+  /** Where the self sign-up came from: its IP and that IP's approximate place. Null when not recorded. */
+  signupPlace: IpPlace | null;
   createdAt: string;
   origin: UserOrigin;
   billing: BillingMode;
@@ -1260,7 +1262,18 @@ export interface AppBusinessSummary {
   ownerPinSet: boolean;
   lastBackupAt: string | null;
   registeredAt: string;
+  /** Where the phone was when it registered the store, by its IP. Null when not recorded. */
+  registeredFrom: IpPlace | null;
   updatedAt: string;
+}
+
+/** An IP and its approximate place (a DB-IP City Lite lookup on the server). */
+export interface IpPlace {
+  ip: string;
+  /** ISO 3166-1 alpha-2, e.g. "IN". */
+  country: string | null;
+  region: string | null;
+  city: string | null;
 }
 
 export interface AppBusinessPinReset {

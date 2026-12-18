@@ -4,6 +4,7 @@
 // never edited: changing one would hand the account to somebody else.
 
 import * as React from "react";
+import { GeoCredit, IpPlaceText } from "@/components/geo/ip-place";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
 import {
@@ -296,6 +297,19 @@ function Overview({ user: u }: { user: UserDetail }) {
             { label: "Eatinsta admin", value: u.isAdmin ? "Yes" : "No" },
             { label: "Last sign-in", value: formatDateTime(u.lastLoginAt) },
             { label: "Since", value: formatDateTime(u.createdAt) },
+            {
+              label: "Signed up from",
+              value: <IpPlaceText place={u.signupPlace} />,
+              hint: u.signupPlace ? (
+                <>
+                  approximate, from the IP · <GeoCredit />
+                </>
+              ) : u.origin === "EATINSTA" ? (
+                "added by Eatinsta"
+              ) : (
+                "not recorded"
+              ),
+            },
             {
               label: "User ID",
               value: <span className="font-mono text-xs">{u.id}</span>,
