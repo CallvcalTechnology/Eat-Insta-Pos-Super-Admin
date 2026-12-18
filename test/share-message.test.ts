@@ -19,11 +19,11 @@ describe('shareMessage', () => {
     expect(whatsApp.text).toBe(canonical.text);
   });
 
-  it('the share message says Start a new store, byte for byte with the vectors file', () => {
-    // Answer (a): "store" in every text a user reads; naveen's button is "Start a new store".
+  it('the share message names the app\'s buttons, byte for byte with the vectors file', () => {
+    // Answer (a): "store" in every text a user reads; the first-run buttons are "Set up a new store", then "Use key".
     const message = shareMessage({ shortName: canonical.shortName!, token: canonical.text });
     expect(message).toBe(whatsApp.input);
-    expect(message).toContain('tap "Start a new store"');
+    expect(message).toContain('tap "Set up a new store", then "Use key"');
     expect(message).not.toMatch(/restaurant/i);
   });
 
@@ -46,7 +46,7 @@ describe('whatsAppLink', () => {
     expect(url.searchParams.get('text')).toBe(text);
     // Newlines and quotes survive the trip.
     expect(link).toContain('%0A%0A');
-    expect(link).toContain('%22Start%20a%20new%20store%22');
+    expect(link).toContain('%22Set%20up%20a%20new%20store%22');
   });
 
   it('without a phone, the link lets WhatsApp ask whom to send it to', () => {

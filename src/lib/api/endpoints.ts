@@ -34,6 +34,8 @@ import type {
   AiProviderKind,
   AiSettings,
   AiSettingsChange,
+  AiPack,
+  AiPackInput,
   AiUsageReport,
   AdminUpdate,
   AdminUser,
@@ -248,6 +250,9 @@ export const platformApi = {
     test: (kind: AiProviderKind, model?: string) =>
       api.post<AiSettings>(`/v1/platform/ai/providers/${kind.toLowerCase()}/test`, model ? { model } : {}),
     usage: (q: { from?: string; to?: string }, signal?: AbortSignal) => api.get<AiUsageReport>('/v1/platform/ai/usage', { ...q }, signal),
+    packs: (signal?: AbortSignal) => api.get<{ items: AiPack[] }>('/v1/platform/ai/packs', undefined, signal),
+    createPack: (body: AiPackInput) => api.post<AiPack>('/v1/platform/ai/packs', body),
+    updatePack: (id: string, body: Partial<AiPackInput>) => api.patch<AiPack>(`/v1/platform/ai/packs/${encodeURIComponent(id)}`, body),
   },
 
   // ── the dashboard ──

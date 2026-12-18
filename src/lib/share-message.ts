@@ -6,11 +6,12 @@
 // base 32) contains no character that could start either. The app's reader
 // takes the key out of the whole message, so pasting all of it works; the
 // shared vectors file pins this exact message (its "inside the WhatsApp
-// message" case). The button it names is the app's "Start a new store"
-// ("store" in every text a user reads, EATINSTA_M2A_INSIGHTS_PLAN answer (a)).
+// message" case). The buttons it names are the app's first-run "Set up a new
+// store", then "Use key" (the onboarding of 2026-12-18; "store" in every text a
+// user reads, EATINSTA_M2A_INSIGHTS_PLAN answer (a)).
 
 export function shareMessage({ shortName, token }: { shortName: string; token: string }): string {
-  return `Your Eatinsta activation key (${shortName}):\n\n${token}\n\nOpen Eatinsta POS, tap "Start a new store", then paste this key or scan its QR code. Keep it private.`;
+  return `Your Eatinsta activation key (${shortName}):\n\n${token}\n\nOpen Eatinsta POS, tap "Set up a new store", then "Use key", then paste this key or scan its QR code. Keep it private.`;
 }
 
 /**

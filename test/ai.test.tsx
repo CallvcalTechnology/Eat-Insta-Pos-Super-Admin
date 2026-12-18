@@ -3,13 +3,14 @@
 
 import * as React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { pickOption, renderWithProviders } from './utils';
 import AiSettingsPage from '@/app/(app)/ai-settings/page';
 import AiUsagePage from '@/app/(app)/ai-usage/page';
 import { istRange, paiseOf } from '@/lib/ai';
-import type { AiSettings, AiUsageReport } from '@/lib/api/types';
+import { paiseFromRupees } from '@/components/ai/packs-panel';
+import type { AiPack, AiSettings, AiUsageReport } from '@/lib/api/types';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -27,6 +28,7 @@ interface Call {
 }
 let calls: Call[];
 let settings: AiSettings;
+let packs: AiPack[];
 
 const card = (over: Partial<AiSettings['providers'][number]> = {}): AiSettings['providers'][number] => ({
   kind: 'ANTHROPIC',
@@ -80,6 +82,9 @@ beforeEach(() => {
   window.sessionStorage.setItem('eia.accessToken', 'access-1');
   calls = [];
   settings = base();
+  packs = [
+    { id: 'p1', name: '50 questions', questions: 50, priceMinor: 9_900, currency: 'INR', active: true, sortOrder: 0, updatedAt: '2026-12-18T10:00:00.000Z', sold: 3, revenueMinor: 29_700 },
+  ];
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string, init: RequestInit = {}) => {
@@ -104,6 +109,16 @@ beforeEach(() => {
         return ok(settings);
       }
       if (call.path === '/v1/platform/ai/usage') return ok(usage);
+      if (call.path === '/v1/platform/ai/packs' && call.method === 'GET') return ok({ items: packs });
+      if (call.path === '/v1/platform/ai/packs' && call.method === 'POST') {
+        const made = { id: 'p2', currency: 'INR', active: true, sortOrder: 0, updatedAt: '2026-12-18T11:00:00.000Z', sold: 0, revenueMinor: 0, ...call.body } as AiPack;
+        packs = [...packs, made];
+        return ok(made, 201);
+      }
+      if (call.path === '/v1/platform/ai/packs/p1' && call.method === 'PATCH') {
+        packs = packs.map((p) => (p.id === 'p1' ? { ...p, ...call.body } : p));
+        return ok(packs[0]);
+      }
       return new Response('{}', { status: 404 });
     }),
   );
@@ -136,6 +151,34 @@ describe('AI providers & limits', () => {
     await user.type(daily, '10');
     await user.click(screen.getByRole('button', { name: /Save limits/ }));
     await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === '/v1/platform/ai/settings')?.body).toEqual({ defaultDailyQuestions: 10 }));
+  });
+});
+
+describe('AI question packs', () => {
+  it('lists packs with sales, adds one in rupees, and takes one off sale', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AiSettingsPage />);
+    expect(await screen.findByText('50 questions')).toBeInTheDocument();
+    expect(screen.getByText('₹297.00')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Add pack/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.type(dialog.getByLabelText(/^Name/), '200 questions');
+    await user.type(dialog.getByLabelText(/^Questions/), '200');
+    await user.type(dialog.getByLabelText(/^Price/), '299.50');
+    await user.click(dialog.getByRole('button', { name: /^Add pack$/ }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'POST' && c.path === '/v1/platform/ai/packs')?.body).toEqual({ name: '200 questions', questions: 200, priceMinor: 29_950, sortOrder: 0 }),
+    );
+
+    await user.click(screen.getByRole('switch', { name: '50 questions on sale' }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === '/v1/platform/ai/packs/p1')?.body).toEqual({ active: false }));
+  });
+
+  it('reads a typed price as paise', () => {
+    expect(paiseFromRupees('₹1,299.5')).toBe(129_950);
+    expect(paiseFromRupees('99')).toBe(9_900);
+    expect(paiseFromRupees('9.999')).toBeNaN();
   });
 });
 

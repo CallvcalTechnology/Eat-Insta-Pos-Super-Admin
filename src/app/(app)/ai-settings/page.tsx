@@ -2,11 +2,12 @@
 
 // AI assistant → Providers & limits (owner, 2026-12-18): the model provider cards (API key, a model
 // picked from the provider's own list, a Test button) and the question limits for accounts whose
-// plan sets none. Credentials live here, sealed on the server, never in .env. A plan's own limits
+// plan sets none, and the question packs owners buy past them. Credentials live here, sealed on the server, never in .env. A plan's own limits
 // are on the Plans page.
 
 import * as React from 'react';
 import { CheckCircle2, CircleAlert, CircleDashed, KeyRound, Play, RefreshCw, Save, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { PacksPanel } from '@/components/ai/packs-panel';
 import { PageShell } from '@/components/shell/page-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,7 @@ export default function AiSettingsPage() {
               </div>
             </section>
             <LimitsPanel key={query.data.updatedAt} settings={query.data} />
+            <PacksPanel />
           </>
         )}
       </div>
