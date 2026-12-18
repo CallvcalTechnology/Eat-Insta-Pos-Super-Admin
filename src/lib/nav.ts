@@ -44,6 +44,8 @@ export interface NavItem {
   label: string;
   icon: LucideIcon;
   capability: AdminCapability;
+  /** Shown to a Super Admin only, whatever the role's capabilities (the server checks it too). */
+  superAdminOnly?: boolean;
   /** Record pages with no list of their own that sit under this section, each behind its own capability. */
   also?: ReadonlyArray<{ href: string; capability: AdminCapability }>;
 }
@@ -294,6 +296,13 @@ export const NAV: NavEntry[] = [
         icon: Settings,
         capability: "settings",
       },
+      {
+        href: "/server-settings",
+        label: "Server Settings",
+        icon: Server,
+        capability: "settings",
+        superAdminOnly: true,
+      },
     ],
   },
 ];
@@ -322,8 +331,8 @@ export function activeNavItem(pathname: string | null): NavItem | null {
 }
 
 /** Only what this admin's role opens; a group with nothing left is dropped. */
-export function navFor(permissions: readonly AdminCapability[]): NavEntry[] {
-  const may = (i: NavItem) => permissions.includes(i.capability);
+export function navFor(permissions: readonly AdminCapability[], isSuperAdmin = false): NavEntry[] {
+  const may = (i: NavItem) => permissions.includes(i.capability) && (!i.superAdminOnly || isSuperAdmin);
   return NAV.flatMap((e): NavEntry[] => {
     if (!isGroup(e)) return may(e) ? [e] : [];
     const children = e.children.filter(may);

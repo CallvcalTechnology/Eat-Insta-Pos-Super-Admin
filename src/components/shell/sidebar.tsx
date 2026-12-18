@@ -32,7 +32,7 @@ export function Sidebar() {
   const collapsed = collapsedStore.use() === '1';
   const toggle = () => collapsedStore.set(collapsed ? '0' : '1');
   const active = activeNavItem(usePathname())?.href ?? null;
-  const entries = React.useMemo(() => navFor(shell?.me.permissions ?? []), [shell?.me.permissions]);
+  const entries = React.useMemo(() => navFor(shell?.me.permissions ?? [], shell?.me.role.isSuperAdmin ?? false), [shell?.me.permissions, shell?.me.role.isSuperAdmin]);
 
   // Groups start open; one the admin closed stays closed until they open a page inside it.
   const [closed, setClosed] = React.useState<Record<string, boolean>>({});

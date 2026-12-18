@@ -29,6 +29,9 @@ import type {
   AdminSettingsChange,
   MailSettings,
   MailSettingsChange,
+  ServerSettings,
+  ServerSettingsChange,
+  ServerSettingTestable,
   AiModelOption,
   AiProviderChange,
   AiProviderKind,
@@ -229,6 +232,13 @@ export const platformApi = {
   settings: {
     get: () => api.get<AdminSettings>('/v1/platform/settings'),
     update: (body: AdminSettingsChange) => api.patch<AdminSettings>('/v1/platform/settings', body),
+  },
+
+  serverSettings: {
+    get: () => api.get<ServerSettings>('/v1/platform/server-settings'),
+    update: (changes: ServerSettingsChange) => api.patch<ServerSettings>('/v1/platform/server-settings', { changes }),
+    test: (group: ServerSettingTestable) => api.post<ServerSettings>(`/v1/platform/server-settings/test/${group}`, {}),
+    restart: () => api.post<{ restarting: boolean }>('/v1/platform/server-settings/restart', {}),
   },
 
   mailSettings: {
