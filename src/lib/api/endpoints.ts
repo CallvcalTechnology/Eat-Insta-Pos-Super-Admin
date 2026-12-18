@@ -27,6 +27,8 @@ import type {
   AdminListQuery,
   AdminSettings,
   AdminSettingsChange,
+  MailSettings,
+  MailSettingsChange,
   AdminUpdate,
   AdminUser,
   Analytics,
@@ -221,6 +223,12 @@ export const platformApi = {
   settings: {
     get: () => api.get<AdminSettings>('/v1/platform/settings'),
     update: (body: AdminSettingsChange) => api.patch<AdminSettings>('/v1/platform/settings', body),
+  },
+
+  mailSettings: {
+    get: () => api.get<MailSettings>('/v1/platform/mail-settings'),
+    update: (body: MailSettingsChange) => api.patch<MailSettings>('/v1/platform/mail-settings', body),
+    test: (to: string) => api.post<MailSettings>('/v1/platform/mail-settings/test', { to }),
   },
 
   // ── the dashboard ──

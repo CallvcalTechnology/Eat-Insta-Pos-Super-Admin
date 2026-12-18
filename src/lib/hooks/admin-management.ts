@@ -10,6 +10,7 @@ import type {
   AdminInvite,
   AdminListQuery,
   AdminSettingsChange,
+  MailSettingsChange,
   AdminUpdate,
   ApiLogQuery,
   AuditQuery,
@@ -167,6 +168,37 @@ export function useSaveSettings() {
     onSuccess: () => {
       refresh();
       toast.success('Settings saved');
+    },
+    onError: failed,
+  });
+}
+
+// ── email (Amazon SES) ──
+
+export function useMailSettings() {
+  return useQuery({ queryKey: ['mail-settings'], queryFn: platformApi.mailSettings.get });
+}
+
+export function useSaveMailSettings() {
+  const refresh = useRefresh('mail-settings');
+  return useMutation({
+    mutationFn: (body: MailSettingsChange) => platformApi.mailSettings.update(body),
+    onSuccess: () => {
+      refresh();
+      toast.success('Email settings saved');
+    },
+    onError: failed,
+  });
+}
+
+export function useSendTestMail() {
+  const refresh = useRefresh('mail-settings');
+  return useMutation({
+    mutationFn: (to: string) => platformApi.mailSettings.test(to),
+    onSuccess: (s) => {
+      refresh();
+      if (s.lastTest?.ok) toast.success('Test email sent');
+      else toast.error('The test email was not sent');
     },
     onError: failed,
   });

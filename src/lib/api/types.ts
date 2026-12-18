@@ -228,6 +228,37 @@ export interface AdminSettings {
 
 export type AdminSettingsChange = Partial<Omit<AdminSettings, 'updatedAt'>>;
 
+/** Email sending through Amazon SES (GET /v1/platform/mail-settings). The secret is never sent back. */
+export interface MailSettings {
+  enabled: boolean;
+  provider: 'SES';
+  region: string | null;
+  fromEmail: string | null;
+  fromName: string | null;
+  replyTo: string | null;
+  /** Last 4 characters of the saved access key ID; null: the server's own AWS role is used. */
+  accessKeyIdEnding: string | null;
+  secretSaved: boolean;
+  /** The saved secret can't be opened on this server (its key changed): enter it again. */
+  secretUnreadable: boolean;
+  /** What sends mail right now. */
+  sendingWith: 'SES' | 'SMTP_ENV' | 'NONE';
+  lastTest: { at: string; ok: boolean; error: string | null } | null;
+  updatedAt: string;
+}
+
+export interface MailSettingsChange {
+  enabled?: boolean;
+  region?: string | null;
+  fromEmail?: string | null;
+  fromName?: string | null;
+  replyTo?: string | null;
+  /** Null removes the saved key and secret. */
+  accessKeyId?: string | null;
+  /** Left out keeps the saved secret. */
+  secretAccessKey?: string;
+}
+
 // ── the dashboard ──
 
 /** `businesses` = online businesses; `stores` = every offline store the Eatinsta IQ app reported. */
