@@ -13,7 +13,7 @@ export function AccountStatusBadge({ status }: { status: AccountStatus }) {
   return <Badge tone="neutral">Deleted</Badge>;
 }
 
-const PROVIDERS: Record<SignInProvider, string> = { PHONE_OTP: 'Mobile', PASSWORD: 'Email', GOOGLE: 'Google', APPLE: 'Apple' };
+const PROVIDERS: Record<SignInProvider, string> = { PHONE_OTP: 'Mobile', PASSWORD: 'Email', GOOGLE: 'Google', APPLE: 'Apple', EMAIL_OTP: 'Email code' };
 export const signInText = (providers: readonly SignInProvider[]): string => providers.map((p) => PROVIDERS[p]).join(', ') || '—';
 
 export function UserCell({ user: u }: { user: Pick<UserSummary, 'id' | 'name' | 'email' | 'isAdmin'> }) {

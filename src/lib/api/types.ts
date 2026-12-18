@@ -228,6 +228,37 @@ export interface AdminSettings {
 
 export type AdminSettingsChange = Partial<Omit<AdminSettings, 'updatedAt'>>;
 
+/** Email sending through Amazon SES (GET /v1/platform/mail-settings). The secret is never sent back. */
+export interface MailSettings {
+  enabled: boolean;
+  provider: 'SES';
+  region: string | null;
+  fromEmail: string | null;
+  fromName: string | null;
+  replyTo: string | null;
+  /** Last 4 characters of the saved access key ID; null: the server's own AWS role is used. */
+  accessKeyIdEnding: string | null;
+  secretSaved: boolean;
+  /** The saved secret can't be opened on this server (its key changed): enter it again. */
+  secretUnreadable: boolean;
+  /** What sends mail right now. */
+  sendingWith: 'SES' | 'SMTP_ENV' | 'NONE';
+  lastTest: { at: string; ok: boolean; error: string | null } | null;
+  updatedAt: string;
+}
+
+export interface MailSettingsChange {
+  enabled?: boolean;
+  region?: string | null;
+  fromEmail?: string | null;
+  fromName?: string | null;
+  replyTo?: string | null;
+  /** Null removes the saved key and secret. */
+  accessKeyId?: string | null;
+  /** Left out keeps the saved secret. */
+  secretAccessKey?: string;
+}
+
 // ── the dashboard ──
 
 /** `businesses` = online businesses; `stores` = every offline store the Eatinsta IQ app reported. */
@@ -465,7 +496,7 @@ export interface BusinessTypeSave {
 // ── users ──
 
 export type AccountStatus = 'ACTIVE' | 'BLOCKED' | 'DELETED';
-export type SignInProvider = 'PASSWORD' | 'PHONE_OTP' | 'GOOGLE' | 'APPLE';
+export type SignInProvider = 'PASSWORD' | 'PHONE_OTP' | 'GOOGLE' | 'APPLE' | 'EMAIL_OTP';
 
 export interface UserSummary {
   id: string;
@@ -498,6 +529,8 @@ export interface UserDetail extends UserSummary {
   payments: Payment[];
   memberships: Array<{ tenantId: string; tenantName: string; tenantStatus: string; roles: string[]; status: string; joinedAt: string }>;
   installList: Array<{ id: string; storeName: string | null; deviceModel: string | null; appVersion: string | null; lastCheckInAt: string }>;
+  /** Stores this person owns in the app; never a PIN, only whether one is set. */
+  appStores?: Array<{ id: string; businessKey: string; name: string; city: string | null; ownerPinSet: boolean; lastBackupAt: string | null; registeredAt: string }>;
   sessions: Array<{ id: string; device: string | null; ipAddress: string | null; createdAt: string; expiresAt: string }>;
   activity: AuditEntry[];
 }
@@ -521,7 +554,7 @@ export type UserChange = 'BLOCK' | 'UNBLOCK' | 'DELETE' | 'RESTORE' | 'SIGN_OUT'
 
 export type KeyStatus = 'ACTIVE' | 'REVOKED';
 export type KeyOrigin = 'ADMIN' | 'COMMAND' | 'SIGN_UP';
-export type Verification = 'NONE' | 'GOOGLE' | 'PHONE';
+export type Verification = 'NONE' | 'GOOGLE' | 'PHONE' | 'EMAIL';
 export type InstallPlatform = 'ANDROID' | 'IOS';
 
 export interface KeySummary {
@@ -1199,4 +1232,69 @@ export interface MarketingOverview {
   balances: { onHoldMinor: number; payableMinor: number; paidMinor: number };
   top: Array<{ id: string; name: string; sales: number; revenueMinor: number; commissionMinor: number; clicks: number }>;
   series: Array<{ day: string; clicks: number; sales: number; revenueMinor: number }>;
+}
+
+// ── Registered app stores (registration, cloud sync and recovery, 2026-12-17) ──
+// Every store the Eatinsta IQ app registered, with its Business Key and what its
+// phone sent. Never a PIN, a PIN hash or a backup passphrase.
+
+export interface AppBusinessListQuery {
+  q?: string;
+  verified?: boolean;
+  backup?: boolean;
+  page?: number;
+  limit?: number;
+}
+
+export interface AppBusinessSummary {
+  id: string;
+  businessKey: string;
+  name: string;
+  legalName: string | null;
+  category: string | null;
+  city: string | null;
+  stateCode: string | null;
+  gstin: string | null;
+  phone: string | null;
+  owner: { id: string; name: string; email: string | null } | null;
+  ownerPinSet: boolean;
+  lastBackupAt: string | null;
+  registeredAt: string;
+  updatedAt: string;
+}
+
+export interface AppBusinessPinReset {
+  id: string;
+  reason: string | null;
+  createdAt: string;
+  expiresAt: string;
+  usedAt: string | null;
+  cancelledAt: string | null;
+  open: boolean;
+}
+
+export interface AppBusinessDetail extends AppBusinessSummary {
+  outletId: string;
+  categoryGroup: string | null;
+  addressLine: string | null;
+  pincode: string | null;
+  email: string | null;
+  gstRegistration: string | null;
+  fssaiNo: string | null;
+  timezone: string | null;
+  currency: string | null;
+  counts: Record<string, number>;
+  pin: { ownerPinSet: boolean; ownerPinChangedAt: string | null; staffWithPin: number; lockouts: number };
+  lastBackupBytes: number | null;
+  backups: Array<{ id: string; bytes: number; schema: number; createdAt: string }>;
+  phones: Array<{
+    id: string;
+    deviceModel: string | null;
+    platform: string | null;
+    osVersion: string | null;
+    appVersion: string | null;
+    verification: string;
+    lastCheckInAt: string;
+  }>;
+  pinResets: AppBusinessPinReset[];
 }

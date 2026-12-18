@@ -27,6 +27,8 @@ import type {
   AdminListQuery,
   AdminSettings,
   AdminSettingsChange,
+  MailSettings,
+  MailSettingsChange,
   AdminUpdate,
   AdminUser,
   Analytics,
@@ -60,6 +62,9 @@ import type {
   OverviewStats,
   OfflineStoreDetail,
   OfflineStoreListQuery,
+  AppBusinessDetail,
+  AppBusinessListQuery,
+  AppBusinessSummary,
   OfflineStoreSummary,
   Paged,
   PlatformMe,
@@ -156,6 +161,27 @@ export const platformApi = {
     get: (id: string) => api.get<OfflineStoreDetail>(`/v1/platform/offline-stores/${encodeURIComponent(id)}`),
   },
 
+  /** Stores the app registered: Business Key, details, backups, PIN reset (2026-12-17). */
+  appBusinesses: {
+    list: (q: AppBusinessListQuery = {}, signal?: AbortSignal) =>
+      api.get<Paged<AppBusinessSummary>>(
+        '/v1/platform/app-businesses',
+        { q: q.q, verified: q.verified, backup: q.backup, page: q.page, limit: q.limit },
+        signal,
+      ),
+    get: (id: string) => api.get<AppBusinessDetail>(`/v1/platform/app-businesses/${encodeURIComponent(id)}`),
+    openPinReset: (id: string, reason?: string) =>
+      api.post<{ ticketId: string; expiresAt: number; store: AppBusinessDetail }>(
+        `/v1/platform/app-businesses/${encodeURIComponent(id)}/pin-reset`,
+        { reason: reason || null },
+      ),
+    cancelPinReset: (id: string, ticketId: string) =>
+      api.post<AppBusinessDetail>(
+        `/v1/platform/app-businesses/${encodeURIComponent(id)}/pin-reset/${encodeURIComponent(ticketId)}/cancel`,
+        {},
+      ),
+  },
+
   /** Stores whose phone uploads its sales (M2a D5). The routes keep the code name "restaurants". */
   restaurants: {
     get: (id: string) => api.get<RestaurantDetail>(`/v1/platform/restaurants/${encodeURIComponent(id)}`),
@@ -197,6 +223,12 @@ export const platformApi = {
   settings: {
     get: () => api.get<AdminSettings>('/v1/platform/settings'),
     update: (body: AdminSettingsChange) => api.patch<AdminSettings>('/v1/platform/settings', body),
+  },
+
+  mailSettings: {
+    get: () => api.get<MailSettings>('/v1/platform/mail-settings'),
+    update: (body: MailSettingsChange) => api.patch<MailSettings>('/v1/platform/mail-settings', body),
+    test: (to: string) => api.post<MailSettings>('/v1/platform/mail-settings/test', { to }),
   },
 
   // ── the dashboard ──

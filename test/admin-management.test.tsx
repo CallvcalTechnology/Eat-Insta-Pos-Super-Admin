@@ -304,6 +304,73 @@ describe('Admin Settings', () => {
   });
 });
 
+describe('Admin Settings · Email (Amazon SES)', () => {
+  const MAIL = {
+    enabled: false,
+    provider: 'SES',
+    region: null,
+    fromEmail: null,
+    fromName: null,
+    replyTo: null,
+    accessKeyIdEnding: null,
+    secretSaved: false,
+    secretUnreadable: false,
+    sendingWith: 'NONE',
+    lastTest: null,
+    updatedAt: '2026-12-18T10:00:00.000Z',
+  };
+
+  it('turns SES on with a key, sending only what changed, and never shows the secret', async () => {
+    answers['GET /v1/platform/mail-settings'] = () => jsonOk(MAIL);
+    const after = { ...MAIL, enabled: true, region: 'ap-south-1', fromEmail: 'no-reply@eatinsta.com', accessKeyIdEnding: 'WXYZ', secretSaved: true, sendingWith: 'SES', updatedAt: '2026-12-18T10:05:00.000Z' };
+    answers['PATCH /v1/platform/mail-settings'] = () => {
+      answers['GET /v1/platform/mail-settings'] = () => jsonOk(after);
+      return jsonOk(after);
+    };
+    const user = userEvent.setup();
+    renderWithProviders(<SettingsPage />);
+    await user.click(screen.getByRole('tab', { name: /Email/ }));
+    expect(await screen.findByText('Not sending email: sign-in by email code is off')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
+
+    await user.click(screen.getByRole('switch', { name: 'Send email with Amazon SES' }));
+    await pickOption(user, screen.getByRole('combobox', { name: 'SES region' }), 'Asia Pacific (Mumbai) ap-south-1');
+    await user.type(screen.getByLabelText('From address'), 'no-reply@eatinsta.com');
+    await user.type(screen.getByLabelText('Access key ID'), 'AKIATESTKEY1234WXYZ');
+    await user.type(screen.getByLabelText('Secret access key'), 'secret/abcdefghijklmnop');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(sent('PATCH', '/v1/platform/mail-settings')[0]?.body).toEqual({
+        enabled: true,
+        region: 'ap-south-1',
+        fromEmail: 'no-reply@eatinsta.com',
+        accessKeyId: 'AKIATESTKEY1234WXYZ',
+        secretAccessKey: 'secret/abcdefghijklmnop',
+      }),
+    );
+    expect(await screen.findByText('Sending with Amazon SES')).toBeInTheDocument();
+    expect(screen.getByLabelText('Secret access key')).toHaveValue('');
+    expect(screen.getByText('Saved. Leave empty to keep it.')).toBeInTheDocument();
+  });
+
+  it('sends a test email and shows why it failed', async () => {
+    const saved = { ...MAIL, enabled: true, region: 'ap-south-1', fromEmail: 'no-reply@eatinsta.com', sendingWith: 'SES' };
+    answers['GET /v1/platform/mail-settings'] = () => jsonOk(saved);
+    const tested = { ...saved, lastTest: { at: '2026-12-18T10:06:00.000Z', ok: false, error: 'MessageRejected: Email address is not verified.' }, updatedAt: '2026-12-18T10:06:00.000Z' };
+    answers['POST /v1/platform/mail-settings/test'] = () => {
+      answers['GET /v1/platform/mail-settings'] = () => jsonOk(tested);
+      return jsonOk(tested);
+    };
+    const user = userEvent.setup();
+    renderWithProviders(<SettingsPage />);
+    await user.click(screen.getByRole('tab', { name: /Email/ }));
+    await user.type(await screen.findByLabelText('Send to'), 'owner@example.com');
+    await user.click(screen.getByRole('button', { name: 'Send test email' }));
+    await waitFor(() => expect(sent('POST', '/v1/platform/mail-settings/test')[0]?.body).toEqual({ to: 'owner@example.com' }));
+    expect(await screen.findByText(/MessageRejected: Email address is not verified\./)).toBeInTheDocument();
+  });
+});
+
 describe('⌘K and the sections', () => {
   it('offers and searches only what the role opens', async () => {
     answers['GET /v1/platform/offline-stores'] = () =>
@@ -312,7 +379,7 @@ describe('⌘K and the sections', () => {
     const onOpenChange = vi.fn();
     renderWithProviders(<CommandPalette open onOpenChange={onOpenChange} permissions={['stores']} />);
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['Stores', 'Live Operations']);
+    expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['Stores', 'Registered stores', 'Live Operations']);
     // A store is found by its key too: the store's search covers it.
     await user.type(within(dialog).getByRole('textbox', { name: 'Search' }), 'eik-008');
     expect(await within(dialog).findByText('Spice Route')).toBeInTheDocument();

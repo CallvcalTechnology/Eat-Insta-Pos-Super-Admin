@@ -4,7 +4,7 @@
 // enforces is here. A setting earns its place when the server acts on it.
 
 import * as React from 'react';
-import { Save, ScrollText, ShieldCheck } from 'lucide-react';
+import { Mail, Save, ScrollText, ShieldCheck } from 'lucide-react';
 import { Panel, PanelPage } from '@/components/admin/panel';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -14,10 +14,12 @@ import { ErrorState, LoadingState } from '@/components/ui/states';
 import type { AdminSettings, AdminSettingsChange } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
 import { useAdminSettings, useSaveSettings } from '@/lib/hooks/admin-management';
+import { MailSettingsPanel } from './mail-settings';
 
 const TABS = [
   { id: 'security', label: 'Security', icon: ShieldCheck },
   { id: 'retention', label: 'Retention', icon: ScrollText },
+  { id: 'email', label: 'Email', icon: Mail },
 ];
 
 const SESSION = [
@@ -44,8 +46,16 @@ export default function AdminSettingsPage() {
   const [tab, setTab] = React.useState('security');
   const query = useAdminSettings();
   return (
-    <PanelPage title="Admin Settings" subtitle="Console security and how long records are kept" tabs={TABS} tab={tab} onTab={setTab}>
-      {query.isLoading ? (
+    <PanelPage
+      title="Admin Settings"
+      subtitle="Console security, how long records are kept, and how email is sent"
+      tabs={TABS}
+      tab={tab}
+      onTab={setTab}
+    >
+      {tab === 'email' ? (
+        <MailSettingsPanel />
+      ) : query.isLoading ? (
         <Card>
           <LoadingState label="Loading settings…" />
         </Card>
