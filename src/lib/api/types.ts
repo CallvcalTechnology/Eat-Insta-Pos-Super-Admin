@@ -1402,4 +1402,30 @@ export interface AiUsageReport {
   byModel: Array<{ model: string; calls: number; inputTokens: number; outputTokens: number; costMicroUsd: number }>;
   topAccounts: Array<{ userId: string; name: string | null; email: string | null; questions: number; costMicroUsd: number; lastAskedAt: string }>;
   recentFailures: Array<{ at: string; model: string; outcome: 'ERROR' | 'REFUSED'; error: string | null; email: string | null }>;
+  /** Question packs paid for in the range, and questions asked from packs. Absent on an older server. */
+  packs?: { sold: number; revenueMinor: number; questionsSold: number; questionsUsed: number };
+}
+
+/** A prepaid pack of AI questions an owner buys once the plan's limit is used up. */
+export interface AiPack {
+  id: string;
+  name: string;
+  questions: number;
+  /** Paise, GST included. */
+  priceMinor: number;
+  currency: 'INR';
+  active: boolean;
+  sortOrder: number;
+  updatedAt: string;
+  /** Paid purchases, and what they brought in (paise). */
+  sold: number;
+  revenueMinor: number;
+}
+
+export interface AiPackInput {
+  name: string;
+  questions: number;
+  priceMinor: number;
+  active?: boolean;
+  sortOrder?: number;
 }

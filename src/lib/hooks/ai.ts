@@ -5,7 +5,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
-import type { AiProviderChange, AiProviderKind, AiSettingsChange } from '@/lib/api/types';
+import type { AiPackInput, AiProviderChange, AiProviderKind, AiSettingsChange } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
 
 const KEY = ['ai-settings'];
@@ -74,5 +74,25 @@ export function useAiUsage(range: { from?: string; to?: string }) {
     queryKey: ['ai-usage', range.from ?? '', range.to ?? ''],
     queryFn: ({ signal }) => platformApi.ai.usage(range, signal),
     placeholderData: keepPreviousData,
+  });
+}
+
+const PACKS = ['ai-packs'];
+
+export function useAiPacks() {
+  return useQuery({ queryKey: PACKS, queryFn: ({ signal }) => platformApi.ai.packs(signal) });
+}
+
+/** Errors are left to the form, which shows field errors beside the inputs. */
+export function useSaveAiPack() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: Partial<AiPackInput> }) =>
+      id ? platformApi.ai.updatePack(id, body) : platformApi.ai.createPack(body as AiPackInput),
+    onSuccess: (_p, { id }) => {
+      void qc.invalidateQueries({ queryKey: PACKS });
+      void qc.invalidateQueries({ queryKey: ['audit'] });
+      toast.success(id ? 'Pack saved' : 'Pack added');
+    },
   });
 }

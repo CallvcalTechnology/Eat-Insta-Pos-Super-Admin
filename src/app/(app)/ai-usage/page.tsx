@@ -5,7 +5,7 @@
 // millionths of a dollar and is shown in ₹ at the rate set on AI providers & limits.
 
 import * as React from 'react';
-import { AlertTriangle, Coins, Cpu, MessageSquareText, Users } from 'lucide-react';
+import { AlertTriangle, Coins, Cpu, MessageSquareText, Package, Users } from 'lucide-react';
 import { BarChart } from '@/components/analytics/charts/bar-chart';
 import { PanelCard, RankedBars } from '@/components/dashboard/panels';
 import { PageBar } from '@/components/frame/filter-bar';
@@ -108,6 +108,13 @@ function UsageBody({
           hint={`${formatCount(t.refusedCalls)} declined by the model`}
         />
       </MetricBand>
+      {d.packs && (d.packs.sold > 0 || d.packs.questionsUsed > 0) ? (
+        <p className="flex items-center gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-[12.5px] text-fg-muted">
+          <Package size={14} />
+          Question packs: {formatCount(d.packs.sold)} sold for {rupees(d.packs.revenueMinor)} ({formatCount(d.packs.questionsSold)} questions);{' '}
+          {formatCount(d.packs.questionsUsed)} questions asked from packs.
+        </p>
+      ) : null}
       {t.unpricedCalls > 0 ? (
         <p className="rounded-lg bg-warning-soft px-3 py-2 text-[12.5px] text-warning">
           {formatCount(t.unpricedCalls)} calls used a model with no known price, so the cost leaves them out. Set its price on the provider card.
