@@ -32,6 +32,7 @@ import {
   Wallet,
   SlidersHorizontal,
   IndianRupee,
+  KeyRound,
   type LucideIcon,
 } from "lucide-react";
 import type { AdminCapability } from "@/lib/api/types";
@@ -129,6 +130,12 @@ export const NAV: NavEntry[] = [
           { href: "/keys", capability: "keys" },
           { href: "/restaurants", capability: "stores" },
         ],
+      },
+      {
+        href: "/app-businesses",
+        label: "Registered stores",
+        icon: KeyRound,
+        capability: "stores",
       },
     ],
   },
