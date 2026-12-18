@@ -80,7 +80,8 @@ export type AdminCapability =
   | 'team'
   | 'settings'
   | 'subscriptions'
-  | 'marketing';
+  | 'marketing'
+  | 'ai';
 
 export interface AdminRoleRef {
   id: string;
@@ -618,6 +619,9 @@ export interface Plan {
   googleProductId: string | null;
   popular: boolean;
   sortOrder: number;
+  /** AI assistant questions per day and per month; null uses the AI settings' defaults. */
+  aiDailyQuestions: number | null;
+  aiMonthlyQuestions: number | null;
   archivedAt: string | null;
 }
 
@@ -633,6 +637,8 @@ export interface PlanInput {
   googleProductId?: string | null;
   popular?: boolean;
   sortOrder?: number;
+  aiDailyQuestions?: number | null;
+  aiMonthlyQuestions?: number | null;
 }
 
 export interface Payment {
@@ -1310,4 +1316,90 @@ export interface AppBusinessDetail extends AppBusinessSummary {
     lastCheckInAt: string;
   }>;
   pinResets: AppBusinessPinReset[];
+}
+
+// ── the AI assistant (/v1/platform/ai) ──
+
+export type AiProviderKind = 'ANTHROPIC';
+export type AiEffort = 'low' | 'medium' | 'high';
+
+export interface AiModelPrice {
+  /** USD per million tokens. */
+  input: number;
+  output: number;
+  cacheRead: number;
+}
+
+export interface AiProviderCard {
+  kind: AiProviderKind;
+  name: string;
+  active: boolean;
+  keySaved: boolean;
+  /** The key's last four characters; the key itself is never sent. */
+  keyEnding: string | null;
+  keyUnreadable: boolean;
+  model: string | null;
+  suggestedModel: string;
+  price: AiModelPrice | null;
+  priceInputPerMTok: number | null;
+  priceOutputPerMTok: number | null;
+  lastTest: { at: string; ok: boolean; error: string | null; latencyMs: number | null } | null;
+  updatedAt: string | null;
+}
+
+export interface AiSettings {
+  enabled: boolean;
+  defaultDailyQuestions: number;
+  defaultMonthlyQuestions: number;
+  maxStepsPerQuestion: number;
+  effort: AiEffort;
+  maxOutputTokens: number;
+  usdInrPaise: number;
+  ready: boolean;
+  providers: AiProviderCard[];
+  updatedAt: string;
+}
+
+export type AiSettingsChange = Partial<
+  Pick<AiSettings, 'enabled' | 'defaultDailyQuestions' | 'defaultMonthlyQuestions' | 'maxStepsPerQuestion' | 'effort' | 'maxOutputTokens' | 'usdInrPaise'>
+>;
+
+export interface AiProviderChange {
+  active?: boolean;
+  /** Null removes the saved key. */
+  apiKey?: string | null;
+  model?: string | null;
+  priceInputPerMTok?: number | null;
+  priceOutputPerMTok?: number | null;
+}
+
+export interface AiModelOption {
+  id: string;
+  displayName: string;
+  createdAt: string | null;
+  price: AiModelPrice | null;
+}
+
+export interface AiUsageReport {
+  from: string;
+  to: string;
+  usdInrPaise: number;
+  totals: {
+    questions: number;
+    accounts: number;
+    calls: number;
+    failedCalls: number;
+    refusedCalls: number;
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+    /** Millionths of a US dollar. */
+    costMicroUsd: number;
+    unpricedCalls: number;
+  };
+  byDay: Array<{ date: string; questions: number; calls: number; costMicroUsd: number }>;
+  byModel: Array<{ model: string; calls: number; inputTokens: number; outputTokens: number; costMicroUsd: number }>;
+  topAccounts: Array<{ userId: string; name: string | null; email: string | null; questions: number; costMicroUsd: number; lastAskedAt: string }>;
+  recentFailures: Array<{ at: string; model: string; outcome: 'ERROR' | 'REFUSED'; error: string | null; email: string | null }>;
 }

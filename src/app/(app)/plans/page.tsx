@@ -167,6 +167,10 @@ export default function PlansPage() {
                 </TD>
                 <TD className="hidden max-w-72 truncate text-[12px] text-fg-muted lg:table-cell">
                   {p.features.join(" · ") || "—"}
+                  <span className="block truncate">
+                    AI: {aiLimitText(p.aiDailyQuestions, "day")} ·{" "}
+                    {aiLimitText(p.aiMonthlyQuestions, "month")}
+                  </span>
                 </TD>
                 <TD>
                   <span className="inline-flex gap-1.5">
@@ -225,6 +229,14 @@ function toPaise(text: string): number | null {
   if (t === "") return null;
   return /^\d+(\.\d{1,2})?$/.test(t) ? Math.round(Number(t) * 100) : Number.NaN;
 }
+/** A whole count, blank as null (the AI settings' default), anything else NaN. */
+function toCount(text: string): number | null {
+  const t = text.replace(/[,\s]/g, "");
+  if (t === "") return null;
+  return /^\d{1,7}$/.test(t) ? Number(t) : Number.NaN;
+}
+const aiLimitText = (n: number | null | undefined, per: "day" | "month") =>
+  n == null ? `default/${per}` : `${n.toLocaleString("en-IN")}/${per}`;
 const fromPaise = (minor: number | null) =>
   minor === null ? "" : String(minor / 100);
 
@@ -258,6 +270,12 @@ function PlanDialog({
     (plan?.features ?? []).join("\n"),
   );
   const [popular, setPopular] = React.useState(plan?.popular ?? false);
+  const [aiDaily, setAiDaily] = React.useState(
+    plan?.aiDailyQuestions == null ? "" : String(plan.aiDailyQuestions),
+  );
+  const [aiMonthly, setAiMonthly] = React.useState(
+    plan?.aiMonthlyQuestions == null ? "" : String(plan.aiMonthlyQuestions),
+  );
   const [fields, setFields] = React.useState<Record<string, string>>({});
   const m = toPaise(monthly);
   const y = toPaise(yearly);
@@ -272,7 +290,11 @@ function PlanDialog({
   const productsNeedLifetime =
     (appleProductId.trim() !== "" || googleProductId.trim() !== "") &&
     l === null;
-  const ready = name.trim() !== "" && pricesOk && !productsNeedLifetime;
+  const aiD = toCount(aiDaily);
+  const aiM = toCount(aiMonthly);
+  const aiOk = !Number.isNaN(aiD) && !Number.isNaN(aiM);
+  const ready =
+    name.trim() !== "" && pricesOk && !productsNeedLifetime && aiOk;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -291,6 +313,8 @@ function PlanDialog({
         .map((f) => f.trim())
         .filter(Boolean),
       popular,
+      aiDailyQuestions: aiD,
+      aiMonthlyQuestions: aiM,
     };
     setFields({});
     save.mutate(
@@ -461,6 +485,41 @@ function PlanDialog({
               onChange={(e) => setFeatures(e.target.value)}
             />
           </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field
+              label="AI questions per day"
+              htmlFor="plan-ai-daily"
+              error={fields.aiDailyQuestions}
+              hint="Blank uses the AI settings' default. 0 means none."
+            >
+              <Input
+                id="plan-ai-daily"
+                inputMode="numeric"
+                value={aiDaily}
+                placeholder="Default"
+                onChange={(e) => setAiDaily(e.target.value)}
+              />
+            </Field>
+            <Field
+              label="AI questions per month"
+              htmlFor="plan-ai-monthly"
+              error={fields.aiMonthlyQuestions}
+              hint="Counted by India calendar month."
+            >
+              <Input
+                id="plan-ai-monthly"
+                inputMode="numeric"
+                value={aiMonthly}
+                placeholder="Default"
+                onChange={(e) => setAiMonthly(e.target.value)}
+              />
+            </Field>
+          </div>
+          {!aiOk ? (
+            <p className="text-[12px] text-danger">
+              AI questions are whole numbers, 0 or more.
+            </p>
+          ) : null}
           <Toggle
             checked={popular}
             onChange={setPopular}

@@ -33,6 +33,8 @@ import {
   SlidersHorizontal,
   IndianRupee,
   KeyRound,
+  Sparkles,
+  Gauge,
   type LucideIcon,
 } from "lucide-react";
 import type { AdminCapability } from "@/lib/api/types";
@@ -198,6 +200,25 @@ export const NAV: NavEntry[] = [
         label: "Program settings",
         icon: SlidersHorizontal,
         capability: "marketing",
+      },
+    ],
+  },
+  {
+    id: "ai",
+    label: "AI assistant",
+    icon: Sparkles,
+    children: [
+      {
+        href: "/ai-settings",
+        label: "AI providers & limits",
+        icon: SlidersHorizontal,
+        capability: "ai",
+      },
+      {
+        href: "/ai-usage",
+        label: "AI usage",
+        icon: Gauge,
+        capability: "ai",
       },
     ],
   },
