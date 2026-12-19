@@ -304,7 +304,7 @@ describe('Admin Settings', () => {
   });
 });
 
-describe('Admin Settings · Email (Amazon SES)', () => {
+describe('Admin Settings · Email (SMTP or Amazon SES)', () => {
   const MAIL = {
     enabled: false,
     provider: 'SES',
@@ -315,6 +315,12 @@ describe('Admin Settings · Email (Amazon SES)', () => {
     accessKeyIdEnding: null,
     secretSaved: false,
     secretUnreadable: false,
+    smtpHost: null,
+    smtpPort: null,
+    smtpSecurity: 'STARTTLS',
+    smtpUser: null,
+    smtpPasswordSaved: false,
+    smtpPasswordUnreadable: false,
     sendingWith: 'NONE',
     lastTest: null,
     updatedAt: '2026-12-18T10:00:00.000Z',
@@ -333,7 +339,7 @@ describe('Admin Settings · Email (Amazon SES)', () => {
     expect(await screen.findByText('Not sending email: sign-in by email code is off')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save changes' })).toBeDisabled();
 
-    await user.click(screen.getByRole('switch', { name: 'Send email with Amazon SES' }));
+    await user.click(screen.getByRole('switch', { name: 'Send email' }));
     await pickOption(user, screen.getByRole('combobox', { name: 'SES region' }), 'Asia Pacific (Mumbai) ap-south-1');
     await user.type(screen.getByLabelText('From address'), 'no-reply@eatinsta.com');
     await user.type(screen.getByLabelText('Access key ID'), 'AKIATESTKEY1234WXYZ');
@@ -364,10 +370,51 @@ describe('Admin Settings · Email (Amazon SES)', () => {
     const user = userEvent.setup();
     renderWithProviders(<SettingsPage />);
     await user.click(screen.getByRole('tab', { name: /Email/ }));
-    await user.type(await screen.findByLabelText('Send to'), 'owner@example.com');
+    await user.type(await screen.findByLabelText('Send a test email to'), 'owner@example.com');
     await user.click(screen.getByRole('button', { name: 'Send test email' }));
     await waitFor(() => expect(sent('POST', '/v1/platform/mail-settings/test')[0]?.body).toEqual({ to: 'owner@example.com' }));
     expect(await screen.findByText(/MessageRejected: Email address is not verified\./)).toBeInTheDocument();
+  });
+
+  it('switches to SMTP, and checks the credentials without sending', async () => {
+    answers['GET /v1/platform/mail-settings'] = () => jsonOk(MAIL);
+    const smtp = { ...MAIL, enabled: true, provider: 'SMTP', fromEmail: 'no-reply@eatinsta.com', smtpHost: 'smtp.zoho.in', smtpPort: 465, smtpSecurity: 'TLS', smtpUser: 'a@eatinsta.com', smtpPasswordSaved: true, sendingWith: 'SMTP', updatedAt: '2026-12-19T10:05:00.000Z' };
+    answers['PATCH /v1/platform/mail-settings'] = () => {
+      answers['GET /v1/platform/mail-settings'] = () => jsonOk(smtp);
+      return jsonOk(smtp);
+    };
+    const checked = { ...smtp, lastTest: { at: '2026-12-19T10:06:00.000Z', ok: true, error: null, note: 'smtp.zoho.in:465 accepted the connection and the login.' } };
+    answers['POST /v1/platform/mail-settings/check'] = () => {
+      answers['GET /v1/platform/mail-settings'] = () => jsonOk(checked);
+      return jsonOk(checked);
+    };
+    const user = userEvent.setup();
+    renderWithProviders(<SettingsPage />);
+    await user.click(screen.getByRole('tab', { name: /Email/ }));
+    await user.click(await screen.findByRole('tab', { name: 'SMTP' }));
+    await user.click(screen.getByRole('switch', { name: 'Send email' }));
+    await user.type(screen.getByLabelText('From address'), 'no-reply@eatinsta.com');
+    await user.type(screen.getByLabelText('Server'), 'smtp.zoho.in');
+    await pickOption(user, screen.getByRole('combobox', { name: 'Security' }), 'SSL/TLS (port 465)');
+    await user.type(screen.getByLabelText('User name'), 'a@eatinsta.com');
+    await user.type(screen.getByLabelText('Password'), 'app-password');
+    await user.click(screen.getByRole('button', { name: 'Save changes' }));
+    await waitFor(() =>
+      expect(sent('PATCH', '/v1/platform/mail-settings')[0]?.body).toEqual({
+        enabled: true,
+        provider: 'SMTP',
+        fromEmail: 'no-reply@eatinsta.com',
+        smtpHost: 'smtp.zoho.in',
+        smtpPort: 465,
+        smtpSecurity: 'TLS',
+        smtpUser: 'a@eatinsta.com',
+        smtpPassword: 'app-password',
+      }),
+    );
+    expect(await screen.findByText('Sending with SMTP')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Check credentials' }));
+    expect(await screen.findByText('smtp.zoho.in:465 accepted the connection and the login.')).toBeInTheDocument();
+    expect(sent('POST', '/v1/platform/mail-settings/test')).toHaveLength(0);
   });
 });
 

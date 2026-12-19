@@ -271,35 +271,52 @@ export interface ServerSettings {
 /** NAME → new value, or null to clear it. Names left out are kept. */
 export type ServerSettingsChange = Record<string, string | null>;
 
-/** Email sending through Amazon SES (GET /v1/platform/mail-settings). The secret is never sent back. */
+export type MailProvider = 'SES' | 'SMTP';
+export type SmtpSecurity = 'TLS' | 'STARTTLS' | 'NONE';
+
+/** How the server sends email (GET /v1/platform/mail-settings): SMTP or Amazon SES. Secrets are never sent back. */
 export interface MailSettings {
   enabled: boolean;
-  provider: 'SES';
-  region: string | null;
+  provider: MailProvider;
   fromEmail: string | null;
   fromName: string | null;
   replyTo: string | null;
+  region: string | null;
   /** Last 4 characters of the saved access key ID; null: the server's own AWS role is used. */
   accessKeyIdEnding: string | null;
   secretSaved: boolean;
   /** The saved secret can't be opened on this server (its key changed): enter it again. */
   secretUnreadable: boolean;
+  smtpHost: string | null;
+  smtpPort: number | null;
+  smtpSecurity: SmtpSecurity;
+  smtpUser: string | null;
+  smtpPasswordSaved: boolean;
+  smtpPasswordUnreadable: boolean;
   /** What sends mail right now. */
-  sendingWith: 'SES' | 'SMTP_ENV' | 'NONE';
-  lastTest: { at: string; ok: boolean; error: string | null } | null;
+  sendingWith: 'SES' | 'SMTP' | 'SMTP_ENV' | 'NONE';
+  lastTest: { at: string; ok: boolean; error: string | null; note?: string | null } | null;
   updatedAt: string;
 }
 
 export interface MailSettingsChange {
   enabled?: boolean;
-  region?: string | null;
+  provider?: MailProvider;
   fromEmail?: string | null;
   fromName?: string | null;
   replyTo?: string | null;
+  region?: string | null;
   /** Null removes the saved key and secret. */
   accessKeyId?: string | null;
   /** Left out keeps the saved secret. */
   secretAccessKey?: string;
+  smtpHost?: string | null;
+  smtpPort?: number | null;
+  smtpSecurity?: SmtpSecurity;
+  /** Null removes the saved user and password. */
+  smtpUser?: string | null;
+  /** Left out keeps the saved password. */
+  smtpPassword?: string;
 }
 
 // ── the dashboard ──

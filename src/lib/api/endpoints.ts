@@ -259,6 +259,7 @@ export const platformApi = {
   mailSettings: {
     get: () => api.get<MailSettings>('/v1/platform/mail-settings'),
     update: (body: MailSettingsChange) => api.patch<MailSettings>('/v1/platform/mail-settings', body),
+    check: () => api.post<MailSettings>('/v1/platform/mail-settings/check', {}),
     test: (to: string) => api.post<MailSettings>('/v1/platform/mail-settings/test', { to }),
   },
 

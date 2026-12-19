@@ -236,6 +236,19 @@ export function useSaveMailSettings() {
   });
 }
 
+export function useCheckMail() {
+  const refresh = useRefresh('mail-settings');
+  return useMutation({
+    mutationFn: () => platformApi.mailSettings.check(),
+    onSuccess: (s) => {
+      refresh();
+      if (s.lastTest?.ok) toast.success('The credentials work');
+      else toast.error('The credentials did not work');
+    },
+    onError: failed,
+  });
+}
+
 export function useSendTestMail() {
   const refresh = useRefresh('mail-settings');
   return useMutation({
