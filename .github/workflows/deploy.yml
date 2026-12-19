@@ -117,6 +117,7 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_BASE=${{ env.BUILD_API_BASE }}
             NEXT_PUBLIC_GOOGLE_CLIENT_ID=${{ env.BUILD_GOOGLE_CLIENT_ID }}
+            GIT_SHA=${{ github.sha }}
           tags: |
             ${{ steps.image.outputs.sha }}
             ${{ steps.image.outputs.stream }}

@@ -20,6 +20,8 @@ RUN npm ci --no-audit --no-fund
 FROM base AS build
 ARG NEXT_PUBLIC_API_BASE
 ARG NEXT_PUBLIC_GOOGLE_CLIENT_ID
+# The commit being built, shown at the foot of the sidebar with the version (next.config.ts).
+ARG GIT_SHA=""
 # An image that calls localhost, or has no Google button, cannot sign anyone in: refuse to build
 # it rather than ship it. (src/lib/api/client.ts falls back to localhost:4210 when unset.)
 RUN case "$NEXT_PUBLIC_API_BASE" in \
