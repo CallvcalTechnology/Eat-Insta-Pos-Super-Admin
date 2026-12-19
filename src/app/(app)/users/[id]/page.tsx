@@ -60,6 +60,11 @@ import {
 } from "@/lib/hooks/business-management";
 import { formErrors } from "@/lib/describe-error";
 import { periodLabel, paymentAmount } from "@/lib/payments";
+import { AccountPlan } from "@/components/subscriptions/account-plan";
+import { EventTable } from "@/components/subscriptions/event-table";
+import { Pagination } from "@/components/frame/pagination";
+import { useEvents } from "@/lib/hooks/events";
+import { useListState } from "@/lib/hooks/list-state";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -68,6 +73,7 @@ const TABS = [
   { id: "businesses", label: "Businesses" },
   { id: "phones", label: "Phones" },
   { id: "sessions", label: "Sessions" },
+  { id: "events", label: "In the app" },
   { id: "activity", label: "Activity" },
 ] as const;
 
@@ -89,7 +95,10 @@ function UserView() {
   const [dialog, setDialog] = React.useState<UserDialog | null>(null);
   const [renaming, setRenaming] = React.useState(false);
   const [signingOut, setSigningOut] = React.useState(false);
-  const mayTeam = useShell()?.me.permissions.includes("team") ?? false;
+  const permissions = useShell()?.me.permissions ?? [];
+  const mayTeam = permissions.includes("team");
+  const mayPlans = permissions.includes("subscriptions");
+  const mayEvents = permissions.includes("events");
 
   return (
     <DetailPage
@@ -99,7 +108,7 @@ function UserView() {
       loadingLabel="Loading the user…"
       tabs={{
         label: "User",
-        links: TABS.map((t) => ({
+        links: TABS.filter((t) => t.id !== "events" || mayEvents).map((t) => ({
           href:
             t.id === "overview" ? `/users/${id}` : `/users/${id}?tab=${t.id}`,
           label: t.label,
@@ -158,7 +167,8 @@ function UserView() {
         <>
           {tab === "overview" ? <Overview user={u} /> : null}
           {tab === "key" ? <AccountKey user={u} /> : null}
-          {tab === "plan" ? <Subscription user={u} /> : null}
+          {tab === "plan" ? mayPlans ? <AccountPlan userId={u.id} /> : <Subscription user={u} /> : null}
+          {tab === "events" && mayEvents ? <UserEvents userId={u.id} /> : null}
           {tab === "businesses" ? <Businesses user={u} /> : null}
           {tab === "phones" ? (
             <>
@@ -400,6 +410,30 @@ function AccountKey({ user: u }: { user: UserDetail }) {
         <ReplaceKeyDialog user={u} onClose={() => setReplacing(false)} />
       ) : null}
     </>
+  );
+}
+
+/** What this person did in the app and around plans (activity events, D62). */
+function UserEvents({ userId }: { userId: string }) {
+  const list = useListState();
+  const query = useEvents({ userId, page: list.page, limit: list.limit });
+  const rows = query.data?.items ?? [];
+  return (
+    <SectionCard title="In the app" flush>
+      {query.isLoading ? (
+        <LoadingState label="Loading events…" />
+      ) : rows.length === 0 ? (
+        <EmptyState
+          title="No events yet"
+          description="Sign-ins, plans opened, checkouts and payments show here."
+        />
+      ) : (
+        <>
+          <EventTable items={rows} showUser={false} />
+          <Pagination {...list.pagination(query.data?.total ?? 0)} />
+        </>
+      )}
+    </SectionCard>
   );
 }
 

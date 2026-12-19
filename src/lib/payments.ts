@@ -11,11 +11,15 @@ const PROVIDER: Record<Payment["provider"], string> = {
   RAZORPAY: "Razorpay",
   APPLE: "App Store",
   GOOGLE_PLAY: "Google Play",
+  MANUAL: "By Eatinsta",
 };
+
+export const providerLabel = (p: Payment["provider"]): string => PROVIDER[p ?? "RAZORPAY"];
 
 /** "Razorpay order_…", "App Store 2000…", "Google Play GPA.…". Older rows have no provider. */
 export function paymentReference(p: Payment): string {
   const via = PROVIDER[p.provider ?? "RAZORPAY"];
+  if (p.provider === "MANUAL") return `${via} · recorded in the console`;
   return `${via} · ${p.razorpayOrderId ?? p.storeTransactionId ?? "—"}`;
 }
 
