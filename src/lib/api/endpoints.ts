@@ -52,6 +52,8 @@ import type {
   AiSettingsChange,
   AiPack,
   AiPackInput,
+  AiModelPrice,
+  AiPriceTable,
   AiUsageReport,
   AdminUpdate,
   AdminUser,
@@ -276,6 +278,12 @@ export const platformApi = {
     packs: (signal?: AbortSignal) => api.get<{ items: AiPack[] }>('/v1/platform/ai/packs', undefined, signal),
     createPack: (body: AiPackInput) => api.post<AiPack>('/v1/platform/ai/packs', body),
     updatePack: (id: string, body: Partial<AiPackInput>) => api.patch<AiPack>(`/v1/platform/ai/packs/${encodeURIComponent(id)}`, body),
+    prices: (kind: AiProviderKind, signal?: AbortSignal) => api.get<AiPriceTable>(`/v1/platform/ai/providers/${kind.toLowerCase()}/prices`, undefined, signal),
+    refreshPrices: (kind: AiProviderKind) => api.post<AiPriceTable>(`/v1/platform/ai/providers/${kind.toLowerCase()}/prices/refresh`, {}),
+    setPrice: (kind: AiProviderKind, model: string, body: AiModelPrice) =>
+      api.put<AiPriceTable>(`/v1/platform/ai/providers/${kind.toLowerCase()}/prices/${encodeURIComponent(model)}`, body),
+    officialPrice: (kind: AiProviderKind, model: string) =>
+      api.post<AiPriceTable>(`/v1/platform/ai/providers/${kind.toLowerCase()}/prices/${encodeURIComponent(model)}/official`, {}),
   },
 
   // ── the dashboard ──

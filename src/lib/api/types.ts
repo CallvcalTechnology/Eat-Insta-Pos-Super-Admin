@@ -1373,6 +1373,31 @@ export interface AiModelPrice {
   input: number;
   output: number;
   cacheRead: number;
+  /** Writing to the 5-minute prompt cache. */
+  cacheWrite: number;
+}
+
+/** Where a model's price came from (pos-backend ai_model_prices, D63). */
+export type AiPriceSource = 'SEED' | 'OFFICIAL' | 'ADMIN';
+
+export interface AiModelPriceRow extends AiModelPrice {
+  model: string;
+  displayName: string;
+  source: AiPriceSource;
+  /** The last time the official page was read and agreed. */
+  checkedAt: string | null;
+  changedAt: string;
+  /** The provider card's chosen model. */
+  inUse: boolean;
+}
+
+export interface AiPriceTable {
+  provider: AiProviderKind;
+  sourceUrl: string;
+  refreshEveryHours: number;
+  lastRun: { at: string; outcome: 'OK' | 'FAILED'; found: number; changed: number; added: number; message: string | null } | null;
+  lastOkAt: string | null;
+  items: AiModelPriceRow[];
 }
 
 export interface AiProviderCard {
@@ -1462,6 +1487,9 @@ export interface AiPack {
   active: boolean;
   sortOrder: number;
   updatedAt: string;
+  /** The consumable product in App Store Connect / Play Console; null: not sold there. */
+  appleProductId: string | null;
+  googleProductId: string | null;
   /** Paid purchases, and what they brought in (paise). */
   sold: number;
   revenueMinor: number;
@@ -1473,6 +1501,8 @@ export interface AiPackInput {
   priceMinor: number;
   active?: boolean;
   sortOrder?: number;
+  appleProductId?: string | null;
+  googleProductId?: string | null;
 }
 
 // ── Admin control of payments and plans (pos-backend billing-admin.service.ts, D62) ──

@@ -1,7 +1,9 @@
 'use client';
 
 // AI assistant → question packs (owner, 2026-12-18: prepaid packs first). An owner whose plan's
-// questions are used up buys one of these in the app through Razorpay; its questions never expire.
+// questions are used up buys one of these in the app: through Razorpay, or (D63) as a consumable in
+// the App Store on iPhone and iPad and in Google Play, when the pack names its product there. Its
+// questions never expire.
 // A change here applies to new purchases only: what was bought keeps its terms.
 
 import * as React from 'react';
@@ -47,8 +49,10 @@ export function PacksPanel() {
         </div>
       </div>
       <p className="mb-4 text-[13px] text-fg-muted">
-        When an account has used its plan’s questions, the app offers these packs, paid through Razorpay. Bought questions never
-        expire and are used only after the plan’s limit. A change applies to new purchases only.
+        When an account has used its plan’s questions, the app offers these packs. Razorpay takes the payment on Android (India) and
+        desktop; iPhone and iPad must use the App Store, and Play builds Google Play, so give a pack its consumable product id there
+        (the product’s price is set in each store’s console). Bought questions never expire and are used only after the plan’s limit.
+        A change applies to new purchases only.
       </p>
       {query.isLoading ? (
         <LoadingState label="Loading packs…" />
@@ -68,6 +72,7 @@ export function PacksPanel() {
               <TH align="right">Per question</TH>
               <TH align="right">Sold</TH>
               <TH align="right">Revenue</TH>
+              <TH>Stores</TH>
               <TH>On sale</TH>
               <TH />
             </TR>
@@ -83,6 +88,13 @@ export function PacksPanel() {
                 </TD>
                 <TD align="right">{formatCount(p.sold)}</TD>
                 <TD align="right">{rupees(p.revenueMinor)}</TD>
+                <TD>
+                  <div className="flex flex-wrap gap-1">
+                    {p.appleProductId ? <Badge title={p.appleProductId}>App Store</Badge> : null}
+                    {p.googleProductId ? <Badge title={p.googleProductId}>Google Play</Badge> : null}
+                    {!p.appleProductId && !p.googleProductId ? <span className="text-[12px] text-fg-subtle">Razorpay only</span> : null}
+                  </div>
+                </TD>
                 <TD>
                   <div className="flex items-center gap-2">
                     <Toggle
@@ -118,6 +130,8 @@ function PackDialog({ pack, onClose }: { pack: AiPack | null; onClose: () => voi
   const [questions, setQuestions] = React.useState(pack ? String(pack.questions) : '');
   const [price, setPrice] = React.useState(pack ? String(pack.priceMinor / 100) : '');
   const [order, setOrder] = React.useState(pack ? String(pack.sortOrder) : '0');
+  const [apple, setApple] = React.useState(pack?.appleProductId ?? '');
+  const [google, setGoogle] = React.useState(pack?.googleProductId ?? '');
   const fields = save.error instanceof ApiError ? save.error.fieldErrors() : {};
 
   const q = /^\d+$/.test(questions.trim()) ? Number(questions.trim()) : Number.NaN;
@@ -128,7 +142,14 @@ function PackDialog({ pack, onClose }: { pack: AiPack | null; onClose: () => voi
   function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!valid) return;
-    const body = { name: name.trim(), questions: q, priceMinor: paise, sortOrder: sort };
+    const body = {
+      name: name.trim(),
+      questions: q,
+      priceMinor: paise,
+      sortOrder: sort,
+      appleProductId: apple.trim() || null,
+      googleProductId: google.trim() || null,
+    };
     save.mutate({ id: pack?.id, body }, { onSuccess: onClose });
   }
 
@@ -150,6 +171,14 @@ function PackDialog({ pack, onClose }: { pack: AiPack | null; onClose: () => voi
           <Field label="Order in the app" htmlFor="pack-order" error={fields.sortOrder} hint="Lower shows first.">
             <Input id="pack-order" inputMode="numeric" value={order} onChange={(e) => setOrder(e.target.value)} />
           </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="App Store product id" htmlFor="pack-apple" error={fields.appleProductId} hint="A consumable in App Store Connect.">
+              <Input id="pack-apple" value={apple} placeholder="com.eatinsta.pos.ai50" onChange={(e) => setApple(e.target.value)} />
+            </Field>
+            <Field label="Google Play product id" htmlFor="pack-google" error={fields.googleProductId} hint="A consumable in Play Console.">
+              <Input id="pack-google" value={google} placeholder="ai_questions_50" onChange={(e) => setGoogle(e.target.value)} />
+            </Field>
+          </div>
           {q >= 1 && paise >= 100 ? (
             <p className="text-[12.5px] text-fg-muted">{rupees(Math.round(paise / q))} per question</p>
           ) : null}

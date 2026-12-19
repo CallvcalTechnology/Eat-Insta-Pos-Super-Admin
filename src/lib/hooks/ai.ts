@@ -5,7 +5,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
-import type { AiPackInput, AiProviderChange, AiProviderKind, AiSettingsChange } from '@/lib/api/types';
+import type { AiModelPrice, AiPackInput, AiPriceTable, AiProviderChange, AiProviderKind, AiSettingsChange } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
 
 const KEY = ['ai-settings'];
@@ -95,4 +95,58 @@ export function useSaveAiPack() {
       toast.success(id ? 'Pack saved' : 'Pack added');
     },
   });
+}
+
+// ── model prices (D63) ──
+
+const pricesKey = (kind: AiProviderKind) => ['ai-prices', kind];
+
+export function useAiPrices(kind: AiProviderKind) {
+  return useQuery({ queryKey: pricesKey(kind), queryFn: ({ signal }) => platformApi.ai.prices(kind, signal) });
+}
+
+function usePriceChange<A>(kind: AiProviderKind, run: (a: A) => Promise<AiPriceTable>, done: (t: AiPriceTable) => string | null) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: run,
+    onSuccess: (table) => {
+      qc.setQueryData(pricesKey(kind), table);
+      void qc.invalidateQueries({ queryKey: KEY });
+      void qc.invalidateQueries({ queryKey: ['audit'] });
+      const line = done(table);
+      if (line) toast.success(line);
+    },
+    onError: failed,
+  });
+}
+
+/** "Check now": reads the official pricing page and applies it. */
+export function useRefreshAiPrices(kind: AiProviderKind) {
+  return usePriceChange<void>(kind, () => platformApi.ai.refreshPrices(kind), (t) => {
+    const r = t.lastRun;
+    if (!r) return null;
+    if (r.outcome === 'FAILED') {
+      toast.error(`Could not read the pricing page: ${r.message ?? 'unknown error'}`);
+      return null;
+    }
+    return r.changed + r.added === 0 ? 'Prices checked: no change' : `Prices checked: ${r.changed} changed, ${r.added} added`;
+  });
+}
+
+/** Errors are left to the form. */
+export function useSetAiPrice(kind: AiProviderKind) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ model, price }: { model: string; price: AiModelPrice }) => platformApi.ai.setPrice(kind, model, price),
+    onSuccess: (table) => {
+      qc.setQueryData(pricesKey(kind), table);
+      void qc.invalidateQueries({ queryKey: KEY });
+      void qc.invalidateQueries({ queryKey: ['audit'] });
+      toast.success('Price saved');
+    },
+  });
+}
+
+export function useOfficialAiPrice(kind: AiProviderKind) {
+  return usePriceChange<string>(kind, (model) => platformApi.ai.officialPrice(kind, model), () => 'Price handed back to the daily check');
 }
