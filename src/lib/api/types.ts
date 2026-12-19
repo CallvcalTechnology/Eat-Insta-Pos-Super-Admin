@@ -229,6 +229,47 @@ export interface AdminSettings {
 
 export type AdminSettingsChange = Partial<Omit<AdminSettings, 'updatedAt'>>;
 
+/** One server setting (GET /v1/platform/server-settings). A secret's value is never sent back. */
+export interface ServerSetting {
+  name: string;
+  label: string;
+  help: string;
+  kind: 'text' | 'list' | 'url' | 'number' | 'bool' | 'secret' | 'pem' | 'json';
+  secret: boolean;
+  /** Plain settings only. */
+  value: string | null;
+  saved: boolean;
+  /** A secret's last four characters, or a JSON key's service account address. */
+  hint: string | null;
+  unreadable: boolean;
+  defaultText: string | null;
+  generated: boolean;
+  /** Saved after the server started: applies on restart. */
+  pending: boolean;
+  updatedAt: string | null;
+}
+
+export type ServerSettingGroupId = 'security' | 'web' | 'google' | 'apple' | 'googlePlay' | 'razorpay' | 'email' | 'installs' | 'sync' | 'backup';
+export type ServerSettingTestable = 'razorpay' | 'apple' | 'googlePlay';
+
+export interface ServerSettings {
+  bootedAt: string;
+  restartPending: boolean;
+  canRestart: boolean;
+  key: { source: 'env' | 'file' | 'derived'; file: string | null };
+  groups: Array<{
+    id: ServerSettingGroupId;
+    label: string;
+    description: string;
+    testable: boolean;
+    lastTest: { at: string; ok: boolean; error: string | null } | null;
+    settings: ServerSetting[];
+  }>;
+}
+
+/** NAME → new value, or null to clear it. Names left out are kept. */
+export type ServerSettingsChange = Record<string, string | null>;
+
 /** Email sending through Amazon SES (GET /v1/platform/mail-settings). The secret is never sent back. */
 export interface MailSettings {
   enabled: boolean;

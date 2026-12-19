@@ -12,6 +12,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ArrowRight, Building2, Loader2, Search, Store, User, type LucideIcon } from 'lucide-react';
 import { storeName } from '@/components/restaurants/restaurants-table';
+import { useShell } from '@/components/shell/shell-context';
 import { platformApi } from '@/lib/api/endpoints';
 import type { AdminCapability } from '@/lib/api/types';
 import { displayText } from '@/lib/format';
@@ -108,7 +109,8 @@ function Body({ permissions, onClose }: { permissions: readonly AdminCapability[
   });
   const pending = searching && (found.isFetching || q !== typed);
 
-  const sections: Jump[] = navFor(permissions).flatMap((e) =>
+  const isSuperAdmin = useShell()?.me.role.isSuperAdmin ?? false;
+  const sections: Jump[] = navFor(permissions, isSuperAdmin).flatMap((e) =>
     (isGroup(e) ? e.children : [e]).map((c) => ({ id: c.href, href: c.href, label: c.label, section: isGroup(e) ? e.label : 'Navigate', icon: c.icon })),
   );
   const needle = typed.toLowerCase();
