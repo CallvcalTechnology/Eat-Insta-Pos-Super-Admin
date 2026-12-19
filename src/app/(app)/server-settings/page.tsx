@@ -27,6 +27,7 @@ import {
   UploadCloud,
   type LucideIcon,
 } from 'lucide-react';
+import { MailSettingsPanel } from '@/components/admin/mail-settings';
 import { PageShell } from '@/components/shell/page-shell';
 import { useShell } from '@/components/shell/shell-context';
 import { Badge } from '@/components/ui/badge';
@@ -127,8 +128,12 @@ function Settings({ data, group, onGroup }: { data: ServerSettings; group: Serve
           </Card>
           <KeyCard data={data} />
         </nav>
-        {/* A save remounts the form with what the server now holds. */}
-        <GroupForm key={`${current.id}:${current.settings.map((s) => s.updatedAt).join()}`} group={current} />
+        <div className="min-w-0 space-y-4">
+          {/* Email's service and credentials apply at once; its limits below wait for a restart. */}
+          {current.id === 'email' ? <MailSettingsPanel /> : null}
+          {/* A save remounts the form with what the server now holds. */}
+          <GroupForm key={`${current.id}:${current.settings.map((s) => s.updatedAt).join()}`} group={current} />
+        </div>
       </div>
     </div>
   );
@@ -203,8 +208,8 @@ function GroupForm({ group }: { group: ServerSettings['groups'][number] }) {
             <Icon size={16} />
           </span>
           <div className="flex-1">
-            <h2 className="text-[14px] font-extrabold tracking-tight text-fg">{group.label}</h2>
-            <p className="text-[12px] text-fg-muted">{group.description}</p>
+            <h2 className="text-[14px] font-extrabold tracking-tight text-fg">{group.id === 'email' ? 'Sign-in code limits' : group.label}</h2>
+            <p className="text-[12px] text-fg-muted">{group.id === 'email' ? 'How long an emailed code works and how many may be sent. Applies after a restart.' : group.description}</p>
           </div>
         </div>
 
