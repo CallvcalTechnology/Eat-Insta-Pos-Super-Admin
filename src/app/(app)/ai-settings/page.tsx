@@ -1,13 +1,14 @@
 'use client';
 
 // AI assistant → Providers & limits (owner, 2026-12-18): the model provider cards (API key, a model
-// picked from the provider's own list, a Test button) and the question limits for accounts whose
+// picked from the provider's own list, a Test button), each provider's model prices (D63) and the question limits for accounts whose
 // plan sets none, and the question packs owners buy past them. Credentials live here, sealed on the server, never in .env. A plan's own limits
 // are on the Plans page.
 
 import * as React from 'react';
 import { CheckCircle2, CircleAlert, CircleDashed, KeyRound, Play, RefreshCw, Save, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { PacksPanel } from '@/components/ai/packs-panel';
+import { PricesPanel } from '@/components/ai/prices-panel';
 import { PageShell } from '@/components/shell/page-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -51,6 +52,9 @@ export default function AiSettingsPage() {
                 <ComingSoonCard />
               </div>
             </section>
+            {query.data.providers.map((p) => (
+              <PricesPanel key={`prices-${p.kind}`} kind={p.kind} providerName={p.name} />
+            ))}
             <LimitsPanel key={query.data.updatedAt} settings={query.data} />
             <PacksPanel />
           </>

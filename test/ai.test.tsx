@@ -10,7 +10,8 @@ import AiSettingsPage from '@/app/(app)/ai-settings/page';
 import AiUsagePage from '@/app/(app)/ai-usage/page';
 import { istRange, paiseOf } from '@/lib/ai';
 import { paiseFromRupees } from '@/components/ai/packs-panel';
-import type { AiPack, AiSettings, AiUsageReport } from '@/lib/api/types';
+import type { AiPack, AiPriceTable, AiSettings, AiUsageReport } from '@/lib/api/types';
+import { usdPerMTok } from '@/components/ai/prices-panel';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -62,8 +63,8 @@ const base = (over: Partial<AiSettings> = {}): AiSettings => ({
 });
 
 const MODELS = [
-  { id: 'claude-opus-5-5', displayName: 'Claude Opus 5.5', createdAt: null, price: { input: 4, output: 20, cacheRead: 0.2 } },
-  { id: 'claude-haiku-5-5', displayName: 'Claude Haiku 5.5', createdAt: null, price: { input: 0.1, output: 0.5, cacheRead: 0.01 } },
+  { id: 'claude-opus-5-5', displayName: 'Claude Opus 5.5', createdAt: null, price: { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5 } },
+  { id: 'claude-haiku-5-5', displayName: 'Claude Haiku 5.5', createdAt: null, price: { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite: 0.125 } },
 ];
 
 const usage: AiUsageReport = {
@@ -77,13 +78,27 @@ const usage: AiUsageReport = {
   recentFailures: [{ at: '2026-12-18T08:00:00.000Z', model: 'claude-opus-5-5', outcome: 'ERROR', error: 'RATE_LIMITED', email: 'owner@example.test' }],
 };
 
+let prices: AiPriceTable;
+const priceTable = (): AiPriceTable => ({
+  provider: 'ANTHROPIC',
+  sourceUrl: 'https://platform.claude.com/docs/en/about-claude/pricing.md',
+  refreshEveryHours: 24,
+  lastRun: { at: '2026-12-19T06:00:00.000Z', outcome: 'OK', found: 22, changed: 0, added: 9, message: null },
+  lastOkAt: '2026-12-19T06:00:00.000Z',
+  items: [
+    { model: 'claude-fable-5-1', displayName: 'Claude Fable 5.1', input: 10, output: 50, cacheRead: 0.25, cacheWrite: 12.5, source: 'OFFICIAL', checkedAt: '2026-12-19T06:00:00.000Z', changedAt: '2026-12-19T06:00:00.000Z', inUse: false },
+    { model: 'claude-opus-5-5', displayName: 'Claude Opus 5.5', input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, source: 'SEED', checkedAt: null, changedAt: '2026-12-19T06:00:00.000Z', inUse: true },
+  ],
+});
+
 beforeEach(() => {
+  prices = priceTable();
   window.sessionStorage.clear();
   window.sessionStorage.setItem('eia.accessToken', 'access-1');
   calls = [];
   settings = base();
   packs = [
-    { id: 'p1', name: '50 questions', questions: 50, priceMinor: 9_900, currency: 'INR', active: true, sortOrder: 0, updatedAt: '2026-12-18T10:00:00.000Z', sold: 3, revenueMinor: 29_700 },
+    { id: 'p1', name: '50 questions', questions: 50, priceMinor: 9_900, currency: 'INR', active: true, sortOrder: 0, updatedAt: '2026-12-18T10:00:00.000Z', sold: 3, revenueMinor: 29_700, appleProductId: 'com.eatinsta.pos.ai50', googleProductId: null },
   ];
   vi.stubGlobal(
     'fetch',
@@ -109,6 +124,15 @@ beforeEach(() => {
         return ok(settings);
       }
       if (call.path === '/v1/platform/ai/usage') return ok(usage);
+      if (call.path === '/v1/platform/ai/providers/anthropic/prices' && call.method === 'GET') return ok(prices);
+      if (call.path === '/v1/platform/ai/providers/anthropic/prices/refresh') {
+        prices = { ...prices, lastRun: { at: new Date().toISOString(), outcome: 'FAILED', found: 0, changed: 0, added: 0, message: 'The pricing page answered 503' } };
+        return ok(prices);
+      }
+      if (call.path === '/v1/platform/ai/providers/anthropic/prices/claude-opus-5-5' && call.method === 'PUT') {
+        prices = { ...prices, items: prices.items.map((i) => (i.model === 'claude-opus-5-5' ? { ...i, ...(call.body as object), source: 'ADMIN' as const } : i)) };
+        return ok(prices);
+      }
       if (call.path === '/v1/platform/ai/packs' && call.method === 'GET') return ok({ items: packs });
       if (call.path === '/v1/platform/ai/packs' && call.method === 'POST') {
         const made = { id: 'p2', currency: 'INR', active: true, sortOrder: 0, updatedAt: '2026-12-18T11:00:00.000Z', sold: 0, revenueMinor: 0, ...call.body } as AiPack;
@@ -160,15 +184,17 @@ describe('AI question packs', () => {
     renderWithProviders(<AiSettingsPage />);
     expect(await screen.findByText('50 questions')).toBeInTheDocument();
     expect(screen.getByText('₹297.00')).toBeInTheDocument();
+    expect(screen.getByText('App Store')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: /Add pack/ }));
     const dialog = within(await screen.findByRole('dialog'));
     await user.type(dialog.getByLabelText(/^Name/), '200 questions');
     await user.type(dialog.getByLabelText(/^Questions/), '200');
     await user.type(dialog.getByLabelText(/^Price/), '299.50');
+    await user.type(dialog.getByLabelText(/^Google Play product id/), 'ai_questions_200');
     await user.click(dialog.getByRole('button', { name: /^Add pack$/ }));
     await waitFor(() =>
-      expect(calls.find((c) => c.method === 'POST' && c.path === '/v1/platform/ai/packs')?.body).toEqual({ name: '200 questions', questions: 200, priceMinor: 29_950, sortOrder: 0 }),
+      expect(calls.find((c) => c.method === 'POST' && c.path === '/v1/platform/ai/packs')?.body).toEqual({ name: '200 questions', questions: 200, priceMinor: 29_950, sortOrder: 0, appleProductId: null, googleProductId: 'ai_questions_200' }),
     );
 
     await user.click(screen.getByRole('switch', { name: '50 questions on sale' }));
@@ -179,6 +205,44 @@ describe('AI question packs', () => {
     expect(paiseFromRupees('₹1,299.5')).toBe(129_950);
     expect(paiseFromRupees('99')).toBe(9_900);
     expect(paiseFromRupees('9.999')).toBeNaN();
+  });
+});
+
+describe('AI model prices', () => {
+  it('shows each model’s price, its source and the last check, and sets one by hand', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AiSettingsPage />);
+    expect(await screen.findByText('Claude Fable 5.1')).toBeInTheDocument();
+    expect(screen.getByText('$0.25')).toBeInTheDocument();
+    expect(screen.getByText('In use')).toBeInTheDocument();
+    expect(screen.getByText(/22 models read, 0 changed, 9 added/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Set the price of Claude Opus 5.5' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const input = dialog.getByLabelText(/^Input/);
+    await user.clear(input);
+    await user.type(input, '3.5');
+    await user.click(dialog.getByRole('button', { name: /Save price/ }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'PUT')?.body).toEqual({ input: 3.5, output: 20, cacheRead: 0.2, cacheWrite: 5 }),
+    );
+    expect(await screen.findByText('Set here')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Use the official price for Claude Opus 5.5' })).toBeInTheDocument();
+  });
+
+  it('says when the last check failed and that the prices are the last good ones', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AiSettingsPage />);
+    await user.click(await screen.findByRole('button', { name: /Check now/ }));
+    expect(await screen.findByText(/Last check failed .*The pricing page answered 503.*last good ones/)).toBeInTheDocument();
+  });
+
+  it('writes dollars the way the price page does', () => {
+    expect(usdPerMTok(4)).toBe('$4');
+    expect(usdPerMTok(0.2)).toBe('$0.20');
+    expect(usdPerMTok(12.5)).toBe('$12.50');
+    expect(usdPerMTok(0.125)).toBe('$0.125');
+    expect(usdPerMTok(0.01)).toBe('$0.01');
   });
 });
 
