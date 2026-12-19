@@ -2,7 +2,20 @@
 // headers and no X-Powered-By (security review, M6), and standalone output for the
 // Docker image (deploy/server); keep the rest in step.
 import type { NextConfig } from "next";
+import { execSync } from "node:child_process";
 import { securityHeaders } from "./src/lib/security-headers";
+import pkg from "./package.json";
+
+// The commit this build came from: GIT_SHA in the Docker build (deploy.yml passes github.sha;
+// .git is not in the image), else the checkout's HEAD, else nothing.
+function buildSha(): string {
+  if (process.env.GIT_SHA) return process.env.GIT_SHA;
+  try {
+    return execSync("git rev-parse HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim();
+  } catch {
+    return "";
+  }
+}
 
 const nextConfig: NextConfig = {
   // The Docker image runs .next/standalone/server.js: only the files the server
@@ -11,6 +24,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Shown at the foot of the sidebar (src/lib/build-info.ts).
+  env: {
+    NEXT_PUBLIC_APP_VERSION: pkg.version,
+    NEXT_PUBLIC_BUILD_SHA: buildSha(),
+  },
   // The lists folded into Offline store management (owner, 2026-12-07); their record pages stay.
   async redirects() {
     return ["/installs", "/keys", "/restaurants"].map((source) => ({ source, destination: "/stores", permanent: false }));
