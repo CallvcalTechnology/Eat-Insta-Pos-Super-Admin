@@ -1,18 +1,22 @@
 "use client";
 
-// Payments (EATINSTA_O3 §6.6): every subscription payment made in the app, newest first, searched,
-// filtered and paged on the server. Refunds are made in Razorpay's dashboard. A Razorpay sale picked
-// on Google Play's billing choice screen also shows whether Google Play has been told of it.
+// Payments (EATINSTA_O3 §6.6, D62): every subscription payment, newest first, searched, filtered and
+// paged on the server, with the last 30 days' totals over it. A payment opens on its own page, where
+// it can be re-checked with Razorpay or refunded. A Razorpay sale picked on Google Play's billing
+// choice screen also shows whether Google Play has been told of it.
 
 import * as React from "react";
+import { CircleDollarSign, Hourglass, RotateCcw, Users } from "lucide-react";
+import { MetricBand, MetricCard } from "@/components/frame/metric-card";
+import { rupeesWhole } from "@/lib/analytics/format";
 import { ListPage } from "@/components/frame/list-page";
 import { RecordLink } from "@/components/shell/record-link";
 import { Badge } from "@/components/ui/badge";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
-import type { PaymentStatus } from "@/lib/api/types";
-import { displayText, formatDateTime } from "@/lib/format";
+import type { PaymentProvider, PaymentStatus } from "@/lib/api/types";
+import { displayText, formatCount, formatDateTime } from "@/lib/format";
 import { useListState } from "@/lib/hooks/list-state";
-import { usePayments } from "@/lib/hooks/subscriptions";
+import { usePaymentTotals, usePayments } from "@/lib/hooks/subscriptions";
 import {
   periodLabel,
   paymentAmount,
@@ -33,9 +37,13 @@ const STATUS: Record<
 export default function PaymentsPage() {
   const list = useListState();
   const [status, setStatus] = React.useState<"all" | PaymentStatus>("all");
+  const [provider, setProvider] = React.useState<"all" | PaymentProvider>("all");
+  const totals = usePaymentTotals();
+  const t = totals.data;
   const query = usePayments({
     q: list.q,
     status: status === "all" ? undefined : status,
+    provider: provider === "all" ? undefined : provider,
     page: list.page,
     limit: list.limit,
   });
@@ -44,7 +52,17 @@ export default function PaymentsPage() {
   return (
     <ListPage
       title="Payments"
-      subtitle="Subscription payments made in the app"
+      subtitle="Subscription payments made in the app, and plans given in the console"
+      band={
+        t ? (
+          <MetricBand columns={4}>
+            <MetricCard icon={CircleDollarSign} tone="success" label="Taken, last 30 days" value={rupeesWhole(t.paid.grossMinor)} hint={`${formatCount(t.paid.count)} payments`} />
+            <MetricCard icon={RotateCcw} tone="warning" label="Refunded, last 30 days" value={rupeesWhole(t.refunded.amountMinor)} hint={`${formatCount(t.refunded.count)} payments`} />
+            <MetricCard icon={Hourglass} tone="neutral" label="Checkouts left unfinished" value={formatCount(t.unfinished)} hint="Last 30 days" />
+            <MetricCard icon={Users} tone="info" label="Holding a plan now" value={formatCount(t.now.cloud + t.now.lifetime)} hint={`${formatCount(t.now.cloud)} cloud · ${formatCount(t.now.lifetime)} one-time · ${formatCount(t.now.expiringIn7Days)} end within 7 days`} />
+          </MetricBand>
+        ) : undefined
+      }
       search={{
         value: list.search,
         onChange: list.setSearch,
@@ -65,11 +83,24 @@ export default function PaymentsPage() {
             { value: "REFUNDED", label: "Refunded" },
           ],
         },
+        {
+          label: "Paid via",
+          value: provider,
+          none: "all",
+          onChange: list.refilter(setProvider),
+          options: [
+            { value: "all", label: "All" },
+            { value: "RAZORPAY", label: "Razorpay" },
+            { value: "APPLE", label: "App Store" },
+            { value: "GOOGLE_PLAY", label: "Google Play" },
+            { value: "MANUAL", label: "Given by Eatinsta" },
+          ],
+        },
       ]}
       query={query}
       isEmpty={rows.length === 0}
       empty={
-        list.q || status !== "all"
+        list.q || status !== "all" || provider !== "all"
           ? { title: "No payments match" }
           : {
               title: "No payments yet",
@@ -96,7 +127,9 @@ export default function PaymentsPage() {
             return (
               <TR key={p.id}>
                 <TD className="whitespace-nowrap text-[12px] text-fg-muted">
-                  {formatDateTime(p.paidAt ?? p.createdAt)}
+                  <RecordLink href={`/payments/${p.id}`}>
+                    {formatDateTime(p.paidAt ?? p.createdAt)}
+                  </RecordLink>
                 </TD>
                 <TD className="max-w-60">
                   <RecordLink

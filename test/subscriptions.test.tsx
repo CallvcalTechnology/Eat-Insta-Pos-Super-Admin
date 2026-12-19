@@ -197,10 +197,32 @@ describe("plans", () => {
   });
 });
 
+const TOTALS = {
+  from: "2026-11-19T00:00:00.000Z",
+  to: "2026-12-19T00:00:00.000Z",
+  paid: { count: 3, grossMinor: 1_769_400 },
+  refunded: { count: 1, amountMinor: 589_800 },
+  unfinished: 2,
+  byProvider: [],
+  byPlan: [],
+  now: { cloud: 4, lifetime: 2, expiringIn7Days: 1 },
+};
+
 describe("payments", () => {
+  it("shows the last 30 days' totals over the list, and filters by how it was paid", async () => {
+    const user = userEvent.setup();
+    answer = (c) => (c.path.endsWith("/totals") ? ok(TOTALS) : ok({ items: [], total: 0, page: 1, limit: 50 }));
+    renderWithProviders(<PaymentsPage />);
+    expect(await screen.findByText("₹17,694")).toBeInTheDocument();
+    expect(screen.getByText("4 cloud · 2 one-time · 1 end within 7 days")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /^Filters/ }));
+    await user.click(screen.getByRole("tab", { name: "Given by Eatinsta" }));
+    await waitFor(() => expect(calls.at(-1)!.query.get("provider")).toBe("MANUAL"));
+  });
+
   it("search and the status filter go to the server", async () => {
     const user = userEvent.setup();
-    answer = () => ok({ items: [], total: 0, page: 1, limit: 50 });
+    answer = (c) => (c.path.endsWith("/totals") ? ok(TOTALS) : ok({ items: [], total: 0, page: 1, limit: 50 }));
     renderWithProviders(<PaymentsPage />);
     expect(await screen.findByText("No payments yet")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^Filters/ }));
@@ -226,8 +248,8 @@ describe("payments", () => {
       user: { id: "u1", name: "Asha Rao", email: "asha@example.com" },
       ...over,
     });
-    answer = () =>
-      ok({
+    answer = (c) =>
+      c.path.endsWith("/totals") ? ok(TOTALS) : ok({
         items: [
           row("a", {
             playReport: { reportedAt: "2026-12-10T08:01:00.000Z", error: null, refundReportedMinor: null },

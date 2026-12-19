@@ -81,7 +81,8 @@ export type AdminCapability =
   | 'settings'
   | 'subscriptions'
   | 'marketing'
-  | 'ai';
+  | 'ai'
+  | 'events';
 
 export interface AdminRoleRef {
   id: string;
@@ -641,7 +642,8 @@ export type BillingMode = 'IN_APP' | 'MANUAL';
 export type StorePaymentMode = 'OFF' | 'OPTIONAL' | 'REQUIRED';
 export type PaymentStatus = 'CREATED' | 'PAID' | 'FAILED' | 'REFUNDED';
 export type PlanPeriod = 'MONTH' | 'YEAR' | 'LIFETIME';
-export type PaymentProvider = 'RAZORPAY' | 'APPLE' | 'GOOGLE_PLAY';
+/** MANUAL: given or recorded by our admin in the console (cash, bank transfer, a free month). */
+export type PaymentProvider = 'RAZORPAY' | 'APPLE' | 'GOOGLE_PLAY' | 'MANUAL';
 export type AndroidIndiaBilling = 'PLAY_AND_RAZORPAY' | 'RAZORPAY_ONLY' | 'PLAY_ONLY';
 
 export interface Plan {
@@ -722,6 +724,8 @@ export interface PaymentRow extends Payment {
 export interface PaymentQuery {
   q?: string;
   status?: PaymentStatus;
+  provider?: PaymentProvider;
+  userId?: string;
   from?: string;
   to?: string;
   page?: number;
@@ -1469,4 +1473,136 @@ export interface AiPackInput {
   priceMinor: number;
   active?: boolean;
   sortOrder?: number;
+}
+
+// ── Admin control of payments and plans (pos-backend billing-admin.service.ts, D62) ──
+
+export interface PeriodView {
+  id: string;
+  paymentId: string;
+  planName: string;
+  provider: PaymentProvider;
+  startsAt: string;
+  /** Null for a lifetime period. */
+  endsAt: string | null;
+  lifetime: boolean;
+  revokedAt: string | null;
+  revokedReason: string | null;
+  /** The end the payment bought, when an admin moved it. */
+  originalEndsAt: string | null;
+  state: 'RUNNING' | 'UPCOMING' | 'ENDED' | 'REVOKED';
+}
+
+export interface PaymentDetail extends PaymentRow {
+  user: PaymentRow['user'] & { billing: BillingMode };
+  storeProductId: string | null;
+  couponCode: string | null;
+  listPriceMinor: number | null;
+  discountMinor: number;
+  refundReason: string | null;
+  refundedMinor: number | null;
+  recordedByName: string | null;
+  adminNote: string | null;
+  paidPeriod: PeriodView | null;
+  can: { recheck: boolean; refund: boolean; refundableMinor: number };
+}
+
+export interface RecheckResult {
+  outcome: 'CREDITED' | 'ALREADY' | 'NOT_PAID' | 'MISMATCH';
+  gatewayStatuses: string[];
+  payment: PaymentDetail;
+}
+
+export interface RefundResult {
+  refundedMinor: number;
+  whole: boolean;
+  refundStatus: string;
+  payment: PaymentDetail;
+}
+
+export type PlanTier = 'FREE' | 'OFFLINE' | 'CLOUD';
+
+export interface SubscriptionRow {
+  user: { id: string; name: string; email: string | null; billing: BillingMode };
+  lifetime: boolean;
+  cloudUntil: string | null;
+  tier: PlanTier;
+  latestPlan: string | null;
+  paidMinor: number;
+  refundedMinor: number;
+  payments: number;
+  lastPaidAt: string | null;
+}
+
+export type SubscriptionStatusFilter = 'CLOUD' | 'EXPIRING' | 'LIFETIME' | 'LAPSED';
+
+export interface AccountSubscription {
+  user: { id: string; name: string; email: string | null; billing: BillingMode; deleted: boolean };
+  /** What the app is told now. */
+  access: { tier: PlanTier; offlineForLife: boolean; cloudUntil: string | null };
+  periods: PeriodView[];
+  payments: (PaymentRow & { adminNote: string | null; recordedByName: string | null })[];
+}
+
+export interface GivePlanInput {
+  planId: string;
+  period: PlanPeriod;
+  amountMinor: number;
+  note: string;
+}
+
+export interface PaymentTotals {
+  from: string;
+  to: string;
+  paid: { count: number; grossMinor: number };
+  refunded: { count: number; amountMinor: number };
+  unfinished: number;
+  byProvider: { provider: PaymentProvider; count: number; grossMinor: number }[];
+  byPlan: { planName: string; period: PlanPeriod; count: number; grossMinor: number }[];
+  now: { cloud: number; lifetime: number; expiringIn7Days: number };
+}
+
+// ── Activity events (pos-backend events.service.ts) ──
+
+export type EventSource = 'SERVER' | 'APP' | 'ADMIN';
+export type EventCategory = 'account' | 'subscription' | 'payment' | 'app' | 'admin';
+
+export interface ActivityEvent {
+  id: string;
+  at: string;
+  /** When the phone says it happened (app events). */
+  occurredAt: string | null;
+  name: string;
+  label: string;
+  category: EventCategory;
+  source: EventSource;
+  user: { id: string; name: string; email: string | null } | null;
+  installId: string | null;
+  storeName: string | null;
+  paymentId: string | null;
+  platform: string | null;
+  appVersion: string | null;
+  actorName: string | null;
+  props: Record<string, string | number | boolean | null>;
+}
+
+export interface EventQuery {
+  q?: string;
+  name?: string;
+  category?: EventCategory;
+  source?: EventSource;
+  userId?: string;
+  installId?: string;
+  paymentId?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface EventSummary {
+  from: string;
+  to: string;
+  events: { name: string; label: string; category: EventCategory; count: number; people: number }[];
+  funnel: { step: string; label: string; people: number }[];
 }

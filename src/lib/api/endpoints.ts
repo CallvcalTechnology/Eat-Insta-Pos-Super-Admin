@@ -3,6 +3,19 @@
 
 import { api, request } from './client';
 import type {
+  AccountSubscription,
+  ActivityEvent,
+  EventCategory,
+  EventQuery,
+  EventSummary,
+  GivePlanInput,
+  PaymentDetail,
+  PaymentTotals,
+  PeriodView,
+  RecheckResult,
+  RefundResult,
+  SubscriptionRow,
+  SubscriptionStatusFilter,
   CodesInput,
   CouponQuery,
   CouponRow,
@@ -313,6 +326,29 @@ export const platformApi = {
   },
   payments: {
     list: (q: PaymentQuery = {}, signal?: AbortSignal) => api.get<Paged<PaymentRow>>('/v1/platform/payments', { ...q }, signal),
+    totals: (q: { from?: string; to?: string } = {}) => api.get<PaymentTotals>('/v1/platform/payments/totals', { ...q }),
+    get: (id: string) => api.get<PaymentDetail>(`/v1/platform/payments/${encodeURIComponent(id)}`),
+    recheck: (id: string) => api.post<RecheckResult>(`/v1/platform/payments/${encodeURIComponent(id)}/recheck`, {}),
+    refund: (id: string, body: { amountMinor?: number; reason: string }) =>
+      api.post<RefundResult>(`/v1/platform/payments/${encodeURIComponent(id)}/refund`, body),
+  },
+  subscriptions: {
+    list: (q: { q?: string; status?: SubscriptionStatusFilter; page?: number; limit?: number } = {}, signal?: AbortSignal) =>
+      api.get<Paged<SubscriptionRow>>('/v1/platform/subscriptions', { ...q }, signal),
+    get: (userId: string) => api.get<AccountSubscription>(`/v1/platform/subscriptions/${encodeURIComponent(userId)}`),
+    give: (userId: string, body: GivePlanInput) =>
+      api.post<AccountSubscription>(`/v1/platform/subscriptions/${encodeURIComponent(userId)}/give`, body),
+  },
+  periods: {
+    revoke: (id: string, reason: string) => api.post<PeriodView>(`/v1/platform/subscription-periods/${encodeURIComponent(id)}/revoke`, { reason }),
+    restore: (id: string) => api.post<PeriodView>(`/v1/platform/subscription-periods/${encodeURIComponent(id)}/restore`, {}),
+    end: (id: string, body: { endsAt: string; reason: string }) =>
+      api.post<PeriodView>(`/v1/platform/subscription-periods/${encodeURIComponent(id)}/end`, body),
+  },
+  events: {
+    list: (q: EventQuery = {}, signal?: AbortSignal) => api.get<Paged<ActivityEvent>>('/v1/platform/events', { ...q }, signal),
+    summary: (q: { from?: string; to?: string } = {}) => api.get<EventSummary>('/v1/platform/events/summary', { ...q }),
+    names: () => api.get<{ name: string; label: string; category: EventCategory }[]>('/v1/platform/events/names'),
   },
   paymentMode: {
     get: () => api.get<PaymentModeView>('/v1/platform/payment-mode'),

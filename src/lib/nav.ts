@@ -160,6 +160,18 @@ export const NAV: NavEntry[] = [
         icon: Receipt,
         capability: "subscriptions",
       },
+      {
+        href: "/subscriptions",
+        label: "Accounts with plans",
+        icon: Users,
+        capability: "subscriptions",
+      },
+      {
+        href: "/events",
+        label: "User activity",
+        icon: Activity,
+        capability: "events",
+      },
     ],
   },
   {
