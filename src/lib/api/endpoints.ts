@@ -3,6 +3,19 @@
 
 import { api, request } from './client';
 import type {
+  AccountSubscription,
+  ActivityEvent,
+  EventCategory,
+  EventQuery,
+  EventSummary,
+  GivePlanInput,
+  PaymentDetail,
+  PaymentTotals,
+  PeriodView,
+  RecheckResult,
+  RefundResult,
+  SubscriptionRow,
+  SubscriptionStatusFilter,
   CodesInput,
   CouponQuery,
   CouponRow,
@@ -29,6 +42,19 @@ import type {
   AdminSettingsChange,
   MailSettings,
   MailSettingsChange,
+  ServerSettings,
+  ServerSettingsChange,
+  ServerSettingTestable,
+  AiModelOption,
+  AiProviderChange,
+  AiProviderKind,
+  AiSettings,
+  AiSettingsChange,
+  AiPack,
+  AiPackInput,
+  AiModelPrice,
+  AiPriceTable,
+  AiUsageReport,
   AdminUpdate,
   AdminUser,
   Analytics,
@@ -225,10 +251,40 @@ export const platformApi = {
     update: (body: AdminSettingsChange) => api.patch<AdminSettings>('/v1/platform/settings', body),
   },
 
+  serverSettings: {
+    get: () => api.get<ServerSettings>('/v1/platform/server-settings'),
+    update: (changes: ServerSettingsChange) => api.patch<ServerSettings>('/v1/platform/server-settings', { changes }),
+    test: (group: ServerSettingTestable) => api.post<ServerSettings>(`/v1/platform/server-settings/test/${group}`, {}),
+    restart: () => api.post<{ restarting: boolean }>('/v1/platform/server-settings/restart', {}),
+  },
+
   mailSettings: {
     get: () => api.get<MailSettings>('/v1/platform/mail-settings'),
     update: (body: MailSettingsChange) => api.patch<MailSettings>('/v1/platform/mail-settings', body),
+    check: () => api.post<MailSettings>('/v1/platform/mail-settings/check', {}),
     test: (to: string) => api.post<MailSettings>('/v1/platform/mail-settings/test', { to }),
+  },
+
+  ai: {
+    get: () => api.get<AiSettings>('/v1/platform/ai/settings'),
+    update: (body: AiSettingsChange) => api.patch<AiSettings>('/v1/platform/ai/settings', body),
+    updateProvider: (kind: AiProviderKind, body: AiProviderChange) =>
+      api.patch<AiSettings>(`/v1/platform/ai/providers/${kind.toLowerCase()}`, body),
+    /** The provider's own model list; `apiKey` lists with a key not saved yet. */
+    models: (kind: AiProviderKind, apiKey?: string) =>
+      api.post<AiModelOption[]>(`/v1/platform/ai/providers/${kind.toLowerCase()}/models`, apiKey ? { apiKey } : {}),
+    test: (kind: AiProviderKind, model?: string) =>
+      api.post<AiSettings>(`/v1/platform/ai/providers/${kind.toLowerCase()}/test`, model ? { model } : {}),
+    usage: (q: { from?: string; to?: string }, signal?: AbortSignal) => api.get<AiUsageReport>('/v1/platform/ai/usage', { ...q }, signal),
+    packs: (signal?: AbortSignal) => api.get<{ items: AiPack[] }>('/v1/platform/ai/packs', undefined, signal),
+    createPack: (body: AiPackInput) => api.post<AiPack>('/v1/platform/ai/packs', body),
+    updatePack: (id: string, body: Partial<AiPackInput>) => api.patch<AiPack>(`/v1/platform/ai/packs/${encodeURIComponent(id)}`, body),
+    prices: (kind: AiProviderKind, signal?: AbortSignal) => api.get<AiPriceTable>(`/v1/platform/ai/providers/${kind.toLowerCase()}/prices`, undefined, signal),
+    refreshPrices: (kind: AiProviderKind) => api.post<AiPriceTable>(`/v1/platform/ai/providers/${kind.toLowerCase()}/prices/refresh`, {}),
+    setPrice: (kind: AiProviderKind, model: string, body: AiModelPrice) =>
+      api.put<AiPriceTable>(`/v1/platform/ai/providers/${kind.toLowerCase()}/prices/${encodeURIComponent(model)}`, body),
+    officialPrice: (kind: AiProviderKind, model: string) =>
+      api.post<AiPriceTable>(`/v1/platform/ai/providers/${kind.toLowerCase()}/prices/${encodeURIComponent(model)}/official`, {}),
   },
 
   // ── the dashboard ──
@@ -279,6 +335,29 @@ export const platformApi = {
   },
   payments: {
     list: (q: PaymentQuery = {}, signal?: AbortSignal) => api.get<Paged<PaymentRow>>('/v1/platform/payments', { ...q }, signal),
+    totals: (q: { from?: string; to?: string } = {}) => api.get<PaymentTotals>('/v1/platform/payments/totals', { ...q }),
+    get: (id: string) => api.get<PaymentDetail>(`/v1/platform/payments/${encodeURIComponent(id)}`),
+    recheck: (id: string) => api.post<RecheckResult>(`/v1/platform/payments/${encodeURIComponent(id)}/recheck`, {}),
+    refund: (id: string, body: { amountMinor?: number; reason: string }) =>
+      api.post<RefundResult>(`/v1/platform/payments/${encodeURIComponent(id)}/refund`, body),
+  },
+  subscriptions: {
+    list: (q: { q?: string; status?: SubscriptionStatusFilter; page?: number; limit?: number } = {}, signal?: AbortSignal) =>
+      api.get<Paged<SubscriptionRow>>('/v1/platform/subscriptions', { ...q }, signal),
+    get: (userId: string) => api.get<AccountSubscription>(`/v1/platform/subscriptions/${encodeURIComponent(userId)}`),
+    give: (userId: string, body: GivePlanInput) =>
+      api.post<AccountSubscription>(`/v1/platform/subscriptions/${encodeURIComponent(userId)}/give`, body),
+  },
+  periods: {
+    revoke: (id: string, reason: string) => api.post<PeriodView>(`/v1/platform/subscription-periods/${encodeURIComponent(id)}/revoke`, { reason }),
+    restore: (id: string) => api.post<PeriodView>(`/v1/platform/subscription-periods/${encodeURIComponent(id)}/restore`, {}),
+    end: (id: string, body: { endsAt: string; reason: string }) =>
+      api.post<PeriodView>(`/v1/platform/subscription-periods/${encodeURIComponent(id)}/end`, body),
+  },
+  events: {
+    list: (q: EventQuery = {}, signal?: AbortSignal) => api.get<Paged<ActivityEvent>>('/v1/platform/events', { ...q }, signal),
+    summary: (q: { from?: string; to?: string } = {}) => api.get<EventSummary>('/v1/platform/events/summary', { ...q }),
+    names: () => api.get<{ name: string; label: string; category: EventCategory }[]>('/v1/platform/events/names'),
   },
   paymentMode: {
     get: () => api.get<PaymentModeView>('/v1/platform/payment-mode'),

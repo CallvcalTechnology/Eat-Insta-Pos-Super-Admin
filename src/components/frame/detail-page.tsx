@@ -111,7 +111,7 @@ export function SectionCard({
 }
 
 /** Label and value rows, the same on every record page. */
-export function Facts({ rows }: { rows: ReadonlyArray<{ label: string; value: React.ReactNode; hint?: string }> }) {
+export function Facts({ rows }: { rows: ReadonlyArray<{ label: string; value: React.ReactNode; hint?: React.ReactNode }> }) {
   return (
     <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[13rem_1fr]">
       {rows.map((r) => (

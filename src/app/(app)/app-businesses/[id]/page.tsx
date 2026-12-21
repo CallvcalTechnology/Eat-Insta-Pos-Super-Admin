@@ -9,6 +9,7 @@ import * as React from 'react';
 import { useParams } from 'next/navigation';
 import { KeyRound } from 'lucide-react';
 import { DetailPage, Facts, SectionCard } from '@/components/frame/detail-page';
+import { GeoCredit, IpPlaceText } from '@/components/geo/ip-place';
 import { RecordLink } from '@/components/shell/record-link';
 import { VerificationBadge } from '@/components/status/badges';
 import { Badge } from '@/components/ui/badge';
@@ -127,6 +128,17 @@ function StoreFacts({ store: s }: { store: AppBusinessDetail }) {
           { label: 'FSSAI', value: displayText(s.fssaiNo) },
           { label: 'Time zone', value: displayText(s.timezone) },
           { label: 'Registered', value: formatDateTime(s.registeredAt) },
+          {
+            label: 'Registered from',
+            value: <IpPlaceText place={s.registeredFrom} />,
+            hint: s.registeredFrom ? (
+              <>
+                the phone’s IP, approximate · <GeoCredit />
+              </>
+            ) : (
+              'not recorded'
+            ),
+          },
           { label: 'Last update from the phone', value: formatDateTime(s.updatedAt) },
           {
             label: 'Store ID',

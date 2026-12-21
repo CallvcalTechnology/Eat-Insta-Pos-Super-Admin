@@ -14,7 +14,7 @@ import { ErrorState, LoadingState } from '@/components/ui/states';
 import type { AdminSettings, AdminSettingsChange } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
 import { useAdminSettings, useSaveSettings } from '@/lib/hooks/admin-management';
-import { MailSettingsPanel } from './mail-settings';
+import { MailSettingsPanel } from '@/components/admin/mail-settings';
 
 const TABS = [
   { id: 'security', label: 'Security', icon: ShieldCheck },

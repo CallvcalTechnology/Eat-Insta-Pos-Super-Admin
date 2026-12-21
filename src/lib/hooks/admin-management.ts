@@ -11,6 +11,8 @@ import type {
   AdminListQuery,
   AdminSettingsChange,
   MailSettingsChange,
+  ServerSettingsChange,
+  ServerSettingTestable,
   AdminUpdate,
   ApiLogQuery,
   AuditQuery,
@@ -175,6 +177,49 @@ export function useSaveSettings() {
 
 // ── email (Amazon SES) ──
 
+export function useServerSettings() {
+  return useQuery({ queryKey: ['server-settings'], queryFn: platformApi.serverSettings.get });
+}
+
+export function useSaveServerSettings() {
+  const refresh = useRefresh('server-settings');
+  return useMutation({
+    mutationFn: (changes: ServerSettingsChange) => platformApi.serverSettings.update(changes),
+    onSuccess: () => {
+      refresh();
+      toast.success('Saved. Restart the server to apply.');
+    },
+    onError: failed,
+  });
+}
+
+export function useTestServerSettings() {
+  const refresh = useRefresh('server-settings');
+  return useMutation({
+    mutationFn: (group: ServerSettingTestable) => platformApi.serverSettings.test(group),
+    onSuccess: (s, group) => {
+      refresh();
+      const t = s.groups.find((g) => g.id === group)?.lastTest;
+      if (t?.ok) toast.success('The provider accepted the saved settings');
+      else toast.error(t?.error ?? 'The test failed');
+    },
+    onError: failed,
+  });
+}
+
+export function useRestartServer() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => platformApi.serverSettings.restart(),
+    onSuccess: () => {
+      toast.success('Restarting. The console reconnects in a few seconds.');
+      // Ask again once the new server is up.
+      setTimeout(() => void qc.invalidateQueries({ queryKey: ['server-settings'] }), 8000);
+    },
+    onError: failed,
+  });
+}
+
 export function useMailSettings() {
   return useQuery({ queryKey: ['mail-settings'], queryFn: platformApi.mailSettings.get });
 }
@@ -186,6 +231,19 @@ export function useSaveMailSettings() {
     onSuccess: () => {
       refresh();
       toast.success('Email settings saved');
+    },
+    onError: failed,
+  });
+}
+
+export function useCheckMail() {
+  const refresh = useRefresh('mail-settings');
+  return useMutation({
+    mutationFn: () => platformApi.mailSettings.check(),
+    onSuccess: (s) => {
+      refresh();
+      if (s.lastTest?.ok) toast.success('The credentials work');
+      else toast.error('The credentials did not work');
     },
     onError: failed,
   });

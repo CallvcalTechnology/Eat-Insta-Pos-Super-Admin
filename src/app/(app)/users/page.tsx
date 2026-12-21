@@ -13,6 +13,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { ExportButton } from "@/components/admin/export-button";
+import { GeoCredit, IpPlaceText } from "@/components/geo/ip-place";
 import { ListPage } from "@/components/frame/list-page";
 import { AddUserDrawer } from "@/components/users/add-user-drawer";
 import {
@@ -33,6 +34,7 @@ import {
   displayText,
   formatCount,
   formatDate,
+  placeText,
   relativeTime,
 } from "@/lib/format";
 import { useUsers, useUserStatus } from "@/lib/hooks/business-management";
@@ -161,6 +163,8 @@ export default function UsersPage() {
                 Installs: u.installs,
                 "Last sign-in": u.lastLoginAt,
                 Created: u.createdAt,
+                "Signed up from": u.signupPlace ? placeText(u.signupPlace) : null,
+                "Sign-up IP": u.signupPlace?.ip ?? null,
                 Account:
                   u.origin === "EATINSTA"
                     ? "Added by Eatinsta"
@@ -195,6 +199,9 @@ export default function UsersPage() {
               </TH>
               <TH className="hidden lg:table-cell">Last sign-in</TH>
               <TH className="hidden xl:table-cell">Created</TH>
+              <TH className="hidden xl:table-cell">
+                Signed up from <GeoCredit compact />
+              </TH>
               <TH className="w-12" align="right">
                 <span className="sr-only">Actions</span>
               </TH>
@@ -238,6 +245,9 @@ export default function UsersPage() {
                 </TD>
                 <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted xl:table-cell">
                   {formatDate(u.createdAt)}
+                </TD>
+                <TD className="hidden max-w-56 text-[12px] text-fg-muted xl:table-cell">
+                  <IpPlaceText place={u.signupPlace} />
                 </TD>
                 <TD align="right">
                   <RowMenu label={`Actions for ${displayText(u.name)}`}>

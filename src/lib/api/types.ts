@@ -80,7 +80,9 @@ export type AdminCapability =
   | 'team'
   | 'settings'
   | 'subscriptions'
-  | 'marketing';
+  | 'marketing'
+  | 'ai'
+  | 'events';
 
 export interface AdminRoleRef {
   id: string;
@@ -228,35 +230,93 @@ export interface AdminSettings {
 
 export type AdminSettingsChange = Partial<Omit<AdminSettings, 'updatedAt'>>;
 
-/** Email sending through Amazon SES (GET /v1/platform/mail-settings). The secret is never sent back. */
+/** One server setting (GET /v1/platform/server-settings). A secret's value is never sent back. */
+export interface ServerSetting {
+  name: string;
+  label: string;
+  help: string;
+  kind: 'text' | 'list' | 'url' | 'number' | 'bool' | 'secret' | 'pem' | 'json';
+  secret: boolean;
+  /** Plain settings only. */
+  value: string | null;
+  saved: boolean;
+  /** A secret's last four characters, or a JSON key's service account address. */
+  hint: string | null;
+  unreadable: boolean;
+  defaultText: string | null;
+  generated: boolean;
+  /** Saved after the server started: applies on restart. */
+  pending: boolean;
+  updatedAt: string | null;
+}
+
+export type ServerSettingGroupId = 'security' | 'web' | 'google' | 'apple' | 'googlePlay' | 'razorpay' | 'email' | 'installs' | 'sync' | 'backup';
+export type ServerSettingTestable = 'razorpay' | 'apple' | 'googlePlay';
+
+export interface ServerSettings {
+  bootedAt: string;
+  restartPending: boolean;
+  canRestart: boolean;
+  key: { source: 'env' | 'file' | 'derived'; file: string | null };
+  groups: Array<{
+    id: ServerSettingGroupId;
+    label: string;
+    description: string;
+    testable: boolean;
+    lastTest: { at: string; ok: boolean; error: string | null } | null;
+    settings: ServerSetting[];
+  }>;
+}
+
+/** NAME → new value, or null to clear it. Names left out are kept. */
+export type ServerSettingsChange = Record<string, string | null>;
+
+export type MailProvider = 'SES' | 'SMTP';
+export type SmtpSecurity = 'TLS' | 'STARTTLS' | 'NONE';
+
+/** How the server sends email (GET /v1/platform/mail-settings): SMTP or Amazon SES. Secrets are never sent back. */
 export interface MailSettings {
   enabled: boolean;
-  provider: 'SES';
-  region: string | null;
+  provider: MailProvider;
   fromEmail: string | null;
   fromName: string | null;
   replyTo: string | null;
+  region: string | null;
   /** Last 4 characters of the saved access key ID; null: the server's own AWS role is used. */
   accessKeyIdEnding: string | null;
   secretSaved: boolean;
   /** The saved secret can't be opened on this server (its key changed): enter it again. */
   secretUnreadable: boolean;
+  smtpHost: string | null;
+  smtpPort: number | null;
+  smtpSecurity: SmtpSecurity;
+  smtpUser: string | null;
+  smtpPasswordSaved: boolean;
+  smtpPasswordUnreadable: boolean;
   /** What sends mail right now. */
-  sendingWith: 'SES' | 'SMTP_ENV' | 'NONE';
-  lastTest: { at: string; ok: boolean; error: string | null } | null;
+  sendingWith: 'SES' | 'SMTP' | 'SMTP_ENV' | 'NONE';
+  lastTest: { at: string; ok: boolean; error: string | null; note?: string | null } | null;
   updatedAt: string;
 }
 
 export interface MailSettingsChange {
   enabled?: boolean;
-  region?: string | null;
+  provider?: MailProvider;
   fromEmail?: string | null;
   fromName?: string | null;
   replyTo?: string | null;
+  region?: string | null;
   /** Null removes the saved key and secret. */
   accessKeyId?: string | null;
   /** Left out keeps the saved secret. */
   secretAccessKey?: string;
+  smtpHost?: string | null;
+  smtpPort?: number | null;
+  smtpSecurity?: SmtpSecurity;
+  /** Null removes the saved user and password. */
+  smtpUser?: string | null;
+  /** Left out keeps the saved password. */
+  smtpPassword?: string;
 }
 
 // ── the dashboard ──
@@ -514,6 +574,8 @@ export interface UserSummary {
   /** The offline stores this person verified on a phone. */
   stores: number;
   lastLoginAt: string | null;
+  /** Where the self sign-up came from: its IP and that IP's approximate place. Null when not recorded. */
+  signupPlace: IpPlace | null;
   createdAt: string;
   origin: UserOrigin;
   billing: BillingMode;
@@ -597,7 +659,8 @@ export type BillingMode = 'IN_APP' | 'MANUAL';
 export type StorePaymentMode = 'OFF' | 'OPTIONAL' | 'REQUIRED';
 export type PaymentStatus = 'CREATED' | 'PAID' | 'FAILED' | 'REFUNDED';
 export type PlanPeriod = 'MONTH' | 'YEAR' | 'LIFETIME';
-export type PaymentProvider = 'RAZORPAY' | 'APPLE' | 'GOOGLE_PLAY';
+/** MANUAL: given or recorded by our admin in the console (cash, bank transfer, a free month). */
+export type PaymentProvider = 'RAZORPAY' | 'APPLE' | 'GOOGLE_PLAY' | 'MANUAL';
 export type AndroidIndiaBilling = 'PLAY_AND_RAZORPAY' | 'RAZORPAY_ONLY' | 'PLAY_ONLY';
 
 export interface Plan {
@@ -616,6 +679,9 @@ export interface Plan {
   googleProductId: string | null;
   popular: boolean;
   sortOrder: number;
+  /** AI assistant questions per day and per month; null uses the AI settings' defaults. */
+  aiDailyQuestions: number | null;
+  aiMonthlyQuestions: number | null;
   archivedAt: string | null;
 }
 
@@ -631,6 +697,8 @@ export interface PlanInput {
   googleProductId?: string | null;
   popular?: boolean;
   sortOrder?: number;
+  aiDailyQuestions?: number | null;
+  aiMonthlyQuestions?: number | null;
 }
 
 export interface Payment {
@@ -673,6 +741,8 @@ export interface PaymentRow extends Payment {
 export interface PaymentQuery {
   q?: string;
   status?: PaymentStatus;
+  provider?: PaymentProvider;
+  userId?: string;
   from?: string;
   to?: string;
   page?: number;
@@ -1260,7 +1330,18 @@ export interface AppBusinessSummary {
   ownerPinSet: boolean;
   lastBackupAt: string | null;
   registeredAt: string;
+  /** Where the phone was when it registered the store, by its IP. Null when not recorded. */
+  registeredFrom: IpPlace | null;
   updatedAt: string;
+}
+
+/** An IP and its approximate place (a DB-IP City Lite lookup on the server). */
+export interface IpPlace {
+  ip: string;
+  /** ISO 3166-1 alpha-2, e.g. "IN". */
+  country: string | null;
+  region: string | null;
+  city: string | null;
 }
 
 export interface AppBusinessPinReset {
@@ -1297,4 +1378,278 @@ export interface AppBusinessDetail extends AppBusinessSummary {
     lastCheckInAt: string;
   }>;
   pinResets: AppBusinessPinReset[];
+}
+
+// ── the AI assistant (/v1/platform/ai) ──
+
+export type AiProviderKind = 'ANTHROPIC';
+export type AiEffort = 'low' | 'medium' | 'high';
+
+export interface AiModelPrice {
+  /** USD per million tokens. */
+  input: number;
+  output: number;
+  cacheRead: number;
+  /** Writing to the 5-minute prompt cache. */
+  cacheWrite: number;
+}
+
+/** Where a model's price came from (pos-backend ai_model_prices, D63). */
+export type AiPriceSource = 'SEED' | 'OFFICIAL' | 'ADMIN';
+
+export interface AiModelPriceRow extends AiModelPrice {
+  model: string;
+  displayName: string;
+  source: AiPriceSource;
+  /** The last time the official page was read and agreed. */
+  checkedAt: string | null;
+  changedAt: string;
+  /** The provider card's chosen model. */
+  inUse: boolean;
+}
+
+export interface AiPriceTable {
+  provider: AiProviderKind;
+  sourceUrl: string;
+  refreshEveryHours: number;
+  lastRun: { at: string; outcome: 'OK' | 'FAILED'; found: number; changed: number; added: number; message: string | null } | null;
+  lastOkAt: string | null;
+  items: AiModelPriceRow[];
+}
+
+export interface AiProviderCard {
+  kind: AiProviderKind;
+  name: string;
+  active: boolean;
+  keySaved: boolean;
+  /** The key's last four characters; the key itself is never sent. */
+  keyEnding: string | null;
+  keyUnreadable: boolean;
+  model: string | null;
+  suggestedModel: string;
+  price: AiModelPrice | null;
+  priceInputPerMTok: number | null;
+  priceOutputPerMTok: number | null;
+  lastTest: { at: string; ok: boolean; error: string | null; latencyMs: number | null } | null;
+  updatedAt: string | null;
+}
+
+export interface AiSettings {
+  enabled: boolean;
+  defaultDailyQuestions: number;
+  defaultMonthlyQuestions: number;
+  maxStepsPerQuestion: number;
+  effort: AiEffort;
+  maxOutputTokens: number;
+  usdInrPaise: number;
+  ready: boolean;
+  providers: AiProviderCard[];
+  updatedAt: string;
+}
+
+export type AiSettingsChange = Partial<
+  Pick<AiSettings, 'enabled' | 'defaultDailyQuestions' | 'defaultMonthlyQuestions' | 'maxStepsPerQuestion' | 'effort' | 'maxOutputTokens' | 'usdInrPaise'>
+>;
+
+export interface AiProviderChange {
+  active?: boolean;
+  /** Null removes the saved key. */
+  apiKey?: string | null;
+  model?: string | null;
+  priceInputPerMTok?: number | null;
+  priceOutputPerMTok?: number | null;
+}
+
+export interface AiModelOption {
+  id: string;
+  displayName: string;
+  createdAt: string | null;
+  price: AiModelPrice | null;
+}
+
+export interface AiUsageReport {
+  from: string;
+  to: string;
+  usdInrPaise: number;
+  totals: {
+    questions: number;
+    accounts: number;
+    calls: number;
+    failedCalls: number;
+    refusedCalls: number;
+    inputTokens: number;
+    outputTokens: number;
+    cacheReadTokens: number;
+    cacheWriteTokens: number;
+    /** Millionths of a US dollar. */
+    costMicroUsd: number;
+    unpricedCalls: number;
+  };
+  byDay: Array<{ date: string; questions: number; calls: number; costMicroUsd: number }>;
+  byModel: Array<{ model: string; calls: number; inputTokens: number; outputTokens: number; costMicroUsd: number }>;
+  topAccounts: Array<{ userId: string; name: string | null; email: string | null; questions: number; costMicroUsd: number; lastAskedAt: string }>;
+  recentFailures: Array<{ at: string; model: string; outcome: 'ERROR' | 'REFUSED'; error: string | null; email: string | null }>;
+  /** Question packs paid for in the range, and questions asked from packs. Absent on an older server. */
+  packs?: { sold: number; revenueMinor: number; questionsSold: number; questionsUsed: number };
+}
+
+/** A prepaid pack of AI questions an owner buys once the plan's limit is used up. */
+export interface AiPack {
+  id: string;
+  name: string;
+  questions: number;
+  /** Paise, GST included. */
+  priceMinor: number;
+  currency: 'INR';
+  active: boolean;
+  sortOrder: number;
+  updatedAt: string;
+  /** The consumable product in App Store Connect / Play Console; null: not sold there. */
+  appleProductId: string | null;
+  googleProductId: string | null;
+  /** Paid purchases, and what they brought in (paise). */
+  sold: number;
+  revenueMinor: number;
+}
+
+export interface AiPackInput {
+  name: string;
+  questions: number;
+  priceMinor: number;
+  active?: boolean;
+  sortOrder?: number;
+  appleProductId?: string | null;
+  googleProductId?: string | null;
+}
+
+// ── Admin control of payments and plans (pos-backend billing-admin.service.ts, D62) ──
+
+export interface PeriodView {
+  id: string;
+  paymentId: string;
+  planName: string;
+  provider: PaymentProvider;
+  startsAt: string;
+  /** Null for a lifetime period. */
+  endsAt: string | null;
+  lifetime: boolean;
+  revokedAt: string | null;
+  revokedReason: string | null;
+  /** The end the payment bought, when an admin moved it. */
+  originalEndsAt: string | null;
+  state: 'RUNNING' | 'UPCOMING' | 'ENDED' | 'REVOKED';
+}
+
+export interface PaymentDetail extends PaymentRow {
+  user: PaymentRow['user'] & { billing: BillingMode };
+  storeProductId: string | null;
+  couponCode: string | null;
+  listPriceMinor: number | null;
+  discountMinor: number;
+  refundReason: string | null;
+  refundedMinor: number | null;
+  recordedByName: string | null;
+  adminNote: string | null;
+  paidPeriod: PeriodView | null;
+  can: { recheck: boolean; refund: boolean; refundableMinor: number };
+}
+
+export interface RecheckResult {
+  outcome: 'CREDITED' | 'ALREADY' | 'NOT_PAID' | 'MISMATCH';
+  gatewayStatuses: string[];
+  payment: PaymentDetail;
+}
+
+export interface RefundResult {
+  refundedMinor: number;
+  whole: boolean;
+  refundStatus: string;
+  payment: PaymentDetail;
+}
+
+export type PlanTier = 'FREE' | 'OFFLINE' | 'CLOUD';
+
+export interface SubscriptionRow {
+  user: { id: string; name: string; email: string | null; billing: BillingMode };
+  lifetime: boolean;
+  cloudUntil: string | null;
+  tier: PlanTier;
+  latestPlan: string | null;
+  paidMinor: number;
+  refundedMinor: number;
+  payments: number;
+  lastPaidAt: string | null;
+}
+
+export type SubscriptionStatusFilter = 'CLOUD' | 'EXPIRING' | 'LIFETIME' | 'LAPSED';
+
+export interface AccountSubscription {
+  user: { id: string; name: string; email: string | null; billing: BillingMode; deleted: boolean };
+  /** What the app is told now. */
+  access: { tier: PlanTier; offlineForLife: boolean; cloudUntil: string | null };
+  periods: PeriodView[];
+  payments: (PaymentRow & { adminNote: string | null; recordedByName: string | null })[];
+}
+
+export interface GivePlanInput {
+  planId: string;
+  period: PlanPeriod;
+  amountMinor: number;
+  note: string;
+}
+
+export interface PaymentTotals {
+  from: string;
+  to: string;
+  paid: { count: number; grossMinor: number };
+  refunded: { count: number; amountMinor: number };
+  unfinished: number;
+  byProvider: { provider: PaymentProvider; count: number; grossMinor: number }[];
+  byPlan: { planName: string; period: PlanPeriod; count: number; grossMinor: number }[];
+  now: { cloud: number; lifetime: number; expiringIn7Days: number };
+}
+
+// ── Activity events (pos-backend events.service.ts) ──
+
+export type EventSource = 'SERVER' | 'APP' | 'ADMIN';
+export type EventCategory = 'account' | 'subscription' | 'payment' | 'app' | 'admin';
+
+export interface ActivityEvent {
+  id: string;
+  at: string;
+  /** When the phone says it happened (app events). */
+  occurredAt: string | null;
+  name: string;
+  label: string;
+  category: EventCategory;
+  source: EventSource;
+  user: { id: string; name: string; email: string | null } | null;
+  installId: string | null;
+  storeName: string | null;
+  paymentId: string | null;
+  platform: string | null;
+  appVersion: string | null;
+  actorName: string | null;
+  props: Record<string, string | number | boolean | null>;
+}
+
+export interface EventQuery {
+  q?: string;
+  name?: string;
+  category?: EventCategory;
+  source?: EventSource;
+  userId?: string;
+  installId?: string;
+  paymentId?: string;
+  from?: string;
+  to?: string;
+  page?: number;
+  limit?: number;
+}
+
+export interface EventSummary {
+  from: string;
+  to: string;
+  events: { name: string; label: string; category: EventCategory; count: number; people: number }[];
+  funnel: { step: string; label: string; people: number }[];
 }

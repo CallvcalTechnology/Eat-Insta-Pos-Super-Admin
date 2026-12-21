@@ -16,6 +16,7 @@ import { Avatar } from '@/components/shell/avatar';
 import { useShell } from '@/components/shell/shell-context';
 import { Tooltip } from '@/components/ui/tooltip';
 import { browserStore } from '@/lib/browser-store';
+import { buildLabel } from '@/lib/build-info';
 import { displayText } from '@/lib/format';
 import { activeNavItem, isGroup, navFor, type NavGroup, type NavItem } from '@/lib/nav';
 import { cn } from '@/lib/utils';
@@ -32,7 +33,8 @@ export function Sidebar() {
   const collapsed = collapsedStore.use() === '1';
   const toggle = () => collapsedStore.set(collapsed ? '0' : '1');
   const active = activeNavItem(usePathname())?.href ?? null;
-  const entries = React.useMemo(() => navFor(shell?.me.permissions ?? []), [shell?.me.permissions]);
+  const version = buildLabel();
+  const entries = React.useMemo(() => navFor(shell?.me.permissions ?? [], shell?.me.role.isSuperAdmin ?? false), [shell?.me.permissions, shell?.me.role.isSuperAdmin]);
 
   // Groups start open; one the admin closed stays closed until they open a page inside it.
   const [closed, setClosed] = React.useState<Record<string, boolean>>({});
@@ -111,7 +113,7 @@ export function Sidebar() {
       </nav>
 
       {collapsed ? (
-        <div className="flex shrink-0 flex-col items-center gap-1 border-t border-border p-2.5">
+        <div className="flex shrink-0 flex-col items-center gap-1 border-t border-border p-2.5" title={version || undefined}>
           <button
             type="button"
             onClick={() => void shell?.signOut()}
@@ -135,6 +137,11 @@ export function Sidebar() {
           <div className="min-w-0 flex-1">
             <p className="truncate text-[13px] font-semibold text-fg">{displayText(shell.me.name)}</p>
             <p className="truncate text-[11px] text-fg-muted">{displayText(shell.me.role.name)}</p>
+            {version ? (
+              <p className="truncate font-mono text-[10px] text-fg-subtle" data-testid="build-version">
+                {version}
+              </p>
+            ) : null}
           </div>
           <button
             type="button"
