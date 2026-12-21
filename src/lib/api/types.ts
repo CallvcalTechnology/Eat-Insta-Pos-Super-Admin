@@ -1295,7 +1295,7 @@ export type ProgramChange = Partial<Omit<ProgramSettings, 'updatedAt'>>;
 
 export type MarketingPeriod = '7d' | '30d' | '90d' | 'all';
 
-// ── Referrals and wallets (backend DECISIONS D68) ──
+// ── Referrals and wallets (backend DECISIONS D69) ──
 
 export type ReferralApp = 'IQ' | 'LABH';
 

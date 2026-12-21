@@ -232,7 +232,7 @@ describe("Payouts and refunds", () => {
   });
 });
 
-describe("Referrals and wallet (backend D68)", () => {
+describe("Referrals and wallet (backend D69)", () => {
   it("the wallet shows what is owed, each entry with its balance, and an amount taken needs a reason", async () => {
     answer = (c) =>
       c.method === "POST"

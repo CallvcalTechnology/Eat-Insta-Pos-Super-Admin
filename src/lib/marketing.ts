@@ -119,7 +119,7 @@ export function toNumber(text: string): number | null {
 /** Today in India, YYYY-MM-DD: the default "paid on". */
 export const todayInIndia = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
 
-// ── Referrals and wallets (backend D68) ──
+// ── Referrals and wallets (backend D69) ──
 
 export const APP_LABEL: Record<ReferralApp, string> = { IQ: 'EatInsta POS IQ', LABH: 'Labh IQ POS' };
 export const APP_SHORT: Record<ReferralApp, string> = { IQ: 'IQ', LABH: 'Labh' };
