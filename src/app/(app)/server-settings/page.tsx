@@ -19,6 +19,7 @@ import {
   FlaskConical,
   Globe,
   Image as ImageIcon,
+  ImagePlus,
   KeyRound,
   Mail,
   RefreshCw,
@@ -59,6 +60,7 @@ const ICONS: Record<ServerSettingGroupId, LucideIcon> = {
   sync: RefreshCw,
   backup: Archive,
   storage: ImageIcon,
+  images: ImagePlus,
 };
 
 export default function ServerSettingsPage() {
