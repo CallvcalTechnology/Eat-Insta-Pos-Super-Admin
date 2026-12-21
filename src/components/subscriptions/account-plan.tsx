@@ -52,6 +52,9 @@ export function AccountPlan({ userId }: { userId: string }) {
           rows={[
             { label: "What the app allows", value: <TierBadge tier={s.access.tier} /> },
             { label: "One-time plan", value: s.access.offlineForLife ? "Yes, for life" : "No" },
+            ...(s.lockedPages
+              ? [{ label: "Locked pages in the app", value: s.lockedPages.length === 0 ? "None" : s.lockedPages.map(pageLabel).join(", ") }]
+              : []),
             {
               label: "Monthly / yearly paid until",
               value: s.access.cloudUntil ? formatDate(s.access.cloudUntil) : "—",
@@ -132,6 +135,20 @@ export function AccountPlan({ userId }: { userId: string }) {
     </>
   );
 }
+
+const PAGE_LABELS: Record<string, string> = {
+  REPORTS: "Reports",
+  EARNINGS: "Earnings",
+  ANALYTICS: "Home analytics",
+  PURCHASE_ORDERS: "Purchase orders",
+  INVENTORY: "Inventory",
+  CUSTOMERS: "Customers",
+  LOYALTY: "Loyalty",
+  AI_ASSISTANT: "AI assistant",
+  KITCHEN_DISPLAY: "Kitchen display",
+  LABEL_PRINTING: "Label printing",
+};
+const pageLabel = (key: string) => PAGE_LABELS[key] ?? key;
 
 function PaymentsCard({ payments }: { payments: AccountSubscription["payments"] }) {
   return (

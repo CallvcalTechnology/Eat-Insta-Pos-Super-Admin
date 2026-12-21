@@ -6,7 +6,7 @@
 
 import * as React from "react";
 import { toast } from "sonner";
-import { Archive, Clapperboard, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Archive, Clapperboard, Lock, Pencil, Plus, RotateCcw } from "lucide-react";
 import { ListPage } from "@/components/frame/list-page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,7 @@ import { Toggle } from "@/components/ui/toggle";
 import { rupees } from "@/lib/analytics/format";
 import type {
   AndroidIndiaBilling,
+  LockablePage,
   Plan,
   PlanInput,
   StorePaymentMode,
@@ -28,10 +29,12 @@ import { formErrors } from "@/lib/describe-error";
 import { displayText } from "@/lib/format";
 import {
   useAppPurchase,
+  usePageLocks,
   usePaymentMode,
   usePlanArchive,
   usePlans,
   useSaveAppPurchase,
+  useSavePageLocks,
   useSavePlan,
   useSetPaymentMode,
 } from "@/lib/hooks/subscriptions";
@@ -52,6 +55,7 @@ export default function PlansPage() {
   const archive = usePlanArchive();
   const [editing, setEditing] = React.useState<Plan | "new" | null>(null);
   const [purchaseSettings, setPurchaseSettings] = React.useState(false);
+  const [pageLocks, setPageLocks] = React.useState(false);
   const rows = (query.data ?? []).filter((p) =>
     status === "archived" ? p.archivedAt !== null : p.archivedAt === null,
   );
@@ -87,6 +91,9 @@ export default function PlansPage() {
               onValueChange={(v) => setMode.mutate(v as StorePaymentMode)}
               options={MODES}
             />
+            <Button onClick={() => setPageLocks(true)}>
+              <Lock /> Locked pages
+            </Button>
             <Button onClick={() => setPurchaseSettings(true)}>
               <Clapperboard /> App purchase
             </Button>
@@ -210,6 +217,9 @@ export default function PlansPage() {
           </tbody>
         </Table>
       </ListPage>
+      {pageLocks ? (
+        <PageLocksDialog onClose={() => setPageLocks(false)} />
+      ) : null}
       {purchaseSettings ? (
         <AppPurchaseDialog onClose={() => setPurchaseSettings(false)} />
       ) : null}
@@ -637,6 +647,77 @@ function AppPurchaseDialog({ onClose }: { onClose: () => void }) {
               disabled={!current.data || !videoOk}
               loading={save.isPending}
             >
+              Save
+            </Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const LOCK_CHOICES: ReadonlyArray<{ value: "locked" | "open"; label: string }> = [
+  { value: "locked", label: "Locked until paid" },
+  { value: "open", label: "Open to everyone" },
+];
+
+/**
+ * The app's pages locked for an owner who has not paid (pos-backend D74). The server decides who
+ * has paid: any one-time (lifetime), monthly or yearly plan, a plan given by hand, Manual billing,
+ * or New store payment Off opens every page. Phones hear a change at their next check-in.
+ */
+function PageLocksDialog({ onClose }: { onClose: () => void }) {
+  const current = usePageLocks();
+  const save = useSavePageLocks();
+  const [chosen, setChosen] = React.useState<Partial<Record<LockablePage, boolean>>>({});
+  const pages = current.data?.pages ?? [];
+  const isLocked = (key: LockablePage, server: boolean) => chosen[key] ?? server;
+
+  function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!current.data || save.isPending) return;
+    save.mutate(
+      pages.filter((p) => isLocked(p.key, p.locked)).map((p) => p.key),
+      { onSuccess: onClose },
+    );
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent size="md" eyebrow="Plans" title="Locked pages">
+        <form onSubmit={submit} className="space-y-3">
+          <p className="text-[13px] text-fg-muted">
+            Pages a store owner cannot open until they buy a plan. Anyone with a one-time, monthly
+            or yearly plan, or a plan you gave, sees every page. Staff phones follow their owner.
+          </p>
+          {current.isLoading ? (
+            <p className="text-[13px] text-fg-muted">Loading…</p>
+          ) : current.isError ? (
+            <p className="text-[13px] text-danger">Could not load the pages. Please try again.</p>
+          ) : (
+            <div className="divide-y divide-border rounded-md border border-border">
+              {pages.map((p) => (
+                <div key={p.key} className="flex items-center justify-between gap-3 px-3 py-2">
+                  <label htmlFor={`lock-${p.key}`} className="text-[13px] font-medium">
+                    {p.label}
+                  </label>
+                  <Select
+                    id={`lock-${p.key}`}
+                    className="w-48"
+                    value={isLocked(p.key, p.locked) ? "locked" : "open"}
+                    disabled={save.isPending}
+                    onValueChange={(v) => setChosen((c) => ({ ...c, [p.key]: v === "locked" }))}
+                    options={LOCK_CHOICES}
+                  />
+                </div>
+              ))}
+            </div>
+          )}
+          <div className="flex justify-end gap-2 pt-1">
+            <Button type="button" onClick={onClose} disabled={save.isPending}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" disabled={!current.data} loading={save.isPending}>
               Save
             </Button>
           </div>

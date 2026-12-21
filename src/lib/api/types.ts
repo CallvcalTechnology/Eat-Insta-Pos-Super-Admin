@@ -879,6 +879,24 @@ export interface PaymentModeView {
   activePlans: number;
 }
 
+/** An app page our admin may lock until the owner pays (pos-backend D74). */
+export type LockablePage =
+  | "REPORTS"
+  | "EARNINGS"
+  | "ANALYTICS"
+  | "PURCHASE_ORDERS"
+  | "INVENTORY"
+  | "CUSTOMERS"
+  | "LOYALTY"
+  | "AI_ASSISTANT"
+  | "KITCHEN_DISPLAY"
+  | "LABEL_PRINTING";
+
+/** GET /v1/platform/page-locks: every lockable page, and whether it is locked until paid. */
+export interface PageLocksView {
+  pages: { key: LockablePage; label: string; locked: boolean }[];
+}
+
 /** What the app shows around buying (PUT /v1/platform/app-purchase). */
 export interface AppPurchaseSettings {
   /** A YouTube link or a public https video file; null shows no video page. */
@@ -1684,7 +1702,9 @@ export type SubscriptionStatusFilter = 'CLOUD' | 'EXPIRING' | 'LIFETIME' | 'LAPS
 export interface AccountSubscription {
   user: { id: string; name: string; email: string | null; billing: BillingMode; deleted: boolean };
   /** What the app is told now. */
-  access: { tier: PlanTier; offlineForLife: boolean; cloudUntil: string | null };
+  access: { tier: PlanTier; offlineForLife: boolean; cloudUntil: string | null; unpaidLocks?: LockablePage[] };
+  /** The pages locked for this account now: the unpaid locks while it is Free, else none (D74). */
+  lockedPages?: LockablePage[];
   periods: PeriodView[];
   payments: (PaymentRow & { adminNote: string | null; recordedByName: string | null })[];
 }

@@ -107,6 +107,8 @@ import type {
   Plan,
   PlanInput,
   PaymentModeView,
+  PageLocksView,
+  LockablePage,
   AppPurchaseSettings,
   PaymentQuery,
   PaymentRow,
@@ -335,6 +337,10 @@ export const platformApi = {
   paymentMode: {
     get: () => api.get<PaymentModeView>('/v1/platform/payment-mode'),
     set: (storePaymentMode: StorePaymentMode) => api.put<PaymentModeView>('/v1/platform/payment-mode', { storePaymentMode }),
+  },
+  pageLocks: {
+    get: () => api.get<PageLocksView>('/v1/platform/page-locks'),
+    set: (locked: LockablePage[]) => api.put<PageLocksView>('/v1/platform/page-locks', { locked }),
   },
   appPurchase: {
     get: () => api.get<AppPurchaseSettings>('/v1/platform/app-purchase'),
