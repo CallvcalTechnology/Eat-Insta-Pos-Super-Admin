@@ -8,8 +8,13 @@ import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 
 const bar = (seed: number) => ({ width: `${58 + ((seed * 23) % 34)}%` });
 
-/** A table of grey rows, each as tall as a row with a name and two lines under it. */
-export function SkeletonTable({ cols, rows = 8, lines = 3, label = 'Loading…' }: { cols: number[]; rows?: number; lines?: 1 | 2 | 3; label?: string }) {
+/** A table's shape: its columns' relative widths, and how tall its rows are (a name and two lines, unless said). */
+export interface TableShape {
+  cols: number[];
+  rowHeight?: number;
+}
+
+export function SkeletonTable({ cols, rowHeight = 76, rows = 8, label = 'Loading…' }: TableShape & { rows?: number; label?: string }) {
   const total = cols.reduce((a, b) => a + b, 0);
   return (
     <div role="status" aria-label={label}>
@@ -18,20 +23,22 @@ export function SkeletonTable({ cols, rows = 8, lines = 3, label = 'Loading…' 
           <tr>
             {cols.map((w, c) => (
               <TH key={c} style={{ width: `${(w / total) * 100}%` }}>
-                <Skeleton className="h-2.5 w-14" />
+                {/* The header's own line height. */}
+                <span className="flex h-[17px] items-center">
+                  <Skeleton className="h-2.5 w-14" />
+                </span>
               </TH>
             ))}
           </tr>
         </THead>
         <tbody>
           {Array.from({ length: rows }, (_, r) => (
-            <TR key={r}>
+            <TR key={r} style={{ height: rowHeight }}>
               {cols.map((_, c) => (
                 <TD key={c}>
-                  <div className="space-y-1.5 py-0.5">
-                    {Array.from({ length: c === 0 ? lines : 1 }, (_, l) => (
-                      <Skeleton key={l} className={l === 0 ? 'h-3.5' : 'h-2'} style={bar(r * 7 + c * 5 + l * 3)} />
-                    ))}
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-3.5" style={bar(r * 7 + c * 5)} />
+                    {c === 0 ? <Skeleton className="h-2" style={bar(r * 7 + 3)} /> : null}
                   </div>
                 </TD>
               ))}
@@ -64,9 +71,14 @@ export function SkeletonMetrics({ count = 4 }: { count?: 3 | 4 }) {
         <div key={i} className="flex items-center gap-3 rounded-[14px] border border-border bg-surface px-3.5 py-2.5">
           <Skeleton className="size-10 shrink-0 rounded-[10px]" />
           <div className="min-w-0 flex-1">
+            {/* 19px, then a 4px gap and an 18px line, then 13.75px: MetricCard's own lines. */}
             <Skeleton className="h-[19px] w-16" />
-            <Skeleton className="mt-1 h-[14px] w-24 max-w-full" />
-            <Skeleton className="mt-1 h-[10px] w-20 max-w-full" />
+            <span className="mt-1 flex h-[18px] items-center">
+              <Skeleton className="h-3 w-24 max-w-full" />
+            </span>
+            <span className="flex h-[13.75px] items-center">
+              <Skeleton className="h-2.5 w-20 max-w-full" />
+            </span>
           </div>
         </div>
       ))}

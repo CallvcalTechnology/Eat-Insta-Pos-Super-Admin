@@ -31,7 +31,7 @@ function AppEvents({ businessId }: { businessId: string }) {
   return (
     <SectionCard title="In the app" flush>
       {query.isLoading ? (
-        <SkeletonTable cols={[2, 3, 3, 4, 2]} rows={5} lines={2} label="Loading events…" />
+        <SkeletonTable cols={[2, 3, 3, 4, 2]} rows={5} rowHeight={60} label="Loading events…" />
       ) : query.isError ? (
         <ErrorState description={describeError(query.error)} onRetry={() => void query.refetch()} />
       ) : rows.length === 0 ? (

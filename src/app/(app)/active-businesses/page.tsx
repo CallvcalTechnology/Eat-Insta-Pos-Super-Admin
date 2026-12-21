@@ -70,7 +70,7 @@ export default function ActiveBusinessesPage() {
         </>
       }
       query={query}
-      skeleton={[5, 4, 2, 2, 2, 3, 2]}
+      skeleton={{ cols: [5, 4, 2, 2, 2, 3, 2] }}
       isEmpty={rows.length === 0}
       empty={{
         title: bills ? 'No bills in this range' : 'No check-ins in this range',

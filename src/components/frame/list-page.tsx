@@ -14,7 +14,7 @@
 
 import * as React from 'react';
 import { PageShell } from '@/components/shell/page-shell';
-import { SkeletonTable } from '@/components/frame/skeletons';
+import { SkeletonTable, type TableShape } from '@/components/frame/skeletons';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { describeError } from '@/lib/describe-error';
 import { cn } from '@/lib/utils';
@@ -35,8 +35,8 @@ export interface ListPageProps {
   bare?: boolean;
   /** Figure tiles over the toolbar (Callvcal's ListHeaderBand). */
   band?: React.ReactNode;
-  /** The table's column widths, to draw grey rows of its own shape while the first page loads. */
-  skeleton?: number[];
+  /** The table's shape, to draw grey rows of it while the first page loads. */
+  skeleton?: TableShape;
   /** Beside the search, for a switch that drives the whole page. */
   beside?: React.ReactNode;
   children: React.ReactNode;
@@ -44,7 +44,7 @@ export interface ListPageProps {
 
 export function ListPage({ title, subtitle, actions, search, filters, query, isEmpty, empty, pagination, bare = false, band, skeleton, beside, children }: ListPageProps) {
   const state = query.isLoading ? (
-    skeleton ? <SkeletonTable cols={skeleton} label={`Loading ${title.toLowerCase()}…`} /> : <LoadingState label={`Loading ${title.toLowerCase()}…`} />
+    skeleton ? <SkeletonTable {...skeleton} label={`Loading ${title.toLowerCase()}…`} /> : <LoadingState label={`Loading ${title.toLowerCase()}…`} />
   ) : query.isError ? (
     <ErrorState description={describeError(query.error)} onRetry={() => void query.refetch()} />
   ) : isEmpty ? (

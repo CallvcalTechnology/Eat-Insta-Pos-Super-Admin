@@ -48,7 +48,7 @@ function Figures({ business: b }: { business: BusinessDetail }) {
       ) : (
         <MetricCard icon={Store} label="Outlets" value={formatCount(b.outlets ?? 0)} hint={active} />
       )}
-      <MetricCard icon={Users} tone="info" label="Members" value={b.members === null ? '—' : formatCount(b.members)} hint={b.kind === 'APP' ? 'Its team on the phone' : 'People who can sign in'} />
+      <MetricCard icon={Users} tone="info" label="Members" value={b.members === null ? '—' : formatCount(b.members)} hint={b.kind === 'APP' ? 'Its team on the phone' : 'Active in its team'} />
     </MetricBand>
   );
 }
@@ -109,16 +109,7 @@ function Details({ business: b }: { business: BusinessDetail }) {
   const [asking, setAsking] = React.useState(false);
   const erase = useEraseBusinessDetails(b.id);
   return (
-    <SectionCard
-      title="This business"
-      actions={
-        b.kind === 'APP' && !b.detailsErasedAt ? (
-          <Button size="sm" variant="danger" onClick={() => setAsking(true)}>
-            <Eraser /> Erase business details
-          </Button>
-        ) : null
-      }
-    >
+    <SectionCard title="This business">
       <Facts
         rows={[
           {
@@ -139,6 +130,19 @@ function Details({ business: b }: { business: BusinessDetail }) {
           { label: 'Name', value: displayText(b.name) },
           ...(b.app ? appRows(b, b.app) : webRows(b)),
           { label: 'Business ID', value: <span className="font-mono text-xs">{b.id}</span> },
+          // Last and quiet: it is for an owner's request, and cannot be undone.
+          ...(b.kind === 'APP' && !b.detailsErasedAt
+            ? [
+                {
+                  label: 'On an owner’s request',
+                  value: (
+                    <Button size="sm" onClick={() => setAsking(true)}>
+                      <Eraser /> Erase business details
+                    </Button>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
       <ConfirmDialog

@@ -68,13 +68,6 @@ export default function BusinessesPage() {
             ],
           },
           {
-            label: 'Type',
-            value: categoryId,
-            none: 'all',
-            onChange: list.refilter(setCategoryId),
-            options: [{ value: 'all', label: 'All' }, ...categories.map((c) => ({ value: c.id, label: c.name }))],
-          },
-          {
             label: 'Made in',
             value: kind,
             none: 'all',
@@ -107,6 +100,13 @@ export default function BusinessesPage() {
               { value: 'no', label: 'No backup' },
             ],
           },
+          {
+            label: 'Type',
+            value: categoryId,
+            none: 'all',
+            onChange: list.refilter(setCategoryId),
+            options: [{ value: 'all', label: 'All' }, ...categories.map((c) => ({ value: c.id, label: c.name }))],
+          },
         ]}
         actions={
           <ExportButton
@@ -137,7 +137,7 @@ export default function BusinessesPage() {
           />
         }
         query={query}
-        skeleton={[5, 4, 3, 2, 2, 2, 3, 2, 1]}
+        skeleton={{ cols: [5, 4, 3, 2, 2, 2, 3, 2, 1] }}
         isEmpty={rows.length === 0}
         empty={
           narrowed

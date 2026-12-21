@@ -34,7 +34,7 @@ export default function DeletedBusinessesPage() {
         />
       }
       query={query}
-      skeleton={[5, 4, 2, 3, 2, 4, 2]}
+      skeleton={{ cols: [5, 4, 2, 3, 2, 4, 2] }}
       isEmpty={rows.length === 0}
       empty={
         list.q

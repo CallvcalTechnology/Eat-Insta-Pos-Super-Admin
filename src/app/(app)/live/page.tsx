@@ -59,7 +59,7 @@ export default function LivePage() {
         },
       ]}
       query={query}
-      skeleton={[5, 2, 4, 2, 2, 2, 2, 1]}
+      skeleton={{ cols: [5, 2, 4, 2, 2, 2, 2, 1], rowHeight: 60 }}
       isEmpty={rows.length === 0}
       empty={
         list.q || state !== 'all'

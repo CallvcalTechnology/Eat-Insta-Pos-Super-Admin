@@ -98,16 +98,7 @@ function Uploaded({ id }: { id: string }) {
 function UploadFacts({ store: s, onErase }: { store: RestaurantDetail; onErase: () => void }) {
   const up = s.uploader;
   return (
-    <SectionCard
-      title="Sales upload"
-      actions={
-        s.status !== 'ERASED' ? (
-          <Button size="sm" variant="danger" onClick={onErase}>
-            <Eraser /> Erase sales data
-          </Button>
-        ) : null
-      }
-    >
+    <SectionCard title="Sales upload">
       <Facts
         rows={[
           {
@@ -157,6 +148,18 @@ function UploadFacts({ store: s, onErase }: { store: RestaurantDetail; onErase: 
             value: formatDateTime(s.erasedAt),
             hint: s.erasedAt ? (s.erasedBy === 'ADMIN' ? 'by us' : s.erasedBy === 'OWNER' ? 'by the owner' : undefined) : undefined,
           },
+          ...(s.status !== 'ERASED'
+            ? [
+                {
+                  label: 'On an owner’s request',
+                  value: (
+                    <Button size="sm" onClick={onErase}>
+                      <Eraser /> Erase sales data
+                    </Button>
+                  ),
+                },
+              ]
+            : []),
         ]}
       />
     </SectionCard>

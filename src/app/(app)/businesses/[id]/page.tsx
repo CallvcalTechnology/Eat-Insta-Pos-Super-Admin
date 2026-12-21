@@ -58,7 +58,8 @@ function BusinessView() {
   return (
     <DetailPage
       title={b ? businessName(b) : 'Business'}
-      subtitle={under || undefined}
+      // A blank line holds the subtitle's place, so the title does not move when it comes.
+      subtitle={b ? under || undefined : '\u00a0'}
       query={query}
       loadingLabel="Loading the business…"
       skeleton={

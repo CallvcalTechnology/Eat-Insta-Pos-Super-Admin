@@ -38,7 +38,7 @@ function Backups({ app: s }: { app: AppBusinessPart }) {
       {s.backups.length === 0 ? (
         <EmptyState
           title="No cloud backup yet"
-          description="The phone uploads an encrypted backup about once a day after its owner verifies."
+          description="On a monthly or yearly plan, the phone uploads an encrypted backup about once a day once its owner has verified."
         />
       ) : (
         <Table>
