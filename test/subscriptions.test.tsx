@@ -195,6 +195,38 @@ describe("plans", () => {
       }),
     );
   });
+
+  it("locked pages: a dropdown per page; Save sends the pages locked until paid", async () => {
+    const user = userEvent.setup();
+    const PAGES = {
+      pages: [
+        { key: "REPORTS", label: "Reports (and every report)", locked: true },
+        { key: "EARNINGS", label: "Earnings", locked: true },
+        { key: "PURCHASE_ORDERS", label: "Purchase orders", locked: false },
+      ],
+    };
+    answer = (c) =>
+      c.path === "/v1/platform/payment-mode"
+        ? ok(MODE)
+        : c.path === "/v1/platform/page-locks"
+          ? ok(PAGES)
+          : ok([plan()]);
+    renderWithProviders(<PlansPage />);
+    await screen.findByText("Pro");
+    await user.click(screen.getByRole("button", { name: "Locked pages" }));
+    const dialog = await screen.findByRole("dialog", { name: "Locked pages" });
+    await within(dialog).findByText("Purchase orders");
+    const box = (id: string) =>
+      within(dialog).getAllByRole("combobox").find((b) => b.id === id)!;
+    await pickOption(user, box("lock-PURCHASE_ORDERS"), "Locked until paid");
+    await pickOption(user, box("lock-EARNINGS"), "Open to everyone");
+    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await waitFor(() =>
+      expect(
+        calls.find((c) => c.method === "PUT" && c.path === "/v1/platform/page-locks")?.body,
+      ).toEqual({ locked: ["REPORTS", "PURCHASE_ORDERS"] }),
+    );
+  });
 });
 
 const TOTALS = {

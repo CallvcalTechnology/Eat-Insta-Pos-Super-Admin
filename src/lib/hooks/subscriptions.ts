@@ -14,6 +14,7 @@ import { platformApi } from "@/lib/api/endpoints";
 import type {
   AppPurchaseSettings,
   GivePlanInput,
+  LockablePage,
   PaymentQuery,
   PlanInput,
   StorePaymentMode,
@@ -24,7 +25,7 @@ import { describeError } from "@/lib/describe-error";
 function useRefresh() {
   const qc = useQueryClient();
   return () => {
-    for (const key of ["plans", "payment-mode", "app-purchase", "audit"])
+    for (const key of ["plans", "payment-mode", "app-purchase", "page-locks", "account-subscription", "audit"])
       void qc.invalidateQueries({ queryKey: [key] });
   };
 }
@@ -105,6 +106,25 @@ export function useSaveAppPurchase() {
       refresh();
       toast.success("App purchase settings saved");
     },
+  });
+}
+
+/** The app's pages locked until the owner pays (D74). */
+export const usePageLocks = () =>
+  useQuery({
+    queryKey: ["page-locks"],
+    queryFn: () => platformApi.pageLocks.get(),
+  });
+
+export function useSavePageLocks() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: (locked: LockablePage[]) => platformApi.pageLocks.set(locked),
+    onSuccess: () => {
+      refresh();
+      toast.success("Locked pages saved");
+    },
+    onError: (e) => toast.error(describeError(e)),
   });
 }
 
