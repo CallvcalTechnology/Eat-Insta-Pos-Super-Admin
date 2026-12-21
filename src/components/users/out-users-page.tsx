@@ -63,7 +63,7 @@ export function OutUsersPage({ status }: { status: keyof typeof WORDS }) {
         <THead>
           <tr>
             <TH>User</TH>
-            <TH align="right">Stores</TH>
+            <TH align="right">Businesses</TH>
             <TH>{w.when}</TH>
             <TH>By</TH>
             <TH>Reason</TH>
@@ -79,7 +79,7 @@ export function OutUsersPage({ status }: { status: keyof typeof WORDS }) {
                 <UserCell user={u} />
               </TD>
               <TD align="right" className="tabular font-semibold">
-                {formatCount(u.stores)}
+                {formatCount(u.businesses.length)}
               </TD>
               <TD className="whitespace-nowrap text-[12px] text-fg-muted">{formatDateTime(u.statusChangedAt)}</TD>
               <TD className="whitespace-nowrap">{displayText(u.statusChangedBy)}</TD>

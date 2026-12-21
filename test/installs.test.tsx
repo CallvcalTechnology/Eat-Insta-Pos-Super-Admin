@@ -134,7 +134,7 @@ describe('the installs table', () => {
 
     const table = await screen.findByRole('table');
     expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
-      'Store',
+      'Business',
       'Owner',
       'Verified',
       'Key',
@@ -233,7 +233,7 @@ describe("an install's page", () => {
     renderWithProviders(<InstallPage />);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' })).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['This install', 'Counts', 'Check-ins']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['This device', 'Counts', 'Check-ins']);
     const checkIns = screen.getByRole('heading', { level: 2, name: 'Check-ins' }).closest('[data-section]') as HTMLElement;
     const seqs = within(checkIns)
       .getAllByRole('row')
@@ -241,10 +241,9 @@ describe("an install's page", () => {
       .map((r) => within(r).getAllByRole('cell')[1]!.textContent);
     expect(seqs).toEqual(['14', '13', '12']);
     // Every InstallSummary field has a row; the phone's own dates say so.
-    const facts = screen.getByRole('heading', { level: 2, name: 'This install' }).closest('[data-section]') as HTMLElement;
+    const facts = screen.getByRole('heading', { level: 2, name: 'This device' }).closest('[data-section]') as HTMLElement;
     expect(within(facts).getAllByText('as the phone said').length).toBe(3);
-    expect(within(facts).getByText('Store name')).toBeInTheDocument();
-    expect(within(facts).getByText('Store ID')).toBeInTheDocument();
+    expect(within(facts).getByText('Business')).toBeInTheDocument();
     // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
     expect(document.body.textContent).not.toMatch(/restaurant/i);
     expect(facts).toHaveTextContent('6f1c2e3a-4b5d-4e6f-8a7b-9c0d1e2f3a4b');
@@ -275,7 +274,7 @@ describe("an install's page", () => {
     await user.click(screen.getByRole('button', { name: 'Erase personal data' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(
-      "Erase this install's store name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.",
+      "Erase this device's business name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.",
     );
     expect(calls.some((c) => c.path.endsWith('/erase'))).toBe(false);
     await user.click(within(dialog).getByRole('button', { name: 'Erase personal data' }));
@@ -286,10 +285,10 @@ describe("an install's page", () => {
     expect(post.path).toBe('/v1/platform/installs/i0000000-0000-7000-8000-000000000001/erase');
     expect(post.body).toEqual({});
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Install 6f1c2e3a' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Device 6f1c2e3a' })).toBeInTheDocument();
     expect(screen.getByText('Erased by us').className).toContain('text-warning');
     // The consent record stays: its version and when the phone said it was given.
-    const facts = screen.getByRole('heading', { level: 2, name: 'This install' }).closest('[data-section]') as HTMLElement;
+    const facts = screen.getByRole('heading', { level: 2, name: 'This device' }).closest('[data-section]') as HTMLElement;
     expect(facts).toHaveTextContent('2026-12-01');
     expect(within(facts).getByText('Consent given').nextElementSibling!.textContent).not.toBe('—');
     expect(screen.queryByRole('button', { name: 'Erase personal data' })).toBeNull();

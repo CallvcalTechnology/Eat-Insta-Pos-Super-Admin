@@ -7,7 +7,6 @@ import * as React from 'react';
 import {
   Ban,
   Building2,
-  CircleAlert,
   IndianRupee,
   PauseCircle,
   Radio,
@@ -15,7 +14,6 @@ import {
   RefreshCw,
   Scale,
   Smartphone,
-  Store,
   UserCog,
   Users,
   UserX,
@@ -36,8 +34,9 @@ import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { plural, rupeesCompact, rupeesWhole } from '@/lib/analytics/format';
 import type { AdminCapability, Granularity, Metric, OverviewStats } from '@/lib/api/types';
+import { businessName } from '@/lib/business';
 import { describeError } from '@/lib/describe-error';
-import { displayText, formatCount } from '@/lib/format';
+import { formatCount } from '@/lib/format';
 import { useBreakdown, useOverview, useSeries } from '@/lib/hooks/business-management';
 import { cn } from '@/lib/utils';
 
@@ -53,15 +52,12 @@ interface KpiDef {
   windowed?: boolean;
 }
 
-// Offline stores lead (owner, 2026-12-07): the Eatinsta IQ app's stores are the business today;
-// online businesses come with the online app.
 const KPIS: KpiDef[] = [
-  { key: 'stores', icon: Store, tone: 'success', label: 'Offline stores', seriesLabel: 'New offline stores', info: 'Every store the Eatinsta IQ app reported, by the day it was first seen.' },
+  { key: 'businesses', icon: Building2, tone: 'primary', label: 'All businesses', seriesLabel: 'New businesses', info: 'Every business, made in the app or on the web, by the day it was first seen. Closed ones are left out.' },
   { key: 'users', icon: Users, tone: 'info', label: 'All users', seriesLabel: 'New users', info: 'Every account. Deleted ones are left out.' },
-  { key: 'bills', icon: Receipt, tone: 'warning', label: 'Bills', seriesLabel: 'Bills', info: 'Bills uploaded by every store. Voided bills are left out.', windowed: true },
-  { key: 'sales', icon: IndianRupee, tone: 'success', label: 'Net sales', seriesLabel: 'Net sales', info: 'Billed less refunds, across every store.', money: true, windowed: true },
-  { key: 'businesses', icon: Building2, tone: 'primary', label: 'Online businesses', seriesLabel: 'New online businesses', info: 'Businesses from the online app, by the day they were made. Closed ones are left out.' },
-  { key: 'staff', icon: UserCog, tone: 'neutral', label: 'Staff & owners', seriesLabel: 'New staff & owners', info: 'People with an active role in an online business.' },
+  { key: 'bills', icon: Receipt, tone: 'warning', label: 'Bills', seriesLabel: 'Bills', info: 'Bills made on the web and bills sent by the app. Cancelled ones are left out.', windowed: true },
+  { key: 'sales', icon: IndianRupee, tone: 'success', label: 'Net sales', seriesLabel: 'Net sales', info: 'Billed less refunds, across every business.', money: true, windowed: true },
+  { key: 'staff', icon: UserCog, tone: 'neutral', label: 'Staff & owners', seriesLabel: 'New staff & owners', info: 'People with an active role in a workspace on the web.' },
 ];
 
 function kpiItems(stats: OverviewStats): KpiItem[] {
@@ -84,7 +80,7 @@ export default function OverviewPage() {
   const may = (c: AdminCapability) => permissions.includes(c);
   const stats = useOverview();
   const breakdown = useBreakdown();
-  const [metric, setMetric] = React.useState<Metric>('stores');
+  const [metric, setMetric] = React.useState<Metric>('businesses');
   const [granularity, setGranularity] = React.useState<Granularity>('daily');
   const [rankBy, setRankBy] = React.useState<'bills' | 'netMinor'>('bills');
   const series = useSeries(metric, granularity);
@@ -95,20 +91,20 @@ export default function OverviewPage() {
 
   const rightNow: StatRow[] = s
     ? [
-        { icon: Radio, tone: 'success', label: 'Stores online', sub: 'Of the stores sending sales: uploaded in the last 15 minutes', value: `${formatCount(s.now.storesOnline)} / ${formatCount(s.now.stores)}`, href: may('stores') ? '/live' : undefined },
-        { icon: Receipt, tone: 'warning', label: 'Bills today', value: formatCount(s.now.billsToday), href: may('stores') ? '/live' : undefined },
+        { icon: Radio, tone: 'success', label: 'Businesses online', sub: 'Of those sending sales: a sale in the last 15 minutes', value: `${formatCount(s.now.businessesOnline)} / ${formatCount(s.now.businessesSelling)}`, href: may('businesses') ? '/live' : undefined },
+        { icon: Receipt, tone: 'warning', label: 'Bills today', value: formatCount(s.now.billsToday), href: may('businesses') ? '/live' : undefined },
         { icon: IndianRupee, tone: 'success', label: 'Net sales today', value: rupeesWhole(s.now.netTodayMinor), href: may('analytics') ? '/analytics' : undefined },
-        { icon: Smartphone, tone: 'info', label: 'Phones checked in today', value: formatCount(s.now.phonesToday), href: may('stores') ? '/stores' : undefined },
+        { icon: Smartphone, tone: 'info', label: 'Phones checked in today', value: formatCount(s.now.phonesToday), href: may('businesses') ? '/active-businesses' : undefined },
         { icon: Users, tone: 'neutral', label: 'Signed-in sessions', sub: 'Web, Insights and this console', value: formatCount(s.now.sessions) },
       ]
     : [];
   const attention: StatRow[] = s
     ? (
         [
-          { n: s.attention.mismatchedStores, icon: Scale, tone: 'danger', label: 'Stores whose figures differ', sub: 'The phone and the server disagree', href: may('stores') ? '/stores' : undefined },
-          { n: s.attention.silentStores, icon: WifiOff, tone: 'warning', label: 'Silent stores', sub: 'No upload for two days', href: may('stores') ? '/live' : undefined },
-          { n: s.attention.stoppedStores, icon: PauseCircle, tone: 'warning', label: 'Stores that stopped uploading', href: may('stores') ? '/live' : undefined },
-          { n: s.attention.suspendedBusinesses, icon: Ban, tone: 'neutral', label: 'Suspended online businesses', href: may('businesses') ? '/businesses' : undefined },
+          { n: s.attention.mismatchedBusinesses, icon: Scale, tone: 'danger', label: 'Businesses whose figures differ', sub: 'The phone and the server disagree', href: may('businesses') ? '/businesses' : undefined },
+          { n: s.attention.silentBusinesses, icon: WifiOff, tone: 'warning', label: 'Silent businesses', sub: 'Phones sent nothing for two days', href: may('businesses') ? '/live' : undefined },
+          { n: s.attention.stoppedBusinesses, icon: PauseCircle, tone: 'warning', label: 'Businesses that stopped sending sales', href: may('businesses') ? '/live' : undefined },
+          { n: s.attention.suspendedBusinesses, icon: Ban, tone: 'neutral', label: 'Suspended businesses', href: may('businesses') ? '/businesses' : undefined },
           { n: s.attention.blockedUsers, icon: UserX, tone: 'neutral', label: 'Blocked users', href: may('users') ? '/blocked-users' : undefined },
         ] satisfies Array<Omit<StatRow, 'value'> & { n: number }>
       )
@@ -158,13 +154,13 @@ export default function OverviewPage() {
                 )}
               </PanelCard>
               <PanelCard
-                title="Top stores"
+                title="Top businesses"
                 subtitle="Last 30 days"
                 action={
                   <div className="w-[132px]">
                     <Select
                       size="sm"
-                      aria-label="Rank stores"
+                      aria-label="Rank businesses"
                       value={rankBy}
                       onValueChange={(v) => setRankBy(v as 'bills' | 'netMinor')}
                       options={[
@@ -178,21 +174,21 @@ export default function OverviewPage() {
                 {breakdown.isError ? (
                   <ErrorState description={describeError(breakdown.error)} onRetry={() => void breakdown.refetch()} />
                 ) : !b ? (
-                  <LoadingState label="Loading stores…" />
+                  <LoadingState label="Loading businesses…" />
                 ) : (
                   <RankedBars
-                    rows={[...b.topStores]
+                    rows={[...b.topBusinesses]
                       .sort((x, y) => y[rankBy] - x[rankBy])
                       .slice(0, 6)
                       .map((t) => ({
                         id: t.id,
-                        label: displayText(t.name),
+                        label: businessName(t),
                         value: t[rankBy],
                         sub: rankBy === 'bills' ? rupeesWhole(t.netMinor) : plural(t.bills, 'bill', 'bills'),
-                        href: may('stores') ? `/stores/${t.id}` : undefined,
+                        href: may('businesses') ? `/businesses/${t.id}` : undefined,
                       }))}
                     format={rankBy === 'bills' ? formatCount : rupeesWhole}
-                    empty="No bills uploaded in the last 30 days."
+                    empty="No bills in the last 30 days."
                   />
                 )}
               </PanelCard>
@@ -204,24 +200,19 @@ export default function OverviewPage() {
           </div>
           {b ? (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <PanelCard title="Online businesses by status" subtitle="Closed ones left out">
-                <ShareRing caption="Businesses by status" data={b.businessesByStatus} format={formatCount} empty="No online businesses yet." />
+              <PanelCard title="Businesses by status" subtitle="Closed ones left out">
+                <ShareRing caption="Businesses by status" data={b.businessesByStatus} format={formatCount} empty="No businesses yet." />
               </PanelCard>
-              <PanelCard title="Online businesses by type" subtitle="Suspended ones left out">
-                <ShareRing caption="Businesses by type" data={b.businessesByCategory} format={formatCount} empty="No online businesses yet." />
+              <PanelCard title="Businesses by type" subtitle="Suspended ones left out">
+                <ShareRing caption="Businesses by type" data={b.businessesByCategory} format={formatCount} empty="No businesses yet." />
               </PanelCard>
-              <PanelCard title="Online businesses by state" subtitle="Where they have an outlet">
-                <ShareRing caption="Businesses by state" data={b.businessesByState} format={formatCount} empty="No outlets yet." />
+              <PanelCard title="Businesses by state" subtitle="By the address they gave">
+                <ShareRing caption="Businesses by state" data={b.businessesByState} format={formatCount} empty="No addresses yet." />
               </PanelCard>
               <PanelCard title="Users by sign-in" subtitle="One person may have several">
                 <ShareRing caption="Users by sign-in" data={b.usersBySignIn} format={formatCount} empty="No users yet." />
               </PanelCard>
             </div>
-          ) : null}
-          {s && s.kpis.businesses.value === 0 ? (
-            <p className="flex items-center gap-2 text-[12px] text-fg-muted">
-              <CircleAlert size={14} /> No online businesses yet. They come with the online app.
-            </p>
           ) : null}
         </div>
       )}

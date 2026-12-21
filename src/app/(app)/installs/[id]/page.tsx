@@ -12,7 +12,6 @@ import { Eraser } from 'lucide-react';
 import { DetailPage, Facts, SectionCard } from '@/components/frame/detail-page';
 import { CountsCell, sortedCounts } from '@/components/installs/counts-cell';
 import { installName, osText, versionText } from '@/components/installs/installs-table';
-import { storeName } from '@/components/restaurants/restaurants-table';
 import {
   ClockBadge,
   ErasedBadge,
@@ -20,16 +19,18 @@ import {
   VerificationBadge,
   WithdrawnBadge,
 } from '@/components/status/badges';
+import { RecordLink } from '@/components/shell/record-link';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm';
 import { EmptyState, LoadingState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
+import { businessName } from '@/lib/business';
 import { displayText, formatDateTime, formatPhone, skewText } from '@/lib/format';
 import { useEraseInstall, useInstall } from '@/lib/hooks/installs';
 import type { InstallDetail } from '@/lib/api/types';
 
 export const ERASE_QUESTION =
-  "Erase this install's store name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.";
+  "Erase this device's business name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.";
 
 const PHONE_SAID = 'as the phone said';
 
@@ -51,7 +52,7 @@ function InstallView() {
 
   return (
     <DetailPage
-      title={install ? installName(install) : 'Install'}
+      title={install ? installName(install) : 'Device'}
       subtitle={install ? `Key ${install.key.shortName}` : undefined}
       query={query}
       loadingLabel="Loading the install…"
@@ -110,7 +111,7 @@ function InstallView() {
 function InstallFacts({ install: i }: { install: InstallDetail }) {
   const skew = i.clockSkewSeconds;
   return (
-    <SectionCard title="This install">
+    <SectionCard title="This device">
       <Facts
         rows={[
           {
@@ -124,21 +125,14 @@ function InstallFacts({ install: i }: { install: InstallDetail }) {
               </span>
             ),
           },
-          { label: 'Store name', value: displayText(i.restaurantName) },
-          { label: 'Store ID', value: <span className="font-mono text-xs">{i.restaurantId ?? '—'}</span> },
-          // The store that uploads under this install's restaurant ID (M2a W1).
-          ...(i.syncRestaurant
-            ? [
-                {
-                  label: 'Store',
-                  value: (
-                    <Link href={`/restaurants/${i.syncRestaurant.id}`} className="hover:text-primary hover:underline">
-                      {storeName(i.syncRestaurant)}
-                    </Link>
-                  ),
-                },
-              ]
-            : []),
+          {
+            label: 'Business',
+            value: i.restaurantId ? (
+              <RecordLink href={`/businesses/${i.restaurantId}`}>{businessName({ id: i.restaurantId, name: i.restaurantName })}</RecordLink>
+            ) : (
+              '—'
+            ),
+          },
           { label: "Owner's phone", value: formatPhone(i.ownerPhone), hint: i.ownerPhone ? 'as typed at sign-up' : undefined },
           { label: 'Verified phone', value: formatPhone(i.verifiedPhone) },
           { label: 'Verified email', value: displayText(i.verifiedEmail) },

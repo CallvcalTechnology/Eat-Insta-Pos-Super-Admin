@@ -159,8 +159,8 @@ export default function UsersPage() {
                 Email: u.email,
                 Status: u.status,
                 "Signs in with": signInText(u.signsInWith),
-                Stores: u.stores,
-                Installs: u.installs,
+                Businesses: u.businesses.map((b) => b.name).join(", "),
+                Devices: u.installs,
                 "Last sign-in": u.lastLoginAt,
                 Created: u.createdAt,
                 "Signed up from": u.signupPlace ? placeText(u.signupPlace) : null,
@@ -168,7 +168,7 @@ export default function UsersPage() {
                 Account:
                   u.origin === "EATINSTA"
                     ? "Added by Eatinsta"
-                    : "Signed up with Google",
+                    : "Signed up themselves",
                 Billing: u.billing === "MANUAL" ? "Manual" : "In app",
                 Key: u.keyShortName,
               })}
@@ -192,10 +192,10 @@ export default function UsersPage() {
             <tr>
               <TH>User</TH>
               <TH>Status</TH>
-              <TH align="right">Stores</TH>
+              <TH align="right">Businesses</TH>
               <TH className="hidden xl:table-cell">Signs in with</TH>
               <TH align="right" className="hidden min-[1400px]:table-cell">
-                Installs
+                Devices
               </TH>
               <TH className="hidden lg:table-cell">Last sign-in</TH>
               <TH className="hidden xl:table-cell">Created</TH>
@@ -229,7 +229,7 @@ export default function UsersPage() {
                   <AccountStatusBadge status={u.status} />
                 </TD>
                 <TD align="right" className="tabular font-semibold">
-                  {formatCount(u.stores)}
+                  {formatCount(u.businesses.length)}
                 </TD>
                 <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted xl:table-cell">
                   {signInText(u.signsInWith)}

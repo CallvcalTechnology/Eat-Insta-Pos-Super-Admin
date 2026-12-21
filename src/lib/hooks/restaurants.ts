@@ -1,7 +1,7 @@
 'use client';
 
-// React Query hooks for stores (M2a W1). Query keys start with 'restaurants',
-// so an erase or a revoke refreshes every list and page that shows the store.
+// React Query hooks for an app business's uploaded sales (M2a W1). Query keys start with 'restaurants',
+// so an erase or a revoke refreshes every page that shows it, the business's own included.
 // An install's page shows its store's status, so they refresh installs too.
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -9,7 +9,6 @@ import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
 import type { RestaurantDetail } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
-import { offlineStoresQk } from '@/lib/hooks/offline-stores';
 import { restaurantSalesQk } from '@/lib/hooks/restaurant-sales';
 
 export const restaurantsQk = {
@@ -32,7 +31,7 @@ function useStoreChanged() {
     void qc.invalidateQueries({ queryKey: ['restaurants', 'list'] });
     void qc.invalidateQueries({ queryKey: restaurantSalesQk.store(store.id) });
     void qc.invalidateQueries({ queryKey: ['installs'] });
-    void qc.invalidateQueries({ queryKey: offlineStoresQk.all });
+    void qc.invalidateQueries({ queryKey: ['businesses'] });
   };
 }
 

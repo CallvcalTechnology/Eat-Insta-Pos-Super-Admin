@@ -84,7 +84,7 @@ export function DevicesTable({
                       {phoneShort(d)}
                     </span>
                     <Link href={`/installs/${d.installId}`} className="text-xs text-fg-muted hover:text-primary hover:underline">
-                      Install
+                      Open device
                     </Link>
                   </span>
                   {d.syncDeviceId === uploaderId ? <span className="block text-xs text-fg-muted">Uploader</span> : null}
@@ -118,7 +118,7 @@ export function DevicesTable({
                 <TD align="right">
                   <RowMenu label={`Actions for phone ${phoneShort(d)}`}>
                     <RowMenuItem onSelect={() => router.push(`/installs/${d.installId}`)}>
-                      <ExternalLink className="size-4" /> Open install
+                      <ExternalLink className="size-4" /> Open device
                     </RowMenuItem>
                     {d.status !== 'REVOKED' ? (
                       <>

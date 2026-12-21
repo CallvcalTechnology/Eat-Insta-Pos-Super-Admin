@@ -106,7 +106,7 @@ export function RestaurantSales({ store }: { store: Pick<RestaurantDetail, 'id' 
   if (erased) {
     return (
       <SectionCard title="Sales" flush>
-        <EmptyState title="Sales erased" description="Eatinsta holds none of this store's sales." />
+        <EmptyState title="Sales erased" description="Eatinsta holds none of this business's sales." />
       </SectionCard>
     );
   }

@@ -5,7 +5,7 @@
 
 import * as React from 'react';
 import { Building2, IndianRupee, Receipt, Smartphone } from 'lucide-react';
-import { BusinessCell, BusinessStatusBadge, OwnerCell } from '@/components/business/cells';
+import { BusinessCell, BusinessStatusBadge, KindBadge, OwnerCell } from '@/components/business/cells';
 import { MiniBars } from '@/components/dashboard/sparkline';
 import { ListPage } from '@/components/frame/list-page';
 import { MetricBand, MetricCard } from '@/components/frame/metric-card';
@@ -31,7 +31,7 @@ export default function ActiveBusinessesPage() {
   return (
     <ListPage
       title="Active Business"
-      subtitle="Businesses billing on the app, with the owner's contact for outreach"
+      subtitle="Businesses billing in the app or on the web, with the owner's contact for outreach"
       band={
         <MetricBand>
           <MetricCard icon={Building2} label="Businesses billing" value={d ? formatCount(d.summary.billing) : '—'} hint={IN_RANGE[range]} />
@@ -70,10 +70,11 @@ export default function ActiveBusinessesPage() {
         </>
       }
       query={query}
+      skeleton={[5, 4, 2, 2, 2, 3, 2]}
       isEmpty={rows.length === 0}
       empty={{
         title: bills ? 'No bills in this range' : 'No check-ins in this range',
-        description: bills ? 'A business appears here once one of its stores uploads a bill.' : 'A business appears here once a phone of one of its stores checks in.',
+        description: bills ? 'A business appears here once it bills on the web, or its phone sends a bill.' : 'A business appears here once its phone checks in.',
       }}
       pagination={list.pagination(d?.total ?? 0)}
     >
@@ -82,6 +83,7 @@ export default function ActiveBusinessesPage() {
           <tr>
             <TH>Business</TH>
             <TH>Owner</TH>
+            <TH className="hidden lg:table-cell">Made in</TH>
             <TH>Status</TH>
             <TH align="right">{bills ? 'Bills' : 'Check-ins'}</TH>
             <TH className="w-40">Trend</TH>
@@ -95,7 +97,10 @@ export default function ActiveBusinessesPage() {
                 <BusinessCell business={b} />
               </TD>
               <TD className="max-w-52">
-                <OwnerCell owner={b.owner} />
+                <OwnerCell business={b} />
+              </TD>
+              <TD className="hidden lg:table-cell">
+                <KindBadge kind={b.kind} />
               </TD>
               <TD>
                 <BusinessStatusBadge status={b.status} />

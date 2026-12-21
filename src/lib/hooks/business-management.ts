@@ -11,6 +11,7 @@ import type {
   BillingMode,
   UserAdd,
   BusinessChange,
+  BusinessDetail,
   BusinessQuery,
   BusinessTypeSave,
   Granularity,
@@ -20,6 +21,7 @@ import type {
   UserChange,
   UserQuery,
 } from '@/lib/api/types';
+import { businessName } from '@/lib/business';
 import { describeError } from '@/lib/describe-error';
 
 function useRefresh(...keys: string[]) {
@@ -54,10 +56,10 @@ export function useAnalytics(granularity: Granularity) {
   });
 }
 
-export function useLiveStores(q: LiveQuery) {
+export function useLiveBusinesses(q: LiveQuery) {
   return useQuery({
     queryKey: ['live', q],
-    queryFn: ({ signal }) => platformApi.liveStores(q, signal),
+    queryFn: ({ signal }) => platformApi.liveBusinesses(q, signal),
     placeholderData: keepPreviousData,
     refetchInterval: 60_000,
   });
@@ -100,11 +102,33 @@ export function useBusinessStatus() {
     mutationFn: ({ id, change, reason }: { id: string; change: BusinessChange; reason?: string }) => platformApi.businesses.setStatus(id, change, reason),
     onSuccess: (b, { change }) => {
       refresh();
-      toast.success(`${b.name} ${BUSINESS_DONE[change]}`);
+      toast.success(`${businessName(b)} ${BUSINESS_DONE[change]}`);
     },
     onError: failed,
   });
 }
+
+/** One change on a business's own page, whose answer is the whole page. */
+function useBusinessAction<V>(id: string, act: (v: V) => Promise<BusinessDetail>, done: string) {
+  const qc = useQueryClient();
+  const refresh = useRefresh('businesses', 'users');
+  return useMutation({
+    mutationFn: act,
+    onSuccess: (b) => {
+      qc.setQueryData(['businesses', 'detail', id], b);
+      refresh();
+      toast.success(done);
+    },
+    onError: failed,
+  });
+}
+
+/** Opens an owner PIN reset for 24 hours; the phone offers it at its next sync. */
+export const useOpenPinReset = (id: string) =>
+  useBusinessAction(id, (reason: string) => platformApi.businesses.openPinReset(id, reason), 'PIN reset opened for 24 hours');
+export const useCancelPinReset = (id: string) =>
+  useBusinessAction(id, (ticketId: string) => platformApi.businesses.cancelPinReset(id, ticketId), 'PIN reset cancelled');
+export const useEraseBusinessDetails = (id: string) => useBusinessAction(id, () => platformApi.businesses.eraseDetails(id), 'Business details erased');
 
 export function useMembers(id: string, q: { q?: string; removed: boolean; page: number; limit: number }) {
   return useQuery({

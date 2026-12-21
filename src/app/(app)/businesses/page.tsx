@@ -1,35 +1,50 @@
 'use client';
 
-// All Business: every account stores belong to, newest first (Callvcal's TenantsView).
+// All Business: every business, made in the app or on the web, newest first (Callvcal's TenantsView;
+// owner, 2026-12-21: one list, no separate stores).
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Ban, ExternalLink, Power, RotateCcw, Trash2 } from 'lucide-react';
 import { ExportButton } from '@/components/admin/export-button';
-import { BusinessCell, BusinessStatusBadge, OwnerCell, TypeCell } from '@/components/business/cells';
+import { BusinessCell, BusinessStatusBadge, KindBadge, OwnerCell, TypeCell } from '@/components/business/cells';
 import { BusinessStatusDialog, type BusinessDialog } from '@/components/business/status-dialogs';
 import { ListPage } from '@/components/frame/list-page';
 import { RowMenu, RowMenuItem, RowMenuSeparator } from '@/components/ui/menu';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { plural, rupeesWhole } from '@/lib/analytics/format';
 import { platformApi } from '@/lib/api/endpoints';
-import type { BusinessStatus } from '@/lib/api/types';
-import { displayText, formatCount, formatDate, relativeTime } from '@/lib/format';
+import type { BusinessKind, BusinessStatus } from '@/lib/api/types';
+import { businessName, KIND_LABEL } from '@/lib/business';
+import { formatCount, formatDate, relativeTime } from '@/lib/format';
 import { useBusinesses, useBusinessStatus, useBusinessTypes } from '@/lib/hooks/business-management';
 import { useListState } from '@/lib/hooks/list-state';
 
 type StatusFilter = 'all' | Exclude<BusinessStatus, 'CLOSED'>;
+type YesNo = 'all' | 'yes' | 'no';
+const yes = (v: YesNo): boolean | undefined => (v === 'all' ? undefined : v === 'yes');
 
 export default function BusinessesPage() {
   const router = useRouter();
   const list = useListState();
   const [status, setStatus] = React.useState<StatusFilter>('all');
   const [categoryId, setCategoryId] = React.useState('all');
+  const [kind, setKind] = React.useState<'all' | BusinessKind>('all');
+  const [verified, setVerified] = React.useState<YesNo>('all');
+  const [backup, setBackup] = React.useState<YesNo>('all');
   const [dialog, setDialog] = React.useState<BusinessDialog | null>(null);
   const change = useBusinessStatus();
   const categories = useBusinessTypes().data?.categories ?? [];
 
-  const filters = { q: list.q, status: status === 'all' ? undefined : status, categoryId: categoryId === 'all' ? undefined : categoryId };
+  const filters = {
+    q: list.q,
+    status: status === 'all' ? undefined : status,
+    categoryId: categoryId === 'all' ? undefined : categoryId,
+    kind: kind === 'all' ? undefined : kind,
+    verified: yes(verified),
+    backup: yes(backup),
+  };
+  const narrowed = Object.values(filters).some((v) => v !== undefined && v !== '');
   const query = useBusinesses({ ...filters, page: list.page, limit: list.limit });
   const rows = query.data?.items ?? [];
 
@@ -37,8 +52,8 @@ export default function BusinessesPage() {
     <>
       <ListPage
         title="All Business"
-        subtitle="Every business on Eatinsta: its owner, stores and status"
-        search={{ value: list.search, onChange: list.setSearch, placeholder: 'Search businesses, owners…', label: 'Search businesses' }}
+        subtitle="Every business on Eatinsta, made in the app or on the web"
+        search={{ value: list.search, onChange: list.setSearch, placeholder: 'Name, owner, phone, GSTIN, key…', label: 'Search businesses' }}
         filters={[
           {
             label: 'Status',
@@ -59,6 +74,39 @@ export default function BusinessesPage() {
             onChange: list.refilter(setCategoryId),
             options: [{ value: 'all', label: 'All' }, ...categories.map((c) => ({ value: c.id, label: c.name }))],
           },
+          {
+            label: 'Made in',
+            value: kind,
+            none: 'all',
+            onChange: list.refilter(setKind),
+            options: [
+              { value: 'all', label: 'All' },
+              { value: 'APP', label: KIND_LABEL.APP },
+              { value: 'WEB', label: KIND_LABEL.WEB },
+            ],
+          },
+          {
+            label: 'Owner',
+            value: verified,
+            none: 'all',
+            onChange: list.refilter(setVerified),
+            options: [
+              { value: 'all', label: 'All' },
+              { value: 'yes', label: 'Verified' },
+              { value: 'no', label: 'Not verified' },
+            ],
+          },
+          {
+            label: 'Cloud backup',
+            value: backup,
+            none: 'all',
+            onChange: list.refilter(setBackup),
+            options: [
+              { value: 'all', label: 'All' },
+              { value: 'yes', label: 'Has a backup' },
+              { value: 'no', label: 'No backup' },
+            ],
+          },
         ]}
         actions={
           <ExportButton
@@ -66,29 +114,35 @@ export default function BusinessesPage() {
             limit={200}
             load={(limit) => platformApi.businesses.list({ ...filters, limit })}
             toRow={(b) => ({
-              Business: b.name,
+              Business: businessName(b),
+              'Made in': KIND_LABEL[b.kind],
               Status: b.status,
+              'Business Key': b.businessKey,
+              'Activation key': b.activationKey?.shortName,
               Owner: b.owner?.name,
               Email: b.owner?.email,
-              Phone: b.owner?.phone,
+              Phone: b.contactPhone,
               Type: b.type ? `${b.type.category} / ${b.type.type}` : '',
               Place: b.place,
-              Brands: b.brands,
-              Outlets: b.outlets,
+              Devices: b.devices,
               Members: b.members,
-              Stores: b.stores,
+              Outlets: b.outlets,
+              'Sales upload': b.salesUpload,
               'Bills 30d': b.last30.bills,
               'Net 30d (paise)': b.last30.netMinor,
+              'Last backup': b.lastBackupAt,
+              'Last active': b.lastActiveAt,
               Created: b.createdAt,
             })}
           />
         }
         query={query}
+        skeleton={[5, 4, 3, 2, 2, 2, 3, 2, 1]}
         isEmpty={rows.length === 0}
         empty={
-          list.q || status !== 'all' || categoryId !== 'all'
-            ? { title: 'No businesses match', description: 'Search by business, owner, phone, email or ID.' }
-            : { title: 'No businesses yet', description: 'A business appears here when somebody signs up.' }
+          narrowed
+            ? { title: 'No businesses match', description: 'Search by name, owner, email, phone, city, GSTIN, Business Key, activation key or ID.' }
+            : { title: 'No businesses yet', description: 'A business appears here when its phone first checks in, or when somebody signs up on the web.' }
         }
         pagination={list.pagination(query.data?.total ?? 0)}
       >
@@ -98,11 +152,14 @@ export default function BusinessesPage() {
               <TH>Business</TH>
               <TH>Owner</TH>
               <TH className="hidden xl:table-cell">Type</TH>
+              <TH className="hidden lg:table-cell">Made in</TH>
               <TH>Status</TH>
               <TH align="right" className="hidden 2xl:table-cell">
                 Members
               </TH>
-              <TH align="right">Stores</TH>
+              <TH align="right" className="hidden md:table-cell">
+                Devices
+              </TH>
               <TH align="right" className="hidden xl:table-cell">
                 Last 30 days
               </TH>
@@ -127,28 +184,37 @@ export default function BusinessesPage() {
                   <BusinessCell business={b} />
                 </TD>
                 <TD className="max-w-52">
-                  <OwnerCell owner={b.owner} />
+                  <OwnerCell business={b} />
                 </TD>
                 <TD className="hidden max-w-40 xl:table-cell">
                   <TypeCell type={b.type} />
+                </TD>
+                <TD className="hidden lg:table-cell">
+                  <KindBadge kind={b.kind} />
                 </TD>
                 <TD>
                   <BusinessStatusBadge status={b.status} />
                 </TD>
                 <TD align="right" className="tabular hidden font-semibold 2xl:table-cell">
-                  {formatCount(b.members)}
+                  {b.members === null ? '—' : formatCount(b.members)}
                 </TD>
-                <TD align="right" className="tabular font-semibold">
-                  {formatCount(b.stores)}
+                <TD align="right" className="tabular hidden font-semibold md:table-cell">
+                  {b.devices === null ? '—' : formatCount(b.devices)}
                 </TD>
                 <TD align="right" className="hidden whitespace-nowrap xl:table-cell">
-                  <span className="tabular block font-semibold">{rupeesWhole(b.last30.netMinor)}</span>
-                  <span className="tabular block text-[10.5px] text-fg-muted">{plural(b.last30.bills, 'bill', 'bills')}</span>
+                  {b.salesUpload === 'NONE' ? (
+                    <span className="text-[12px] text-fg-muted">No sales sent</span>
+                  ) : (
+                    <>
+                      <span className="tabular block font-semibold">{rupeesWhole(b.last30.netMinor)}</span>
+                      <span className="tabular block text-[10.5px] text-fg-muted">{plural(b.last30.bills, 'bill', 'bills')}</span>
+                    </>
+                  )}
                 </TD>
                 <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted min-[1400px]:table-cell">{relativeTime(b.lastActiveAt)}</TD>
                 <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted 2xl:table-cell">{formatDate(b.createdAt)}</TD>
                 <TD align="right">
-                  <RowMenu label={`Actions for ${displayText(b.name)}`}>
+                  <RowMenu label={`Actions for ${businessName(b)}`}>
                     <RowMenuItem onSelect={() => router.push(`/businesses/${b.id}`)}>
                       <ExternalLink /> View details
                     </RowMenuItem>

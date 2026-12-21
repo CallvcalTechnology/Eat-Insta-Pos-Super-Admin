@@ -12,7 +12,8 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from './utils';
 import { CASES_RESTAURANT, caseAnswer } from './cases';
-import RestaurantPage from '@/app/(app)/restaurants/[id]/page';
+import { SalesTab } from '@/components/business/record/sales-tab';
+import { appDetail } from './business-fixtures';
 import { AdjustmentsSection } from '@/components/analytics/sections/adjustments';
 import { ItemsSection } from '@/components/analytics/sections/items';
 import { OrdersSection } from '@/components/analytics/sections/orders';
@@ -27,7 +28,7 @@ import type { RestaurantDetail } from '@/lib/api/types';
 import { billsAndNet, displayText } from '@/lib/format';
 
 const STORE = '0193a111-0000-7000-8000-000000000001';
-const PATH = `/restaurants/${STORE}`;
+const PATH = `/businesses/${STORE}`;
 
 const replace = vi.fn();
 let search = new URLSearchParams();
@@ -116,7 +117,7 @@ const SHARED: { [S in Section]: (answer: SectionAnswer<S>) => React.ReactElement
 
 describe("a store's Sales", () => {
   it('the restaurant page shows the seven sections as tabs, with the period on the right', async () => {
-    renderWithProviders(<RestaurantPage />);
+    renderWithProviders(<SalesTab business={appDetail({ id: STORE })} />);
     const card = await salesCard();
 
     // The toolbar: the card's title, then the period picker in its actions (right).
@@ -143,7 +144,7 @@ describe("a store's Sales", () => {
     for (const section of SECTIONS) {
       search = new URLSearchParams({ section, period: '7d' });
       calls = [];
-      const { unmount } = renderWithProviders(<RestaurantPage />);
+      const { unmount } = renderWithProviders(<SalesTab business={appDetail({ id: STORE })} />);
       const card = await salesCard();
       const body = await waitFor(() => {
         const el = card.querySelector<HTMLElement>('[data-frame="analytics-body"]');
@@ -168,8 +169,8 @@ describe("a store's Sales", () => {
 
   it('the section and the period are kept in the URL', async () => {
     const user = userEvent.setup();
-    search = new URLSearchParams({ section: 'tax', period: '30d' });
-    renderWithProviders(<RestaurantPage />);
+    search = new URLSearchParams({ tab: 'sales', section: 'tax', period: '30d' });
+    renderWithProviders(<SalesTab business={appDetail({ id: STORE })} />);
     const card = await salesCard();
 
     // The URL picks the section and the period, and the API is asked for them.
@@ -180,20 +181,20 @@ describe("a store's Sales", () => {
     expect(within(card).getByRole('tab', { name: '30 days' })).toHaveAttribute('aria-selected', 'true');
 
     // Each tab is a link that keeps the period.
-    expect(within(tabs).getByRole('link', { name: 'Items' })).toHaveAttribute('href', `${PATH}?section=items&period=30d`);
+    expect(within(tabs).getByRole('link', { name: 'Items' })).toHaveAttribute('href', `${PATH}?tab=sales&section=items&period=30d`);
     expect(within(tabs).getByRole('link', { name: 'Discounts & voids' })).toHaveAttribute(
       'href',
-      `${PATH}?section=adjustments&period=30d`,
+      `${PATH}?tab=sales&section=adjustments&period=30d`,
     );
 
     // Picking a period writes it to the URL and keeps the section, without scrolling.
     await user.click(within(card).getByRole('tab', { name: 'Today' }));
-    expect(replace).toHaveBeenCalledWith(`${PATH}?section=tax&period=today`, { scroll: false });
+    expect(replace).toHaveBeenCalledWith(`${PATH}?tab=sales&section=tax&period=today`, { scroll: false });
   });
 
   it('a section or period the URL names wrongly falls back to Overview and 7 days, and is never sent', async () => {
     search = new URLSearchParams({ section: 'customers', period: '1y' });
-    renderWithProviders(<RestaurantPage />);
+    renderWithProviders(<SalesTab business={appDetail({ id: STORE })} />);
     const card = await salesCard();
     await within(card).findByText('Net sales');
     expect(salesCalls().map((c) => [c.path.split('/').at(-1), c.query.get('period')])).toEqual([['overview', '7d']]);
@@ -211,7 +212,7 @@ describe('the Sales card keeps its states inside the same card', () => {
       if (attempt === 1) return new Promise<Response>((resolve) => (release = () => resolve(fail(500, 'INTERNAL', 'Something went wrong'))));
       return ok(caseAnswer(section));
     };
-    renderWithProviders(<RestaurantPage />);
+    renderWithProviders(<SalesTab business={appDetail({ id: STORE })} />);
     const card = await salesCard();
 
     expect(await within(card).findByText('Loading overview…')).toBeInTheDocument();
@@ -225,7 +226,7 @@ describe('the Sales card keeps its states inside the same card', () => {
 
   it('a store with nothing uploaded yet says it is waiting', async () => {
     sales = (section) => ok({ ...caseAnswer(section), restaurant: { ...CASES_RESTAURANT, dataFrom: null, dataTo: null } });
-    renderWithProviders(<RestaurantPage />);
+    renderWithProviders(<SalesTab business={appDetail({ id: STORE })} />);
     const card = await salesCard();
     expect(await within(card).findByText('Waiting for the first upload')).toBeInTheDocument();
     expect(within(card).getByText('Sales appear here a few minutes after the phone is online.')).toBeInTheDocument();
@@ -234,7 +235,7 @@ describe('the Sales card keeps its states inside the same card', () => {
 
   it('an erased store asks for no sales and says they were erased', async () => {
     detail = store({ name: '', status: 'ERASED', uploadStatus: 'ERASED', erasedBy: 'ADMIN', erasedAt: '2026-12-10T10:00:00.000Z' });
-    renderWithProviders(<RestaurantPage />);
+    renderWithProviders(<SalesTab business={appDetail({ id: STORE })} />);
     const card = await salesCard();
     expect(within(card).getByText('Sales erased')).toBeInTheDocument();
     expect(within(card).queryByRole('navigation')).toBeNull();

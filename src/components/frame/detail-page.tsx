@@ -13,6 +13,7 @@ import * as React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
+import { SkeletonTabs } from '@/components/frame/skeletons';
 import { PageBar } from '@/components/frame/filter-bar';
 import { PageShell } from '@/components/shell/page-shell';
 import { Card, CardBody, CardToolbar } from '@/components/ui/card';
@@ -28,6 +29,7 @@ export function DetailPage({
   actions,
   query,
   loadingLabel,
+  skeleton,
   tabs,
   children,
 }: {
@@ -36,6 +38,8 @@ export function DetailPage({
   actions?: React.ReactNode;
   query: { isLoading: boolean; isError: boolean; error: unknown; refetch: () => unknown };
   loadingLabel: string;
+  /** Grey blocks in the page's own shape while it loads; its tab strip keeps its height too. */
+  skeleton?: React.ReactNode;
   /** The record's own tabs, each with its own address. */
   tabs?: { label: string; links: readonly TabLink[] };
   children: React.ReactNode;
@@ -59,11 +63,17 @@ export function DetailPage({
             <div className="shrink-0 border-b border-border bg-surface px-4">
               <Tabs aria-label={tabs.label} tabs={tabs.links} />
             </div>
+          ) : query.isLoading && skeleton ? (
+            <SkeletonTabs />
           ) : null}
         </>
       }
     >
-      {query.isLoading ? (
+      {query.isLoading && skeleton ? (
+        <div role="status" aria-label={loadingLabel} className="space-y-4">
+          {skeleton}
+        </div>
+      ) : query.isLoading ? (
         <Card>
           <LoadingState label={loadingLabel} />
         </Card>

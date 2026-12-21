@@ -11,8 +11,9 @@ import { renderWithProviders } from './utils';
 import { displayText } from '@/lib/format';
 import { InstallsTable } from '@/components/installs/installs-table';
 import InstallPage from '@/app/(app)/installs/[id]/page';
-import StoresPage from '@/app/(app)/stores/page';
-import type { InstallSummary, OfflineStoreSummary } from '@/lib/api/types';
+import BusinessesPage from '@/app/(app)/businesses/page';
+import type { InstallSummary } from '@/lib/api/types';
+import { appSummary } from './business-fixtures';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: vi.fn(), push: vi.fn() }),
@@ -79,21 +80,15 @@ describe('the probe on screen', () => {
     expect(container.textContent).not.toMatch(CONTROLS);
   });
 
-  it('the offline stores list shows a store and its owner the same way', async () => {
-    const store: OfflineStoreSummary = {
-      id: '0193a111-0000-7000-8000-000000000001',
+  it('All Business shows a business, its owner, place and type the same way', async () => {
+    const row = appSummary({
       name: PROBE,
-      contactPhone: '+919999900001',
-      owner: { id: 'u1', name: 'Owner ‮eman', email: 'a⁧b@example.com' },
-      key: { id: 'k1', shortName: 'EIK-008J', status: 'ACTIVE', userId: 'u1' },
-      phones: 1,
-      verified: true,
-      online: null,
-      firstSeenAt: '2026-11-30T09:00:00.000Z',
-      lastSeenAt: '2026-11-30T09:00:00.000Z',
-    };
-    vi.stubGlobal('fetch', vi.fn(async () => ok({ items: [store], total: 1, page: 1, limit: 50 })));
-    const { container } = renderWithProviders(<StoresPage />);
+      owner: { userId: 'u1', name: 'Owner \u202Eeman', email: 'a\u2067b@example.com', phone: '+919999900001' },
+      place: 'Pune\u202E',
+      type: { category: 'Other', type: 'odd\u2066type' },
+    });
+    vi.stubGlobal('fetch', vi.fn(async () => ok({ items: [row], total: 1, page: 1, limit: 50 })));
+    const { container } = renderWithProviders(<BusinessesPage />);
     expect(await screen.findByText(displayText(PROBE))).toBeInTheDocument();
     expect(container.querySelector('img')).toBeNull();
     expect(container.textContent).not.toMatch(CONTROLS);

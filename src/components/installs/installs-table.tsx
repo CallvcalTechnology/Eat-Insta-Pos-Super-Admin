@@ -39,7 +39,7 @@ export function osText(i: Pick<InstallSummary, 'platform' | 'osVersion'>): strin
 
 /** The name an install goes by: its restaurant, else the start of its install ID. */
 export function installName(i: Pick<InstallSummary, 'restaurantName' | 'appInstallId'>): string {
-  return i.restaurantName ? displayText(i.restaurantName) : `Install ${i.appInstallId.slice(0, 8)}`;
+  return i.restaurantName ? displayText(i.restaurantName) : `Device ${i.appInstallId.slice(0, 8)}`;
 }
 
 export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
@@ -48,7 +48,7 @@ export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
     <Table>
       <THead>
         <tr>
-          <TH>Store</TH>
+          <TH>Business</TH>
           <TH>Owner</TH>
           <TH>Verified</TH>
           <TH>Key</TH>

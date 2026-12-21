@@ -3,6 +3,7 @@
 // Docker image (deploy/server); keep the rest in step.
 import type { NextConfig } from "next";
 import { execSync } from "node:child_process";
+import { businessRedirects } from "./src/lib/business-redirects";
 import { securityHeaders } from "./src/lib/security-headers";
 import pkg from "./package.json";
 
@@ -29,9 +30,10 @@ const nextConfig: NextConfig = {
     NEXT_PUBLIC_APP_VERSION: pkg.version,
     NEXT_PUBLIC_BUILD_SHA: buildSha(),
   },
-  // The lists folded into Offline store management (owner, 2026-12-07); their record pages stay.
+  // Everything is under Business management (owner, 2026-12-21): the store sections' addresses open
+  // the business they were about. The query (a sales section or period) is carried over by Next.
   async redirects() {
-    return ["/installs", "/keys", "/restaurants"].map((source) => ({ source, destination: "/stores", permanent: false }));
+    return businessRedirects;
   },
   async headers() {
     return [

@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
+import { unverified } from './business-fixtures';
 import userEvent from '@testing-library/user-event';
 import { jsonErr, jsonOk, pickOption, renderWithProviders } from './utils';
 import AdminActivityPage from '@/app/(app)/admin-activity/page';
@@ -420,31 +421,33 @@ describe('Admin Settings · Email (SMTP or Amazon SES)', () => {
 
 describe('⌘K and the sections', () => {
   it('offers and searches only what the role opens', async () => {
-    answers['GET /v1/platform/offline-stores'] = () =>
-      jsonOk(paged([{ id: 's1', name: 'Spice Route', owner: null, key: { id: 'k1', shortName: 'EIK-008J', status: 'ACTIVE', userId: null } }]));
+    answers['GET /v1/platform/businesses'] = () => jsonOk(paged([unverified({ id: 's1', name: 'Spice Route' })]));
     const user = userEvent.setup();
     const onOpenChange = vi.fn();
-    renderWithProviders(<CommandPalette open onOpenChange={onOpenChange} permissions={['stores']} />);
+    renderWithProviders(<CommandPalette open onOpenChange={onOpenChange} permissions={['businesses']} />);
     const dialog = screen.getByRole('dialog');
-    expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['Stores', 'Registered stores', 'Live Operations']);
-    // A store is found by its key too: the store's search covers it.
+    expect(within(dialog).getAllByRole('button').map((b) => b.textContent)).toEqual(['All Business', 'Active Business', 'Deleted Business', 'Business Types', 'Live Operations']);
+    // A business is found by its key too, and there is one group of them.
     await user.type(within(dialog).getByRole('textbox', { name: 'Search' }), 'eik-008');
     expect(await within(dialog).findByText('Spice Route')).toBeInTheDocument();
     expect(within(dialog).getByText('EIK-008J')).toBeInTheDocument();
-    expect(new Set(calls.map((c) => c.path))).toEqual(new Set(['/v1/platform/offline-stores']));
+    expect(within(dialog).getByText('Jump to business')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Jump to store')).toBeNull();
+    expect(new Set(calls.map((c) => c.path))).toEqual(new Set(['/v1/platform/businesses']));
     await user.keyboard('{Enter}');
-    expect(push).toHaveBeenCalledWith('/stores/s1');
+    expect(push).toHaveBeenCalledWith('/businesses/s1');
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
   it('a record lights its list, and a group with nothing left is dropped', () => {
-    expect(activeNavItem('/stores/abc')?.href).toBe('/stores');
-    expect(activeNavItem('/keys/abc')).toMatchObject({ href: '/stores', capability: 'keys' });
+    expect(activeNavItem('/businesses/abc')?.href).toBe('/businesses');
+    expect(activeNavItem('/installs/abc')).toMatchObject({ href: '/businesses', capability: 'installs' });
+    expect(activeNavItem('/keys/abc')).toMatchObject({ href: '/businesses', capability: 'keys' });
     expect(activeNavItem('/roles')?.href).toBe('/roles');
     expect(activeNavItem('/role-templates')?.href).toBe('/role-templates');
     expect(activeNavItem('/account')).toBeNull();
     expect(navFor(['keys'])).toEqual([]);
-    expect(navFor(['stores']).map((g) => g.label)).toEqual(['Offline store management', 'Live Operations']);
+    expect(navFor(['businesses']).map((g) => g.label)).toEqual(['Business management', 'Live Operations']);
     expect(navFor(['overview', 'health']).map((g) => g.label)).toEqual(['Overview', 'System Health', 'Admin Management']);
     expect(navFor([])).toEqual([]);
     expect(new Set(NAV_ITEMS.map((n) => n.href)).size).toBe(NAV_ITEMS.length);

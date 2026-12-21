@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
 import type { KeyDetail } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
-import { offlineStoresQk } from '@/lib/hooks/offline-stores';
 
 export const keysQk = {
   all: ['keys'] as const,
@@ -33,7 +32,7 @@ export function useRevokeKey() {
       void qc.invalidateQueries({ queryKey: keysQk.all });
       // An install's row and a store's row show their key's state.
       void qc.invalidateQueries({ queryKey: ['installs'] });
-      void qc.invalidateQueries({ queryKey: offlineStoresQk.all });
+      void qc.invalidateQueries({ queryKey: ['businesses'] });
       toast.success(`${key.shortName} revoked`);
     },
     onError: (e) => toast.error(describeError(e)),
