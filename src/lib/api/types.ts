@@ -250,7 +250,7 @@ export interface ServerSetting {
   updatedAt: string | null;
 }
 
-export type ServerSettingGroupId = 'security' | 'web' | 'google' | 'apple' | 'googlePlay' | 'razorpay' | 'email' | 'installs' | 'sync' | 'backup';
+export type ServerSettingGroupId = 'security' | 'web' | 'google' | 'apple' | 'googlePlay' | 'razorpay' | 'email' | 'installs' | 'sync' | 'backup' | 'images';
 export type ServerSettingTestable = 'razorpay' | 'apple' | 'googlePlay';
 
 export interface ServerSettings {
