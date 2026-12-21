@@ -349,6 +349,7 @@ describe("an app business's page", () => {
     renderWithProviders(<BusinessPage />);
     expect(await screen.findByRole('link', { name: 'realme RMX3660' })).toHaveAttribute('href', '/installs/i1');
     expect(card('Devices')).toHaveTextContent('Android 15');
+    expect(card('Devices')).toHaveTextContent('Pune, Maharashtra, India');
     expect(screen.getByText('Verified · Apple')).toBeInTheDocument();
     expect(screen.getByText('The 1 latest of 2 devices.')).toBeInTheDocument();
   });

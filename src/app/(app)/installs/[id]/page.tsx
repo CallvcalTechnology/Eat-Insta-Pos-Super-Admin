@@ -11,7 +11,8 @@ import { useParams } from 'next/navigation';
 import { Eraser } from 'lucide-react';
 import { DetailPage, Facts, SectionCard } from '@/components/frame/detail-page';
 import { CountsCell, sortedCounts } from '@/components/installs/counts-cell';
-import { installName, osText, versionText } from '@/components/installs/installs-table';
+import { DeviceDetailsCard } from '@/components/installs/device';
+import { installName, versionText } from '@/components/installs/installs-table';
 import {
   ClockBadge,
   ErasedBadge,
@@ -25,14 +26,15 @@ import { ConfirmDialog } from '@/components/ui/confirm';
 import { EmptyState, LoadingState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { businessName } from '@/lib/business';
+import { osText } from '@/lib/device';
 import { displayText, formatDateTime, formatPhone, skewText } from '@/lib/format';
 import { useEraseInstall, useInstall } from '@/lib/hooks/installs';
 import type { InstallDetail } from '@/lib/api/types';
 
 export const ERASE_QUESTION =
-  "Erase this device's business name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.";
+  "Erase this device's business name, phone numbers, model and details, IP address, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.";
 
-const PHONE_SAID = 'as the phone said';
+const DEVICE_SAID = 'as the device said';
 
 // `useParams` suspends under Cache Components (see the key page).
 export default function InstallPage() {
@@ -67,6 +69,7 @@ function InstallView() {
       {install ? (
         <>
           <InstallFacts install={install} />
+          <DeviceDetailsCard install={install} />
           <SectionCard title="Counts" flush>
             {sortedCounts(install.counts).length === 0 ? (
               <EmptyState title="No counts" description="Nothing counted, or erased." />
@@ -149,15 +152,15 @@ function InstallFacts({ install: i }: { install: InstallDetail }) {
             ),
           },
           { label: 'App version', value: versionText(i) },
-          { label: 'Phone', value: [i.deviceModel ? displayText(i.deviceModel) : null, osText(i)].filter(Boolean).join(', ') || '—' },
+          { label: 'Device', value: [i.deviceModel ? displayText(i.deviceModel) : null, osText(i)].filter(Boolean).join(', ') || '—' },
           { label: 'First check-in', value: formatDateTime(i.firstCheckInAt) },
           { label: 'Last check-in', value: formatDateTime(i.lastCheckInAt) },
           { label: 'Check-ins', value: <span className="tabular">{i.checkInCount}</span> },
-          { label: 'First seen', value: formatDateTime(i.reportedFirstSeenAt), hint: PHONE_SAID },
-          { label: 'Last used', value: formatDateTime(i.reportedLastUsedAt), hint: PHONE_SAID },
-          { label: 'Phone clock', value: skewText(skew) },
+          { label: 'First seen', value: formatDateTime(i.reportedFirstSeenAt), hint: DEVICE_SAID },
+          { label: 'Last used', value: formatDateTime(i.reportedLastUsedAt), hint: DEVICE_SAID },
+          { label: 'Device clock', value: skewText(skew) },
           { label: 'Consent version', value: i.consentVersion ?? '—' },
-          { label: 'Consent given', value: formatDateTime(i.reportedConsentedAt), hint: PHONE_SAID },
+          { label: 'Consent given', value: formatDateTime(i.reportedConsentedAt), hint: DEVICE_SAID },
           { label: 'Consent withdrawn', value: formatDateTime(i.consentWithdrawnAt) },
           { label: 'Erased on', value: formatDateTime(i.erasedByAdminAt), hint: i.erasedByAdminAt ? 'by us' : undefined },
           { label: 'Install ID', value: <span className="font-mono text-xs">{i.appInstallId}</span>, hint: 'made by the phone' },
@@ -182,7 +185,7 @@ function CheckIns({ install }: { install: InstallDetail }) {
               <TH>Received</TH>
               <TH align="right">Seq</TH>
               <TH>Version</TH>
-              <TH>Last used (as the phone said)</TH>
+              <TH>Last used (as the device said)</TH>
               <TH>Counts</TH>
             </tr>
           </THead>

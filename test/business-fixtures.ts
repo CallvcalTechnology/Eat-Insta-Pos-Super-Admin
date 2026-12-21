@@ -80,6 +80,8 @@ export const appPart = (over: Partial<AppBusinessPart> = {}): AppBusinessPart =>
       osVersion: '15',
       appVersion: '1.0.0',
       appBuild: 1,
+      device: { kind: 'PHONE', ramMb: 7600 },
+      place: { ip: '49.36.10.1', country: 'IN', region: 'Maharashtra', city: 'Pune' },
       verification: 'APPLE',
       keyShortName: 'EIK-008J',
       firstCheckInAt: '2026-11-30T09:00:00.000Z',

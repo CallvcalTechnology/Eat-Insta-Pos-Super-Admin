@@ -486,6 +486,9 @@ export interface BusinessDevice {
   osVersion: string | null;
   appVersion: string | null;
   appBuild: number | null;
+  device: DeviceDetails | null;
+  /** Where its last check-in came from. */
+  place: IpPlace | null;
   verification: Verification;
   keyShortName: string;
   firstCheckInAt: string;
@@ -683,6 +686,8 @@ export interface UserDetail extends UserSummary {
     platform: InstallPlatform | null;
     osVersion: string | null;
     appVersion: string | null;
+    device: DeviceDetails | null;
+    place: IpPlace | null;
     lastCheckInAt: string;
   }>;
   sessions: Array<{ id: string; device: string | null; ipAddress: string | null; createdAt: string; expiresAt: string }>;
@@ -709,7 +714,31 @@ export type UserChange = 'BLOCK' | 'UNBLOCK' | 'DELETE' | 'RESTORE' | 'SIGN_OUT'
 export type KeyStatus = 'ACTIVE' | 'REVOKED';
 export type KeyOrigin = 'ADMIN' | 'COMMAND' | 'SIGN_UP';
 export type Verification = 'NONE' | 'GOOGLE' | 'APPLE' | 'PHONE' | 'EMAIL';
-export type InstallPlatform = 'ANDROID' | 'IOS';
+export type InstallPlatform = 'ANDROID' | 'IOS' | 'WINDOWS';
+
+/** What a device says about itself at a check-in; it leaves out what it does not know. */
+export interface DeviceDetails {
+  kind?: 'PHONE' | 'TABLET' | 'DESKTOP';
+  cpu?: string;
+  ramMb?: number;
+  storageTotalMb?: number;
+  storageFreeMb?: number;
+  screenWidthPx?: number;
+  screenHeightPx?: number;
+  screenInches?: number;
+  /** BCP 47, "en-IN". */
+  language?: string;
+  timezone?: string;
+  batteryPercent?: number;
+  charging?: boolean;
+  network?: 'WIFI' | 'MOBILE' | 'ETHERNET' | 'OTHER' | 'NONE';
+  carrier?: string;
+  /** The store, as the device names it: "com.android.vending". */
+  installedFrom?: string;
+  securityPatch?: string;
+  /** The printer its bills go to. */
+  printer?: { connection?: string; name?: string; paperMm?: number };
+}
 
 export interface KeySummary {
   id: string;
@@ -876,6 +905,9 @@ export interface InstallSummary {
   platform: InstallPlatform | null;
   osVersion: string | null;
   deviceModel: string | null;
+  /** Both null for an older app, or an owner who has not agreed to the notice that names them. */
+  device: DeviceDetails | null;
+  place: IpPlace | null;
   firstCheckInAt: string;
   lastCheckInAt: string;
   checkInCount: number;

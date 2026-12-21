@@ -477,6 +477,8 @@ describe("an install's page", () => {
     platform: 'ANDROID',
     osVersion: '15',
     deviceModel: 'realme RMX3660',
+    device: null,
+    place: null,
     firstCheckInAt: '2026-11-29T09:00:00.000Z',
     lastCheckInAt: ago(20_000),
     checkInCount: 14,

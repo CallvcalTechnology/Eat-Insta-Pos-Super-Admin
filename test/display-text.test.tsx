@@ -42,6 +42,8 @@ const install: InstallSummary = {
   platform: 'ANDROID',
   osVersion: '15⁦',
   deviceModel: 'realme ‭abc',
+  device: null,
+  place: null,
   firstCheckInAt: '2026-11-30T09:00:00.000Z',
   lastCheckInAt: '2026-11-30T09:00:00.000Z',
   checkInCount: 1,

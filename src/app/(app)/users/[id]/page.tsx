@@ -24,7 +24,7 @@ import { KeyStatusBadge } from "@/components/status/badges";
 import { Textarea } from "@/components/ui/input";
 import { ActivityList } from "@/components/admin/activity-list";
 import { BusinessStatusBadge, KindBadge } from "@/components/business/cells";
-import { osText } from "@/components/installs/installs-table";
+import { DeviceCell } from "@/components/installs/device";
 import { DetailPage, Facts, SectionCard } from "@/components/frame/detail-page";
 import { MetricBand, MetricCard } from "@/components/frame/metric-card";
 import { RecordLink } from "@/components/shell/record-link";
@@ -746,6 +746,9 @@ function Devices({ user: u }: { user: UserDetail }) {
               <TH>Device</TH>
               <TH>Business</TH>
               <TH className="hidden md:table-cell">App version</TH>
+              <TH className="hidden lg:table-cell">
+                Last seen from <GeoCredit compact />
+              </TH>
               <TH>Last seen</TH>
             </tr>
           </THead>
@@ -753,10 +756,7 @@ function Devices({ user: u }: { user: UserDetail }) {
             {u.installList.map((i) => (
               <TR key={i.id}>
                 <TD className="max-w-64">
-                  <RecordLink href={`/installs/${i.id}`} className="block truncate font-semibold">
-                    {i.deviceModel ? displayText(i.deviceModel) : `Device ${i.id.slice(0, 8)}`}
-                  </RecordLink>
-                  <div className="text-xs text-fg-muted">{osText(i) ?? "—"}</div>
+                  <DeviceCell device={i} />
                 </TD>
                 <TD className="max-w-64">
                   {i.businessId ? (
@@ -768,6 +768,9 @@ function Devices({ user: u }: { user: UserDetail }) {
                   )}
                 </TD>
                 <TD className="hidden tabular text-fg-muted md:table-cell">{displayText(i.appVersion)}</TD>
+                <TD className="hidden text-fg-muted lg:table-cell">
+                  <IpPlaceText place={i.place} showIp={false} />
+                </TD>
                 <TD className="whitespace-nowrap text-[12px] text-fg-muted">{relativeTime(i.lastCheckInAt)}</TD>
               </TR>
             ))}

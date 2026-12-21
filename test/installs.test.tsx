@@ -12,6 +12,7 @@ import InstallPage from '@/app/(app)/installs/[id]/page';
 import KeyPage from '@/app/(app)/keys/[id]/page';
 import { CountsCell } from '@/components/installs/counts-cell';
 import { InstallsTable } from '@/components/installs/installs-table';
+import { deviceFacts } from '@/lib/device';
 import type { InstallDetail, InstallSummary, KeyDetail } from '@/lib/api/types';
 
 const push = vi.fn();
@@ -43,6 +44,26 @@ const install = (over: Partial<InstallSummary> = {}): InstallSummary => ({
   platform: 'ANDROID',
   osVersion: '15',
   deviceModel: 'realme RMX3660',
+  device: {
+    kind: 'PHONE',
+    cpu: 'arm64-v8a',
+    ramMb: 7600,
+    storageTotalMb: 112_000,
+    storageFreeMb: 54_000,
+    screenWidthPx: 1080,
+    screenHeightPx: 2412,
+    screenInches: 6.4,
+    language: 'en-IN',
+    timezone: 'Asia/Kolkata',
+    batteryPercent: 64,
+    charging: true,
+    network: 'WIFI',
+    carrier: 'Airtel',
+    installedFrom: 'com.android.vending',
+    securityPatch: '2026-11-05',
+    printer: { connection: 'BLUETOOTH', name: 'Counter', paperMm: 80 },
+  },
+  place: { ip: '49.36.10.1', country: 'IN', region: 'Maharashtra', city: 'Pune' },
   firstCheckInAt: '2026-11-29T09:00:00.000Z',
   lastCheckInAt: ago(20_000),
   checkInCount: 14,
@@ -63,6 +84,8 @@ const ERASED: Partial<InstallSummary> = {
   ownerPhone: null,
   osVersion: null,
   deviceModel: null,
+  device: null,
+  place: null,
   reportedFirstSeenAt: null,
   reportedLastUsedAt: null,
   clockSkewSeconds: null,
@@ -139,7 +162,7 @@ describe('the installs table', () => {
       'Verified',
       'Key',
       'Version',
-      'Phone',
+      'Device',
       'Last check-in',
       'Counts',
     ]);
@@ -233,7 +256,7 @@ describe("an install's page", () => {
     renderWithProviders(<InstallPage />);
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' })).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['This device', 'Counts', 'Check-ins']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['This device', 'Device details', 'Counts', 'Check-ins']);
     const checkIns = screen.getByRole('heading', { level: 2, name: 'Check-ins' }).closest('[data-section]') as HTMLElement;
     const seqs = within(checkIns)
       .getAllByRole('row')
@@ -242,18 +265,59 @@ describe("an install's page", () => {
     expect(seqs).toEqual(['14', '13', '12']);
     // Every InstallSummary field has a row; the phone's own dates say so.
     const facts = screen.getByRole('heading', { level: 2, name: 'This device' }).closest('[data-section]') as HTMLElement;
-    expect(within(facts).getAllByText('as the phone said').length).toBe(3);
+    expect(within(facts).getAllByText('as the device said').length).toBe(3);
     expect(within(facts).getByText('Business')).toBeInTheDocument();
     // "Store" in every text a user reads (the owner's answer (a), M2a-R37).
     expect(document.body.textContent).not.toMatch(/restaurant/i);
     expect(facts).toHaveTextContent('6f1c2e3a-4b5d-4e6f-8a7b-9c0d1e2f3a4b');
     expect(facts).toHaveTextContent('2026-12-01');
+    // What the device said about itself, in words, and where it was (DB-IP's licence asks for its credit).
+    const details = screen.getByRole('heading', { level: 2, name: 'Device details' }).closest('[data-section]') as HTMLElement;
+    const said = within(details).getAllByRole('term').map((t) => [t.textContent, t.nextElementSibling?.textContent]);
+    expect(said).toEqual([
+      ['Last seen from', 'Pune, Maharashtra, India49.36.10.1approximate, from the IP · IP Geolocation by DB-IP'],
+      ['Kind', 'Phone'],
+      ['Processor', 'arm64-v8a'],
+      ['Memory', '7.4 GB'],
+      ['Storage', '53 GB free of 109 GB'],
+      ['Screen', '1080 × 2412, 6.4 inches'],
+      ['Security update', '2026-11-05'],
+      ['Battery', '64%, charging'],
+      ['Network', 'Wi-Fi'],
+      ['Mobile operator', 'Airtel'],
+      ['Language', 'English (India)'],
+      ['Time zone', 'Asia/Kolkata'],
+      ['Bill printer', 'Counter, Bluetooth, 80 mm'],
+      ['Installed from', 'Google Play'],
+    ]);
     const counts = screen.getByRole('heading', { level: 2, name: 'Counts' }).closest('[data-section]') as HTMLElement;
     expect(within(counts).getAllByRole('row').slice(1).map((r) => r.textContent)).toEqual([
       'bills_7d42',
       'devices1',
       'menu_items16',
       'team_members3',
+    ]);
+  });
+
+  it('a device that said nothing about itself says why, and a PC reads as Windows', async () => {
+    params = { id: 'i0000000-0000-7000-8000-000000000001' };
+    answer = () => ok({ ...detail(), device: null, place: null, platform: 'WINDOWS', osVersion: '11 (26100)', deviceModel: 'Dell Inc. OptiPlex 7010' });
+    renderWithProviders(<InstallPage />);
+    expect(await screen.findByText('No device details')).toBeInTheDocument();
+    expect(screen.getByText('Dell Inc. OptiPlex 7010, Windows 11 (26100)')).toBeInTheDocument();
+  });
+
+  it('a device that says little shows only that', () => {
+    expect(deviceFacts({ ramMb: 16_300, storageTotalMb: 487_000, screenWidthPx: 1920, network: 'NONE', installedFrom: 'org.fdroid.fdroid', printer: { name: 'Till' } })).toEqual([
+      { label: 'Memory', value: '16 GB' },
+      { label: 'Storage', value: '476 GB' },
+      { label: 'Network', value: 'None' },
+      { label: 'Bill printer', value: 'Till' },
+      { label: 'Installed from', value: 'org.fdroid.fdroid' },
+    ]);
+    expect(deviceFacts({ batteryPercent: 0, language: 'not a tag' })).toEqual([
+      { label: 'Battery', value: '0%' },
+      { label: 'Language', value: 'not a tag' },
     ]);
   });
 
@@ -274,7 +338,7 @@ describe("an install's page", () => {
     await user.click(screen.getByRole('button', { name: 'Erase personal data' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(
-      "Erase this device's business name, phone numbers, phone model, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.",
+      "Erase this device's business name, phone numbers, model and details, IP address, counts and history? The install and key IDs and the consent record stay, and the phone stops sending until its owner agrees again.",
     );
     expect(calls.some((c) => c.path.endsWith('/erase'))).toBe(false);
     await user.click(within(dialog).getByRole('button', { name: 'Erase personal data' }));
