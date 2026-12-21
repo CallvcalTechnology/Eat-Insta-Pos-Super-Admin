@@ -148,7 +148,8 @@ describe('All Business', () => {
     for (const text of ['EB-7K2M-9QXA', 'Mysuru, Karnataka', 'Coffee Shop', 'App', '41 bills', 'nila@cafe.test']) expect(within(cafe).getByText(text), text).toBeInTheDocument();
     const corner = screen.getByText('Corner Store').closest('tr')!;
     for (const text of ['Not verified', 'EIK-008J', '+91 98333 22211', 'No address yet', 'No sales sent']) expect(within(corner).getByText(text), text).toBeInTheDocument();
-    // One whose details were erased goes by its Business Key, never a blank.
+    // One whose details were erased goes by its Business Key, never a blank, and is not called unverified.
+    expect(within(screen.getByRole('link', { name: 'Business EB-0000-0001' }).closest('tr')!).getByText('Details erased')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Business EB-0000-0001' })).toHaveAttribute('href', '/businesses/a3');
   });
 
@@ -369,6 +370,8 @@ describe("an app business's page", () => {
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('cloud backups are deleted for good');
     expect(dialog).toHaveTextContent('This cannot be undone.');
+    // Its paragraphs are not nested in another: the browser would break them apart.
+    expect(dialog.querySelector('p p, p div')).toBeNull();
     expect(sent('POST', `${A1}/erase-details`)).toHaveLength(0);
     // The page reads itself again after the change: the server's new answer from here on.
     answers[`GET ${A1}`] = answers[`POST ${A1}/erase-details`]!;
@@ -376,6 +379,8 @@ describe("an app business's page", () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Business EB-7K2M-9QXA' })).toBeInTheDocument();
     expect(sent('POST', `${A1}/erase-details`)[0]!.body).toEqual({});
     expect(screen.queryByRole('button', { name: 'Erase business details' })).toBeNull();
+    expect(card('Owner')).toHaveTextContent('Details erased');
+    expect(document.body).not.toHaveTextContent('Nobody has signed in');
   });
 
   it('a PIN reset asks how the caller was checked, and can be cancelled; without an owner there is none', async () => {

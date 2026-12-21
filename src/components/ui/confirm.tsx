@@ -31,7 +31,10 @@ export function ConfirmDialog({
         <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[18px] bg-surface p-6 shadow-elev-4 outline-none">
           <Dialog.Title className="text-[18px] font-extrabold tracking-tight text-fg">{title}</Dialog.Title>
           {description ? (
-            <Dialog.Description className="mt-2 text-sm text-fg-muted">{description}</Dialog.Description>
+            // A div, not Radix's <p>: a description may hold paragraphs or a field of its own.
+            <Dialog.Description asChild>
+              <div className="mt-2 text-sm text-fg-muted">{description}</div>
+            </Dialog.Description>
           ) : null}
           <div className="mt-5 flex justify-end gap-3">
             <Dialog.Close asChild>

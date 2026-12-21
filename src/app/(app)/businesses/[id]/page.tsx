@@ -53,7 +53,7 @@ function BusinessView() {
   const [dialog, setDialog] = React.useState<BusinessDialog | null>(null);
   const tabs = b ? tabsOf(b.kind) : [];
   const tab = tabs.find((t) => t.id === wanted)?.id ?? 'overview';
-  const under = b ? [b.owner ? displayText(b.owner.name) : null, b.place ? displayText(b.place) : null, b.businessKey].filter(Boolean).join(' · ') : '';
+  const under = b ? [b.owner ? displayText(b.owner.name) : null, b.place ? displayText(b.place) : null, b.name.trim() ? b.businessKey : null].filter(Boolean).join(' · ') : '';
 
   return (
     <DetailPage

@@ -184,7 +184,9 @@ function Owner({ business: b }: { business: BusinessDetail }) {
   if (!b.owner || !account) {
     return (
       <SectionCard title="Owner" flush>
-        {b.kind === 'APP' ? (
+        {b.detailsErasedAt ? (
+          <EmptyState title="Details erased" description="We erased its owner and details on request. They come back only if the owner agrees to the notice again." />
+        ) : b.kind === 'APP' ? (
           <EmptyState title="Not verified" description="Nobody has signed in on its phone yet. The owner shows here once they do." />
         ) : (
           <EmptyState title="No owner" />

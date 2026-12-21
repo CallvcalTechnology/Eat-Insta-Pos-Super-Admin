@@ -40,9 +40,10 @@ export function BusinessCell({ business: b }: { business: Pick<BusinessSummary, 
   );
 }
 
-/** The owner, or for an app business nobody has verified yet, its key and number to reach them by. */
-export function OwnerCell({ business: b }: { business: Pick<BusinessSummary, 'kind' | 'owner' | 'activationKey' | 'contactPhone'> }) {
+/** The owner, or for an app business nobody has verified yet, its key and number to reach them by. One whose details were erased has none. */
+export function OwnerCell({ business: b }: { business: Pick<BusinessSummary, 'kind' | 'owner' | 'activationKey' | 'contactPhone' | 'detailsErasedAt'> }) {
   if (!b.owner && b.kind === 'WEB') return <span className="text-fg-muted">No owner</span>;
+  if (!b.owner && b.detailsErasedAt) return <span className="text-fg-muted">Details erased</span>;
   if (!b.owner) {
     return (
       <div className="min-w-0">
