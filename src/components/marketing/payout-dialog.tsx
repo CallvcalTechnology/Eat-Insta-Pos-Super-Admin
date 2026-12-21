@@ -65,7 +65,7 @@ function PayoutForm({ preview: p, onClose, onStale }: { preview: PayoutPreview; 
   const net = p.commissionMinor + gstMinor - tdsMinor;
   const amountsOk = !Number.isNaN(gstMinor) && !Number.isNaN(tdsMinor) && net > 0;
 
-  if (p.saleCount === 0) {
+  if (p.commissionMinor <= 0) {
     return (
       <p className="rounded-[10px] bg-surface-muted px-3 py-3 text-[13px] text-fg-muted">
         Nothing is payable for {p.influencer.name} yet. Commission becomes payable when its hold ends, so a refund can still cancel it.
@@ -106,6 +106,12 @@ function PayoutForm({ preview: p, onClose, onStale }: { preview: PayoutPreview; 
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-[14px] border border-border px-4 py-3 text-[13px]">
         <dt className="text-fg-muted">Payable sales</dt>
         <dd className="tabular text-right font-semibold">{formatCount(p.saleCount)}</dd>
+        {p.adjustmentsMinor !== 0 ? (
+          <>
+            <dt className="text-fg-muted">Wallet adjustments</dt>
+            <dd className="tabular text-right font-semibold">{rupees(p.adjustmentsMinor)}</dd>
+          </>
+        ) : null}
         <dt className="text-fg-muted">Commission</dt>
         <dd className="tabular text-right font-semibold">{rupees(p.commissionMinor)}</dd>
         <dt className="text-fg-muted">Pay to</dt>

@@ -17,8 +17,12 @@ import type {
   SubscriptionRow,
   SubscriptionStatusFilter,
   CodesInput,
+  AppLink,
+  AppLinkChange,
   CouponQuery,
   CouponRow,
+  InfluencerReferrals,
+  InfluencerWallet,
   InfluencerChange,
   InfluencerDetail,
   InfluencerList,
@@ -365,12 +369,20 @@ export const platformApi = {
       restore: (id: string) => api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/restore`, {}),
       /** 409 with details.missing when onboarding is not complete. */
       finishOnboarding: (id: string) => api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/onboarding/finish`, {}),
+      referrals: (id: string, period: MarketingPeriod) => api.get<InfluencerReferrals>(`${M}/influencers/${encodeURIComponent(id)}/referrals`, { period }),
+      wallet: (id: string, page: number) => api.get<InfluencerWallet>(`${M}/influencers/${encodeURIComponent(id)}/wallet`, { page }),
+      adjust: (id: string, body: { amountMinor: number; note: string }) =>
+        api.post<InfluencerWallet>(`${M}/influencers/${encodeURIComponent(id)}/wallet/adjustments`, body),
       createCodes: (id: string, body: CodesInput) => api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/codes`, body),
       goLive: (id: string, at: string | null) => api.put<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/go-live`, { at }),
       addPost: (id: string, body: { url: string; title: string | null; postedOn: string | null }) =>
         api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/posts`, body),
       removePost: (id: string, postId: string) =>
         api.post<InfluencerDetail>(`${M}/influencers/${encodeURIComponent(id)}/posts/${encodeURIComponent(postId)}/remove`, {}),
+    },
+    apps: {
+      list: () => api.get<AppLink[]>(`${M}/apps`),
+      save: (app: AppLink['app'], change: AppLinkChange) => api.put<AppLink>(`${M}/apps/${encodeURIComponent(app.toLowerCase())}`, change),
     },
     coupons: {
       list: (q: CouponQuery = {}, signal?: AbortSignal) => api.get<Paged<CouponRow>>(`${M}/coupons`, { ...q }, signal),

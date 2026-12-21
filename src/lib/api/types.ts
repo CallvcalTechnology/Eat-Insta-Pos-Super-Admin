@@ -249,7 +249,7 @@ export interface ServerSetting {
   updatedAt: string | null;
 }
 
-export type ServerSettingGroupId = 'security' | 'web' | 'google' | 'apple' | 'googlePlay' | 'razorpay' | 'email' | 'installs' | 'sync' | 'backup';
+export type ServerSettingGroupId = 'security' | 'web' | 'google' | 'apple' | 'googlePlay' | 'razorpay' | 'email' | 'installs' | 'sync' | 'backup' | 'storage' | 'images';
 export type ServerSettingTestable = 'razorpay' | 'apple' | 'googlePlay';
 
 export interface ServerSettings {
@@ -1198,7 +1198,10 @@ export interface InfluencerDetail extends Omit<InfluencerRow, 'stats'> {
   /** "UPI name@bank" or "A/c ••••1234 · IFSC". */
   payTo: string | null;
   linkSlug: string | null;
+  /** The link made before there were two apps; it still opens IQ. */
   linkUrl: string | null;
+  /** One link per app; empty until the link is made with the codes. */
+  links: Array<{ app: ReferralApp; name: string; url: string }>;
   kitSentOn: string | null;
   goesLiveAt: string | null;
   contentDone: ContentItem[];
@@ -1260,9 +1263,14 @@ export interface SaleRow {
   buyer: { id: string; name: string; email: string | null };
   planName: string;
   period: PlanPeriod;
+  /** The app it was bought in; null for sales before apps were told apart. */
+  app: ReferralApp | null;
   listPriceMinor: number;
+  /** The code's discount; null on older sales. */
+  discountPercent: number | null;
   discountMinor: number;
   paidMinor: number;
+  gstPercent: number;
   netMinor: number;
   commissionPercent: number;
   commissionMinor: number;
@@ -1315,7 +1323,10 @@ export interface PayoutQuery {
 export interface PayoutPreview {
   influencer: { id: string; name: string; hasPan: boolean; gstin: string | null; payoutMethod: AffiliatePayoutMethod | null; payTo: string | null };
   saleCount: number;
+  /** Payable sales' commission plus open wallet adjustments. */
   commissionMinor: number;
+  /** The wallet adjustments inside commissionMinor. */
+  adjustmentsMinor: number;
   /** Suggested; added when they are GST-registered. */
   gstMinor: number;
   /** Suggested (194H). */
@@ -1358,6 +1369,84 @@ export interface ProgramSettings {
 export type ProgramChange = Partial<Omit<ProgramSettings, 'updatedAt'>>;
 
 export type MarketingPeriod = '7d' | '30d' | '90d' | 'all';
+
+// ── Referrals and wallets (backend DECISIONS D69) ──
+
+export type ReferralApp = 'IQ' | 'LABH';
+
+/** Where one app's influencer link goes, and what lets the phone open the app from it. */
+export interface AppLink {
+  app: ReferralApp;
+  name: string;
+  playUrl: string | null;
+  appStoreUrl: string | null;
+  webUrl: string | null;
+  androidPackage: string | null;
+  androidSha256: string[];
+  iosAppId: string | null;
+  updatedAt: string;
+}
+
+export type AppLinkChange = Partial<Pick<AppLink, 'playUrl' | 'appStoreUrl' | 'webUrl' | 'androidPackage' | 'androidSha256' | 'iosAppId'>>;
+
+export type ReferralEventKind = 'INSTALL' | 'LINK_OPEN' | 'SIGN_IN' | 'COUPON_APPLIED' | 'CHECKOUT' | 'PAID' | 'REFUNDED';
+
+export interface ReferralFunnel {
+  app: ReferralApp | 'ALL';
+  clicks: number;
+  installs: number;
+  linkOpens: number;
+  signIns: number;
+  couponsApplied: number;
+  checkouts: number;
+  paid: number;
+  refunded: number;
+  revenueMinor: number;
+}
+
+export interface ReferralEventRow {
+  id: string;
+  kind: ReferralEventKind;
+  app: ReferralApp | null;
+  user: { id: string; name: string; email: string | null } | null;
+  couponCode: string | null;
+  amountMinor: number | null;
+  createdAt: string;
+}
+
+export interface InfluencerReferrals {
+  /** "ALL" first, then one per app. */
+  funnel: ReferralFunnel[];
+  events: ReferralEventRow[];
+}
+
+export type WalletEntryKind = 'COMMISSION' | 'COMMISSION_VOID' | 'PAYOUT' | 'PAYOUT_CANCEL' | 'ADJUSTMENT';
+
+export interface WalletSummary {
+  balanceMinor: number;
+  onHoldMinor: number;
+  payableMinor: number;
+  openAdjustmentsMinor: number;
+  earnedMinor: number;
+  paidOutMinor: number;
+}
+
+export interface WalletEntryRow {
+  id: string;
+  kind: WalletEntryKind;
+  amountMinor: number;
+  balanceMinor: number;
+  note: string | null;
+  createdBy: string;
+  createdAt: string;
+  sale: { id: string; couponCode: string } | null;
+  payout: { id: string; reference: string } | null;
+  settledPayoutId: string | null;
+}
+
+export interface InfluencerWallet extends Paged<WalletEntryRow> {
+  summary: WalletSummary;
+}
 
 export interface MarketingOverview {
   period: MarketingPeriod;

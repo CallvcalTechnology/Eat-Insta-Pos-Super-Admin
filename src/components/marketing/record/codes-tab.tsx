@@ -1,6 +1,6 @@
 'use client';
 
-// An influencer's record, Codes & link tab: their affiliate link, when their codes go live, and the codes.
+// An influencer's record, Codes & links tab: their link for each app, when their codes go live, and the codes.
 
 import * as React from 'react';
 import { CalendarClock, Copy } from 'lucide-react';
@@ -12,16 +12,17 @@ import { Button } from '@/components/ui/button';
 import type { InfluencerDetail } from '@/lib/api/types';
 import { copyText } from '@/lib/clipboard';
 import { formatDateTime } from '@/lib/format';
-import { useProgram } from '@/lib/hooks/marketing';
+import { useAppLinks, useProgram } from '@/lib/hooks/marketing';
 
 export function CodesTab({ influencer: i }: { influencer: InfluencerDetail }) {
   const [goLive, setGoLive] = React.useState(false);
   const program = useProgram();
+  const apps = useAppLinks();
   const live = i.coupons.filter((c) => c.status !== 'RETIRED');
   return (
     <>
       <SectionCard
-        title="Affiliate link and go-live"
+        title="Links and go-live"
         actions={
           live.length > 0 ? (
             <Button size="sm" onClick={() => setGoLive(true)}>
@@ -31,18 +32,30 @@ export function CodesTab({ influencer: i }: { influencer: InfluencerDetail }) {
         }
       >
         <div className="space-y-3 text-[13px]">
-          {i.linkUrl ? (
-            <div className="flex flex-wrap items-center gap-2">
-              <code className="rounded-[8px] bg-surface-muted px-2.5 py-1.5 font-mono text-[12.5px] text-fg">{i.linkUrl}</code>
-              <Button size="sm" onClick={() => void copyText(i.linkUrl!, 'Link')}>
-                <Copy /> Copy link
-              </Button>
-            </div>
+          {i.links.length > 0 ? (
+            <ul className="space-y-2">
+              {i.links.map((l) => {
+                const app = apps.data?.find((a) => a.app === l.app);
+                const nowhere = app && !app.playUrl && !app.appStoreUrl && !app.webUrl && !(l.app === 'IQ' && program.data?.landingUrl);
+                return (
+                  <li key={l.app} className="flex flex-wrap items-center gap-2">
+                    <span className="w-32 shrink-0 font-semibold">{l.name}</span>
+                    <code className="rounded-[8px] bg-surface-muted px-2.5 py-1.5 font-mono text-[12.5px] text-fg">{l.url}</code>
+                    <Button size="sm" onClick={() => void copyText(l.url, `${l.name} link`)}>
+                      <Copy /> Copy
+                    </Button>
+                    {nowhere ? <span className="text-[12px] text-warning">Not working yet: set this app&rsquo;s store links in Program settings → Apps.</span> : null}
+                  </li>
+                );
+              })}
+            </ul>
           ) : (
-            <p className="text-fg-muted">No link yet: it is made with the codes.</p>
+            <p className="text-fg-muted">No links yet: they are made with the codes.</p>
           )}
-          {i.linkUrl && program.data && !program.data.landingUrl ? (
-            <p className="text-warning">Links do not work yet: set where they go in Program settings.</p>
+          {i.linkUrl ? (
+            <p className="text-[12px] text-fg-muted">
+              The older link <code className="font-mono">{i.linkUrl}</code> still works and opens EatInsta POS IQ.
+            </p>
           ) : null}
           <p className="text-fg-muted">
             {i.goesLiveAt

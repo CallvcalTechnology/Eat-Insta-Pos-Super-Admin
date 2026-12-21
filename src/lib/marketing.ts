@@ -9,7 +9,10 @@ import type {
   CouponKind,
   InfluencerNiche,
   InfluencerStage,
+  ReferralApp,
+  ReferralEventKind,
   SaleState,
+  WalletEntryKind,
 } from '@/lib/api/types';
 
 export const STAGES: ReadonlyArray<{ value: InfluencerStage; label: string }> = [
@@ -115,3 +118,26 @@ export function toNumber(text: string): number | null {
 
 /** Today in India, YYYY-MM-DD: the default "paid on". */
 export const todayInIndia = () => new Date(Date.now() + 330 * 60_000).toISOString().slice(0, 10);
+
+// ── Referrals and wallets (backend D69) ──
+
+export const APP_LABEL: Record<ReferralApp, string> = { IQ: 'EatInsta POS IQ', LABH: 'Labh IQ POS' };
+export const APP_SHORT: Record<ReferralApp, string> = { IQ: 'IQ', LABH: 'Labh' };
+
+export const REFERRAL_EVENT_LABEL: Record<ReferralEventKind, string> = {
+  INSTALL: 'Installed from the link',
+  LINK_OPEN: 'Opened the app from the link',
+  SIGN_IN: 'Signed in (account tied)',
+  COUPON_APPLIED: 'Code applied',
+  CHECKOUT: 'Started paying',
+  PAID: 'Paid',
+  REFUNDED: 'Refunded',
+};
+
+export const WALLET_KIND_LABEL: Record<WalletEntryKind, string> = {
+  COMMISSION: 'Commission',
+  COMMISSION_VOID: 'Commission cancelled',
+  PAYOUT: 'Payout',
+  PAYOUT_CANCEL: 'Payout cancelled',
+  ADJUSTMENT: 'Adjustment',
+};

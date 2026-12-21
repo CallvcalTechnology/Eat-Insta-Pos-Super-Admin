@@ -1,6 +1,7 @@
 "use client";
 
-// One influencer: figures, profile and partnership; their codes and link; content; sales; payouts.
+// One influencer: figures, profile and partnership; their codes and links; what the links brought;
+// content; sales; their wallet; payouts.
 
 import * as React from "react";
 import Link from "next/link";
@@ -12,6 +13,8 @@ import { CodesTab } from "@/components/marketing/record/codes-tab";
 import { ContentTab } from "@/components/marketing/record/content-tab";
 import { PayoutsTab, SalesTab } from "@/components/marketing/record/money-tabs";
 import { OverviewTab } from "@/components/marketing/record/overview-tab";
+import { ReferralsTab } from "@/components/marketing/record/referrals-tab";
+import { WalletTab } from "@/components/marketing/record/wallet-tab";
 import { StageDialog } from "@/components/marketing/stage-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { LoadingState } from "@/components/ui/states";
@@ -20,9 +23,11 @@ import { nicheLabel, stageLabel } from "@/lib/marketing";
 
 const TABS = [
   { id: "overview", label: "Overview" },
-  { id: "codes", label: "Codes & link" },
+  { id: "codes", label: "Codes & links" },
+  { id: "referrals", label: "Referrals" },
   { id: "content", label: "Content" },
   { id: "sales", label: "Sales" },
+  { id: "wallet", label: "Wallet" },
   { id: "payouts", label: "Payouts" },
 ] as const;
 
@@ -93,8 +98,10 @@ function InfluencerView() {
         <>
           {tab === "overview" ? <OverviewTab influencer={i} /> : null}
           {tab === "codes" ? <CodesTab influencer={i} /> : null}
+          {tab === "referrals" ? <ReferralsTab influencer={i} /> : null}
           {tab === "content" ? <ContentTab influencer={i} /> : null}
           {tab === "sales" ? <SalesTab influencer={i} /> : null}
+          {tab === "wallet" ? <WalletTab influencer={i} /> : null}
           {tab === "payouts" ? <PayoutsTab influencer={i} /> : null}
         </>
       ) : null}
