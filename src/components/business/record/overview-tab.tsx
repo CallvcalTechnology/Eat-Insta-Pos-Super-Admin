@@ -94,7 +94,7 @@ function appRows(b: BusinessDetail, app: AppBusinessPart): Row[] {
       ),
     },
     { label: 'Last update from the phone', value: formatDateTime(app.infoUpdatedAt) },
-    ...(b.detailsErasedAt ? [{ label: 'Details erased', value: formatDateTime(b.detailsErasedAt), hint: 'by us, on request' }] : []),
+    ...(b.detailsErasedAt ? [{ label: 'Details erased', value: formatDateTime(b.detailsErasedAt), hint: 'on the owner’s request' }] : []),
   ];
 }
 
@@ -185,7 +185,7 @@ function Owner({ business: b }: { business: BusinessDetail }) {
     return (
       <SectionCard title="Owner" flush>
         {b.detailsErasedAt ? (
-          <EmptyState title="Details erased" description="We erased its owner and details on request. They come back only if the owner agrees to the notice again." />
+          <EmptyState title="Details erased" description="Its owner and details were erased, in the app or by us on request. They come back only if the owner agrees to the notice again." />
         ) : b.kind === 'APP' ? (
           <EmptyState title="Not verified" description="Nobody has signed in on its phone yet. The owner shows here once they do." />
         ) : (
