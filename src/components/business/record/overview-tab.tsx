@@ -154,6 +154,7 @@ function Details({ business: b }: { business: BusinessDetail }) {
             <p>
               Its name, owner, address, phone, email, GSTIN, FSSAI, PIN facts and cloud backups are deleted for good. The ID, the Business Key and the dates stay.
             </p>
+            <p>Its public photos are deleted too, so its menu loses the pictures that use them.</p>
             <p>This cannot be undone. Without a cloud backup, the owner can restore only from a file or their old phone.</p>
             <p>Its devices are erased on their own pages, and its sales on the Sales tab.</p>
           </div>
