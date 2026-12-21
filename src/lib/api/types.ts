@@ -43,7 +43,8 @@ export interface Tokens {
   tenantId: string | null;
   accessToken: string | null;
   accessTokenExpiresIn?: number;
-  refreshToken: string;
+  /** Absent when the server put it in the HttpOnly session cookie (client.ts). */
+  refreshToken?: string;
 }
 export type SessionTokens = Tokens;
 

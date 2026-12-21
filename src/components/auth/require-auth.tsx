@@ -18,12 +18,12 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { tokenPresence } from '@/lib/api/client';
+import { restoreSession, tokenPresence } from '@/lib/api/client';
 import { LoadingState } from '@/components/ui/states';
 
 export function RequireAuth({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  // The token lives in localStorage, which does not exist on the server.
+  // The access token lives in sessionStorage, which does not exist on the server.
   // Reading it through useSyncExternalStore keeps the server render and the
   // hydrating client render in agreement (both `false`), then swaps in the
   // real value — no hydration mismatch, and no state written from an effect.
@@ -37,8 +37,19 @@ export function RequireAuth({ children }: { children: React.ReactNode }) {
     // Read the store directly rather than trusting `hasToken`, which is still
     // the server snapshot (`false`) on the very first commit after hydration.
     if (tokenPresence.get()) return;
-    const next = window.location.pathname + window.location.search;
-    router.replace(`/login?next=${encodeURIComponent(next)}`);
+    // A new tab or a reopened browser has no access token yet, but the
+    // HttpOnly session cookie may still hold a live session: ask for one
+    // before sending anyone to sign in. Success saves the token, which
+    // re-renders this gate through the store.
+    let cancelled = false;
+    void restoreSession().then((ok) => {
+      if (ok || cancelled) return;
+      const next = window.location.pathname + window.location.search;
+      router.replace(`/login?next=${encodeURIComponent(next)}`);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [hasToken, router]);
 
   if (!hasToken) return <LoadingState label="Checking your session…" />;

@@ -2,7 +2,7 @@
 // picked at sign-in, and where a hostile ?next= lands.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { api, safeNextPath, startSession, tokenStore } from '@/lib/api/client';
+import { api, restoreSession, safeNextPath, startSession, tokenStore } from '@/lib/api/client';
 import type { SessionTokens } from '@/lib/api/types';
 
 const T1 = '0193a000-0000-7000-8000-000000000001';
@@ -61,21 +61,58 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('the token store', () => {
-  it('tokens are kept in sessionStorage and never in localStorage', () => {
-    tokenStore.save({ accessToken: 'access-1', refreshToken: 'refresh-1' }, T1);
+  it('only the access token is in page storage; the refresh token never is (HttpOnly cookie)', () => {
+    tokenStore.save({ accessToken: 'access-1' }, T1);
 
     expect(window.sessionStorage.getItem('eia.accessToken')).toBe('access-1');
-    expect(window.sessionStorage.getItem('eia.refreshToken')).toBe('refresh-1');
-    expect(window.sessionStorage.getItem('eia.tenantId')).toBe(T1);
-    expect(window.localStorage.length).toBe(0);
+    expect(window.sessionStorage.getItem('eia.refreshToken')).toBeNull();
+    // The business is an id, not a secret: a new tab needs it to refresh into it.
+    expect(window.localStorage.getItem('eia.tenantId')).toBe(T1);
+    expect(Object.keys(window.localStorage)).toEqual(['eia.tenantId']);
     expect(tokenStore.access).toBe('access-1');
     expect(tokenStore.tenantId).toBe(T1);
 
     tokenStore.clear();
     expect(window.sessionStorage.getItem('eia.accessToken')).toBeNull();
-    expect(window.sessionStorage.getItem('eia.refreshToken')).toBeNull();
-    expect(window.sessionStorage.getItem('eia.tenantId')).toBeNull();
     expect(window.localStorage.length).toBe(0);
+  });
+
+  it('a server without the cookie still answers a refresh token, kept per tab as before', () => {
+    tokenStore.save({ accessToken: 'access-1', refreshToken: 'refresh-1' }, T1);
+    expect(window.sessionStorage.getItem('eia.refreshToken')).toBe('refresh-1');
+    expect(Object.keys(window.localStorage)).toEqual(['eia.tenantId']);
+  });
+
+  it('a new tab with no access token restores the session from the cookie', async () => {
+    window.localStorage.setItem('eia.tenantId', T2);
+    stubFetch(() => ok(session({ tenantId: T2, accessToken: 'access-restored', refreshToken: undefined })));
+    const fetchMock = vi.mocked(fetch);
+
+    await expect(restoreSession()).resolves.toBe(true);
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ path: '/v1/auth/refresh', method: 'POST' });
+    expect(calls[0]!.body).toEqual({ tenantId: T2 });
+    const init = fetchMock.mock.calls[0]![1]!;
+    expect(init.credentials).toBe('include');
+    expect((init.headers as Record<string, string>)['x-session-cookie']).toBe('1');
+    expect(tokenStore.access).toBe('access-restored');
+    expect(tokenStore.refresh).toBeNull();
+  });
+
+  it('no cookie session: restore says no and stores nothing', async () => {
+    stubFetch(() => fail('TOKEN_INVALID', 'Session expired', 401));
+    await expect(restoreSession()).resolves.toBe(false);
+    expect(tokenStore.access).toBeNull();
+  });
+
+  it('only the sign-in routes carry credentials', async () => {
+    tokenStore.save({ accessToken: 'access-1' }, T1);
+    stubFetch(() => ok({}));
+    await api.get('/v1/platform/me');
+    const init = vi.mocked(fetch).mock.calls[0]![1]!;
+    expect(init.credentials).toBeUndefined();
+    expect((init.headers as Record<string, string>)['x-session-cookie']).toBeUndefined();
   });
 
   it('a sign-in with one business keeps that business for later refreshes', async () => {
@@ -84,7 +121,6 @@ describe('the token store', () => {
     expect(calls).toHaveLength(0);
     expect(tokenStore.access).toBe('access-t1');
     expect(tokenStore.tenantId).toBe(T1);
-    expect(window.localStorage.length).toBe(0);
   });
 });
 
@@ -135,7 +171,6 @@ describe('several businesses', () => {
     expect(calls[2]!.auth).toBe('Bearer access-fresh');
     expect(tokenStore.tenantId).toBe(T2);
     expect(tokenStore.refresh).toBe('refresh-token-0000000000000004');
-    expect(window.localStorage.length).toBe(0);
   });
 });
 
