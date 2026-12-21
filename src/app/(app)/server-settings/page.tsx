@@ -18,6 +18,7 @@ import {
   CreditCard,
   FlaskConical,
   Globe,
+  Image as ImageIcon,
   KeyRound,
   Mail,
   RefreshCw,
@@ -57,6 +58,7 @@ const ICONS: Record<ServerSettingGroupId, LucideIcon> = {
   installs: UploadCloud,
   sync: RefreshCw,
   backup: Archive,
+  storage: ImageIcon,
 };
 
 export default function ServerSettingsPage() {
