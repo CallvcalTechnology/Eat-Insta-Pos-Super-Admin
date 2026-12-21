@@ -13,6 +13,8 @@ import { missingOf, stepDone } from "@/components/marketing/onboarding/steps";
 import { briefText } from "@/components/marketing/onboarding/launch-step";
 import { PayoutDialog } from "@/components/marketing/payout-dialog";
 import { parseCount, profileDraft, profileInput } from "@/components/marketing/profile-form";
+import { ReferralsTab } from "@/components/marketing/record/referrals-tab";
+import { WalletTab } from "@/components/marketing/record/wallet-tab";
 import { SalesTable } from "@/components/marketing/sales-table";
 import type { CouponRow, InfluencerDetail, ProgramSettings, SaleRow } from "@/lib/api/types";
 
@@ -69,7 +71,7 @@ const record = (over: Partial<InfluencerDetail> = {}): InfluencerDetail => ({
   id: "i1", name: "Ranveer Brar", youtubeHandle: null, youtubeSubscribers: null, instagramHandle: "ranveer.brar", instagramFollowers: 1_200_000, engagementPercent: 2.5,
   niche: "FOOD_CREATOR", audienceFit: "HIGH", stage: "NEGOTIATING", commissionPercent: null, city: "Mumbai", onboardedAt: null, archivedAt: null, createdAt: "2026-12-01T00:00:00.000Z",
   email: null, phone: null, language: null, notes: null, agreementSignedOn: null, agreementRef: null, agreedTerms: [], legalName: null, pan: null, gstin: null,
-  payoutMethod: null, upiId: null, bankAccountName: null, bankAccountNumber: null, bankIfsc: null, payTo: null, linkSlug: null, linkUrl: null, kitSentOn: null,
+  payoutMethod: null, upiId: null, bankAccountName: null, bankAccountNumber: null, bankIfsc: null, payTo: null, linkSlug: null, linkUrl: null, links: [], kitSentOn: null,
   goesLiveAt: null, contentDone: [], coupons: [], posts: [], clicksByDay: [], stats: { clicks: 0, sales: 0, revenueMinor: 0, owedMinor: 0 },
   commission: { ON_HOLD: { count: 0, commissionMinor: 0 }, PAYABLE: { count: 0, commissionMinor: 0 }, PAID: { count: 0, commissionMinor: 0 }, VOID: { count: 0, commissionMinor: 0 }, revenueMinor: 0 },
   ...over,
@@ -106,10 +108,17 @@ describe("Influencer marketing: the rules on screen", () => {
   });
 
   it("the brief carries their codes, the window, their link and the ASCI rule", () => {
-    const brief = briefText(record({ linkUrl: "https://api.eatinsta.com/r/ranveer", coupons: [coupon(), coupon({ id: "c2", code: "RANVEER10", kind: "CREATOR", discountPercent: 10 })] }), PROGRAM);
+    const brief = briefText(record({
+      linkUrl: "https://api.eatinsta.com/r/ranveer",
+      links: [
+        { app: "IQ", name: "EatInsta POS IQ", url: "https://api.eatinsta.com/r/ranveer/iq" },
+        { app: "LABH", name: "Labh IQ POS", url: "https://api.eatinsta.com/r/ranveer/labh" },
+      ],
+      coupons: [coupon(), coupon({ id: "c2", code: "RANVEER10", kind: "CREATOR", discountPercent: 10 })] }), PROGRAM);
     expect(brief).toContain("Launch code: RANVEER30: 30% off for the first 24 hours");
     expect(brief).toContain("Creator code: RANVEER10: 10% off after that");
-    expect(brief).toContain("https://api.eatinsta.com/r/ranveer");
+    expect(brief).toContain("• EatInsta POS IQ: https://api.eatinsta.com/r/ranveer/iq");
+    expect(brief).toContain("• Labh IQ POS: https://api.eatinsta.com/r/ranveer/labh");
     expect(brief).toContain("• Demo: works offline");
     expect(brief).toMatch(/label the post as an ad upfront/);
   });
@@ -178,7 +187,7 @@ describe("Payouts and refunds", () => {
       if (c.path === "/v1/platform/marketing/payouts/preview")
         return ok({
           influencer: { id: "i1", name: "Ranveer Brar", hasPan: true, gstin: "29ABCDE1234F1Z5", payoutMethod: "UPI", payTo: "UPI rb@okhdfc" },
-          saleCount: 2, commissionMinor: 11_840, gstMinor: 2_131, tdsMinor: 237, tdsPercent: 2,
+          saleCount: 2, commissionMinor: 11_840, adjustmentsMinor: 0, gstMinor: 2_131, tdsMinor: 237, tdsPercent: 2,
           year: { commissionMinor: 1_995_000, tdsMinor: 0, thresholdMinor: 2_000_000 },
         });
       if (c.method === "POST" && c.path === "/v1/platform/marketing/payouts") {
@@ -204,7 +213,7 @@ describe("Payouts and refunds", () => {
     answer = () => ok(null);
     const sale: SaleRow = {
       id: "s1", createdAt: "2026-12-09T10:00:00.000Z", influencer: { id: "i1", name: "Ranveer Brar" }, couponCode: "RANVEER30",
-      buyer: { id: "u1", name: "Asha Rao", email: "asha@example.com" }, planName: "Pro", period: "MONTH", listPriceMinor: 49_900, discountMinor: 14_970,
+      buyer: { id: "u1", name: "Asha Rao", email: "asha@example.com" }, planName: "Pro", period: "MONTH", app: "IQ", listPriceMinor: 49_900, discountPercent: 30, gstPercent: 18, discountMinor: 14_970,
       paidMinor: 34_930, netMinor: 29_602, commissionPercent: 20, commissionMinor: 5_920, state: "ON_HOLD", payableFrom: "2027-01-08T10:00:00.000Z", payoutId: null, voidReason: null,
     };
     const user = userEvent.setup();
@@ -220,5 +229,48 @@ describe("Payouts and refunds", () => {
     await user.type(within(dialog).getByLabelText(/Reason/), "Refunded in Razorpay");
     await user.click(confirm);
     await waitFor(() => expect(calls.find((c) => c.method === "POST")).toMatchObject({ path: "/v1/platform/marketing/sales/s1/refund", body: { reason: "Refunded in Razorpay" } }));
+  });
+});
+
+describe("Referrals and wallet (backend D68)", () => {
+  it("the wallet shows what is owed, each entry with its balance, and an amount taken needs a reason", async () => {
+    answer = (c) =>
+      c.method === "POST"
+        ? ok(null, 201)
+        : ok({
+            summary: { balanceMinor: 57_401, onHoldMinor: 0, payableMinor: 57_401, openAdjustmentsMinor: 50_000, earnedMinor: 57_401, paidOutMinor: 0 },
+            items: [
+              { id: "w2", kind: "ADJUSTMENT", amountMinor: 50_000, balanceMinor: 57_401, note: "Launch bonus", createdBy: "Sonu", createdAt: "2026-12-21T10:00:00.000Z", sale: null, payout: null, settledPayoutId: null },
+              { id: "w1", kind: "COMMISSION", amountMinor: 7_401, balanceMinor: 7_401, note: "RANVEER30", createdBy: "System", createdAt: "2026-12-20T10:00:00.000Z", sale: { id: "s1", couponCode: "RANVEER30" }, payout: null, settledPayoutId: null },
+            ],
+            total: 2, page: 1, limit: 50,
+          });
+    const user = userEvent.setup();
+    renderWithProviders(<WalletTab influencer={record()} />);
+    expect(await screen.findByText("Waiting for the next payout")).toBeInTheDocument();
+    expect(screen.getByText("+₹500.00")).toBeInTheDocument();
+    expect(screen.getAllByText("₹574.01").length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole("button", { name: /Add or take an amount/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("tab", { name: "Take from it" }));
+    await user.type(within(dialog).getByLabelText(/Amount/), "74.01");
+    const take = within(dialog).getByRole("button", { name: /Take/ });
+    expect(take).toBeDisabled();
+    await user.type(within(dialog).getByLabelText(/Reason/), "Refunded after payout");
+    await user.click(take);
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === "POST")).toMatchObject({ path: "/v1/platform/marketing/influencers/i1/wallet/adjustments", body: { amountMinor: -7_401, note: "Refunded after payout" } }),
+    );
+  });
+
+  it("the referrals tab shows each app's funnel", async () => {
+    const funnel = (app: string, paid: number) => ({ app, clicks: 40, installs: 9, linkOpens: 2, signIns: 5, couponsApplied: 3, checkouts: 3, paid, refunded: 0, revenueMinor: paid * 34_930 });
+    answer = () => ok({ funnel: [funnel("ALL", 3), funnel("IQ", 2), funnel("LABH", 1)], events: [] });
+    renderWithProviders(<ReferralsTab influencer={record()} />);
+    const row = (await screen.findByText("Paid")).closest("tr")!;
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual([expect.stringContaining("Paid"), "3", "2", "1"]);
+    expect(screen.getByRole("columnheader", { name: "Labh IQ POS" })).toBeInTheDocument();
+    expect(calls[0]).toMatchObject({ path: "/v1/platform/marketing/influencers/i1/referrals" });
   });
 });

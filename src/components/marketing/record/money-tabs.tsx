@@ -14,7 +14,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { rupees } from '@/lib/analytics/format';
 import type { InfluencerDetail } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
-import { useAffiliateSales, usePayouts } from '@/lib/hooks/marketing';
+import { useAffiliateSales, useInfluencerWallet, usePayouts } from '@/lib/hooks/marketing';
 
 const LIMIT = 25;
 
@@ -57,14 +57,16 @@ export function PayoutsTab({ influencer: i }: { influencer: InfluencerDetail }) 
   const [page, setPage] = React.useState(1);
   const [paying, setPaying] = React.useState(false);
   const query = usePayouts({ influencerId: i.id, page, limit: LIMIT });
-  const payable = i.commission.PAYABLE.commissionMinor;
+  // Payable sales plus wallet adjustments waiting for a payout.
+  const wallet = useInfluencerWallet(i.id, 1);
+  const payable = wallet.data?.summary.payableMinor ?? i.commission.PAYABLE.commissionMinor;
   return (
     <>
       <SectionCard
         title="Payouts"
         flush
         actions={
-          <Button size="sm" variant={payable > 0 ? 'primary' : 'secondary'} disabled={payable === 0} onClick={() => setPaying(true)}>
+          <Button size="sm" variant={payable > 0 ? 'primary' : 'secondary'} disabled={payable <= 0} onClick={() => setPaying(true)}>
             <Wallet /> {payable > 0 ? `Record payout · ${rupees(payable)}` : 'Nothing payable yet'}
           </Button>
         }

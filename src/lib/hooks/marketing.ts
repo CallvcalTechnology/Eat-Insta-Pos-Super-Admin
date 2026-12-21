@@ -13,6 +13,8 @@ import {
 import { toast } from "sonner";
 import { platformApi } from "@/lib/api/endpoints";
 import type {
+  AppLink,
+  AppLinkChange,
   CodesInput,
   CouponQuery,
   InfluencerChange,
@@ -28,7 +30,7 @@ import type {
 import { describeError } from "@/lib/describe-error";
 
 const api = platformApi.marketing;
-const KEYS = ["marketing-overview", "influencers", "influencer", "coupons", "affiliate-sales", "payouts", "payout-preview", "audit"];
+const KEYS = ["marketing-overview", "influencers", "influencer", "coupons", "affiliate-sales", "payouts", "payout-preview", "influencer-wallet", "influencer-referrals", "audit"];
 
 function useRefresh() {
   const qc = useQueryClient();
@@ -262,5 +264,48 @@ export function useCancelPayout() {
       toast.success("Payout cancelled; its sales are payable again");
     },
     onError: (e) => toast.error(describeError(e)),
+  });
+}
+
+// ── Referrals, wallets and app links (backend D68) ──
+
+export const useInfluencerReferrals = (id: string, period: MarketingPeriod) =>
+  useQuery({
+    queryKey: ["influencer-referrals", id, period],
+    queryFn: () => api.influencers.referrals(id, period),
+    placeholderData: keepPreviousData,
+  });
+
+export const useInfluencerWallet = (id: string, page: number) =>
+  useQuery({
+    queryKey: ["influencer-wallet", id, page],
+    queryFn: () => api.influencers.wallet(id, page),
+    placeholderData: keepPreviousData,
+  });
+
+/** Errors stay with the dialog's fields. */
+export function useAdjustWallet() {
+  const refresh = useRefresh();
+  return useMutation({
+    mutationFn: ({ id, amountMinor, note }: { id: string; amountMinor: number; note: string }) => api.influencers.adjust(id, { amountMinor, note }),
+    onSuccess: (_w, { amountMinor }) => {
+      refresh();
+      toast.success(amountMinor > 0 ? "Added to the wallet" : "Taken from the wallet");
+    },
+  });
+}
+
+export const useAppLinks = () => useQuery({ queryKey: ["marketing-apps"], queryFn: () => api.apps.list() });
+
+/** Errors stay with the form. */
+export function useSaveAppLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ app, change }: { app: AppLink["app"]; change: AppLinkChange }) => api.apps.save(app, change),
+    onSuccess: (saved) => {
+      qc.setQueryData<AppLink[]>(["marketing-apps"], (all) => all?.map((a) => (a.app === saved.app ? saved : a)));
+      void qc.invalidateQueries({ queryKey: ["audit"] });
+      toast.success(`${saved.name} links saved`);
+    },
   });
 }

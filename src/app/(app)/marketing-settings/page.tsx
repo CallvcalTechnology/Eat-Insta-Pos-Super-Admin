@@ -5,7 +5,8 @@
 // commission rate, GST and hold.
 
 import * as React from 'react';
-import { Link2, Percent, Receipt, Save, Ticket } from 'lucide-react';
+import { Link2, Percent, Receipt, Save, Smartphone, Ticket } from 'lucide-react';
+import { AppLinksPanel } from '@/components/marketing/app-links-panel';
 import { Panel, PanelPage } from '@/components/admin/panel';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -21,7 +22,8 @@ const TABS = [
   { id: 'codes', label: 'Codes', icon: Ticket },
   { id: 'commission', label: 'Commission', icon: Percent },
   { id: 'tax', label: 'Tax', icon: Receipt },
-  { id: 'links', label: 'Links', icon: Link2 },
+  { id: 'apps', label: 'Apps', icon: Smartphone },
+  { id: 'links', label: 'Kit and old link', icon: Link2 },
 ];
 
 type Key = keyof Omit<ProgramSettings, 'updatedAt'>;
@@ -66,11 +68,11 @@ const PANELS: Record<string, { title: string; subtitle: string; icon: typeof Tic
     ],
   },
   links: {
-    title: 'Links',
-    subtitle: 'Where affiliate links send people, and the kit partners get.',
+    title: 'Kit and old link',
+    subtitle: 'The kit partners get, and where links made before there were two apps go when IQ has no links of its own.',
     icon: Link2,
     boxes: [
-      { key: 'landingUrl', label: 'Link goes to', hint: 'The Play Store page or the website. Each link adds its own tags. Blank: links show "not active".', kind: 'url' },
+      { key: 'landingUrl', label: 'Link goes to', hint: 'Only used when Apps → EatInsta POS IQ has no links. Each link adds its own tags.', kind: 'url' },
       { key: 'kitUrl', label: 'Marketing kit', hint: 'A shared folder with the product demo, logos and screenshots.', kind: 'url' },
     ],
   },
@@ -100,7 +102,9 @@ export default function ProgramSettingsPage() {
   const query = useProgram();
   return (
     <PanelPage title="Program settings" subtitle="The influencer programme's terms" tabs={TABS} tab={tab} onTab={setTab}>
-      {query.isLoading ? (
+      {tab === 'apps' ? (
+        <AppLinksPanel />
+      ) : query.isLoading ? (
         <Card>
           <LoadingState label="Loading settings…" />
         </Card>
