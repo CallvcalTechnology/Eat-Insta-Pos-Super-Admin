@@ -43,7 +43,8 @@ export interface Tokens {
   tenantId: string | null;
   accessToken: string | null;
   accessTokenExpiresIn?: number;
-  refreshToken: string;
+  /** Absent when the server put it in the HttpOnly session cookie (client.ts). */
+  refreshToken?: string;
 }
 export type SessionTokens = Tokens;
 
@@ -71,7 +72,6 @@ export type AdminCapability =
   | 'overview'
   | 'businesses'
   | 'users'
-  | 'stores'
   | 'installs'
   | 'keys'
   | 'analytics'
@@ -321,8 +321,7 @@ export interface MailSettingsChange {
 
 // ── the dashboard ──
 
-/** `businesses` = online businesses; `stores` = every offline store the Eatinsta IQ app reported. */
-export type CountMetric = 'businesses' | 'users' | 'staff' | 'stores';
+export type CountMetric = 'businesses' | 'users' | 'staff';
 export type Metric = CountMetric | 'bills' | 'sales';
 export type Granularity = 'daily' | 'weekly' | 'monthly';
 
@@ -339,13 +338,14 @@ export interface Kpi {
 export interface OverviewStats {
   days: number;
   kpis: Record<Metric, Kpi>;
-  now: { storesOnline: number; stores: number; billsToday: number; netTodayMinor: number; phonesToday: number; sessions: number };
+  /** `businessesSelling`: those whose sales reach us, so every one of them can be online. */
+  now: { businessesOnline: number; businessesSelling: number; billsToday: number; netTodayMinor: number; phonesToday: number; sessions: number };
   attention: {
     suspendedBusinesses: number;
     blockedUsers: number;
-    stoppedStores: number;
-    silentStores: number;
-    mismatchedStores: number;
+    stoppedBusinesses: number;
+    silentBusinesses: number;
+    mismatchedBusinesses: number;
   };
 }
 
@@ -369,10 +369,11 @@ export interface Share {
   isOther?: boolean;
 }
 
-export interface TopStore {
+export interface TopBusiness {
   id: string;
   name: string;
-  business: string;
+  /** An app business's owner; null for a web one. */
+  owner: string | null;
   bills: number;
   netMinor: number;
 }
@@ -382,31 +383,34 @@ export interface OverviewBreakdown {
   businessesByCategory: Share[];
   businessesByState: Share[];
   usersBySignIn: Share[];
-  topStores: TopStore[];
+  topBusinesses: TopBusiness[];
 }
 
 export interface Analytics {
-  last30: { netMinor: number; bills: number; averageBillMinor: number; storesSelling: number; stores: number };
+  last30: { netMinor: number; bills: number; averageBillMinor: number; businessesSelling: number; businesses: number };
   sales: SeriesPoint[];
   bills: SeriesPoint[];
   /** The last 15 months. */
   growth: Array<{ from: number; to: number; businesses: number; users: number }>;
   salesByCategory: Share[];
-  topStores: TopStore[];
+  topBusinesses: TopBusiness[];
 }
 
 export type LiveState = 'ONLINE' | 'QUIET' | 'SILENT' | 'STOPPED';
 
-export interface LiveStore {
+export interface LiveBusiness {
   id: string;
+  kind: BusinessKind;
   name: string;
-  business: { id: string; name: string };
+  owner: string | null;
   state: LiveState;
-  businessDate: number;
+  /** Null for an app business whose sales were erased meanwhile. */
+  businessDate: number | null;
   billsToday: number;
   netTodayMinor: number;
-  phones: number;
-  lastUploadAt: string | null;
+  /** Phones sending its sales; null for a web business. */
+  phones: number | null;
+  lastSaleAt: string | null;
 }
 
 export interface LiveQuery {
@@ -416,8 +420,8 @@ export interface LiveQuery {
   limit?: number;
 }
 
-export interface LiveStores extends Paged<LiveStore> {
-  now: { online: number; stores: number; billsToday: number; netTodayMinor: number };
+export interface LiveBusinesses extends Paged<LiveBusiness> {
+  now: { online: number; businesses: number; billsToday: number; netTodayMinor: number };
 }
 
 export type HealthState = 'OK' | 'OFF' | 'DOWN';
@@ -437,31 +441,97 @@ export interface SystemHealth {
   };
 }
 
-// ── businesses ──
+// ── businesses (pos-backend business-list.read.ts, business-detail.read.ts) ──
 
 export type BusinessStatus = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
+/** Made in the Eatinsta IQ app, or on the web. */
+export type BusinessKind = 'APP' | 'WEB';
 
 export interface BusinessSummary {
   id: string;
+  kind: BusinessKind;
+  /** Empty for an app business whose details were erased. */
   name: string;
-  slug: string;
   status: BusinessStatus;
   statusReason: string | null;
   statusChangedAt: string | null;
   statusChangedBy: string | null;
   createdAt: string;
+  /** Null for an app business nobody has verified yet. */
   owner: { userId: string; name: string; email: string | null; phone: string | null } | null;
+  contactPhone: string | null;
   type: { category: string; type: string } | null;
-  brands: number;
-  outlets: number;
   place: string | null;
-  members: number;
-  stores: number;
+  /** App: "EB-XXXX-XXXX". */
+  businessKey: string | null;
+  /** App: the key its latest phone checked in with. */
+  activationKey: { id: string; shortName: string; status: KeyStatus } | null;
+  /** App: the devices that checked in with it. */
+  devices: number | null;
+  members: number | null;
+  /** Web only. */
+  outlets: number | null;
+  lastBackupAt: string | null;
+  /** App: whether its phones' sales reach us; NONE when they never have. */
+  salesUpload: UploadStatus | 'NONE' | null;
   last30: { bills: number; netMinor: number };
   lastActiveAt: string | null;
+  detailsErasedAt: string | null;
 }
 
-export interface BusinessDetail extends BusinessSummary {
+export interface BusinessDevice {
+  /** The device's own page (/installs/:id). */
+  id: string;
+  deviceModel: string | null;
+  platform: InstallPlatform | null;
+  osVersion: string | null;
+  appVersion: string | null;
+  appBuild: number | null;
+  device: DeviceDetails | null;
+  /** Where its last check-in came from. */
+  place: IpPlace | null;
+  verification: Verification;
+  keyShortName: string;
+  firstCheckInAt: string;
+  lastCheckInAt: string;
+}
+
+export interface PinReset {
+  id: string;
+  reason: string | null;
+  createdAt: string;
+  expiresAt: string;
+  usedAt: string | null;
+  cancelledAt: string | null;
+  open: boolean;
+}
+
+/** What an app business's phones told us. Never a PIN, a PIN hash or a backup passphrase. */
+export interface AppBusinessPart {
+  legalName: string | null;
+  addressLine: string | null;
+  city: string | null;
+  state: string | null;
+  pincode: string | null;
+  phone: string | null;
+  email: string | null;
+  gstin: string | null;
+  gstRegistration: string | null;
+  fssaiNo: string | null;
+  timezone: string | null;
+  currency: string | null;
+  /** Where the phone was when it registered the business, by its IP. Null when not recorded. */
+  registeredFrom: IpPlace | null;
+  infoUpdatedAt: string | null;
+  counts: Record<string, number>;
+  pin: { ownerPinSet: boolean; ownerPinChangedAt: string | null; staffWithPin: number; lockouts: number };
+  pinResets: PinReset[];
+  backups: Array<{ id: string; bytes: number; schema: number; createdAt: string }>;
+  /** The latest 50; `devices` counts them all. */
+  deviceList: BusinessDevice[];
+}
+
+export interface WebBusinessPart {
   brandList: Array<{ id: string; name: string; category: string | null; type: string | null; typeId: string | null; createdAt: string }>;
   outletList: Array<{
     id: string;
@@ -473,8 +543,19 @@ export interface BusinessDetail extends BusinessSummary {
     licences: Array<{ type: string; number: string }>;
   }>;
   legalEntities: Array<{ id: string; legalName: string; tradeName: string | null; pan: string | null }>;
-  storeList: RestaurantSummary[];
+}
+
+export interface AccountPlanView {
+  planName: string | null;
+  endsAt: string | null;
+  status: 'ACTIVE' | 'EXPIRED' | 'NONE' | 'MANUAL';
+}
+
+export interface BusinessDetail extends BusinessSummary {
+  ownerAccount: { signsInWith: SignInProvider[]; signupPlace: IpPlace | null; lastLoginAt: string | null; createdAt: string; plan: AccountPlanView } | null;
   activity: AuditEntry[];
+  app: AppBusinessPart | null;
+  web: WebBusinessPart | null;
 }
 
 export interface BusinessQuery {
@@ -482,6 +563,9 @@ export interface BusinessQuery {
   /** Left out: every business that is not closed. */
   status?: BusinessStatus;
   categoryId?: string;
+  kind?: BusinessKind;
+  verified?: boolean;
+  backup?: boolean;
   page?: number;
   limit?: number;
 }
@@ -490,11 +574,7 @@ export type BusinessChange = 'SUSPEND' | 'REACTIVATE' | 'ACTIVATE' | 'CLOSE' | '
 
 export type ActivityRange = 'today' | '7d' | '30d';
 
-export interface ActiveBusiness {
-  id: string;
-  name: string;
-  status: BusinessStatus;
-  owner: { name: string; email: string | null; phone: string | null } | null;
+export interface ActiveBusiness extends BusinessSummary {
   bills: number;
   netMinor: number;
   billsSeries: number[];
@@ -568,11 +648,10 @@ export interface UserSummary {
   statusChangedBy: string | null;
   isAdmin: boolean;
   signsInWith: SignInProvider[];
-  /** Online businesses only; an app account's own workspace is never one. */
-  businesses: Array<{ id: string; name: string; role: string | null }>;
+  /** The web businesses they work in and the app businesses they own; never their own workspace. */
+  businesses: Array<{ id: string; name: string; kind: BusinessKind; role: string | null }>;
+  /** Devices verified as this person. */
   installs: number;
-  /** The offline stores this person verified on a phone. */
-  stores: number;
   lastLoginAt: string | null;
   /** Where the self sign-up came from: its IP and that IP's approximate place. Null when not recorded. */
   signupPlace: IpPlace | null;
@@ -587,12 +666,31 @@ export interface UserSummary {
 export interface UserDetail extends UserSummary {
   /** The ACTIVE key; `token` only for admins who may see keys. */
   key: (Omit<KeyDetail, 'token'> & { token?: string }) | null;
-  subscription: { planName: string | null; endsAt: string | null; status: 'ACTIVE' | 'EXPIRED' | 'NONE' | 'MANUAL' };
+  subscription: AccountPlanView;
   payments: Payment[];
-  memberships: Array<{ tenantId: string; tenantName: string; tenantStatus: string; roles: string[]; status: string; joinedAt: string }>;
-  installList: Array<{ id: string; storeName: string | null; deviceModel: string | null; appVersion: string | null; lastCheckInAt: string }>;
-  /** Stores this person owns in the app; never a PIN, only whether one is set. */
-  appStores?: Array<{ id: string; businessKey: string; name: string; city: string | null; ownerPinSet: boolean; lastBackupAt: string | null; registeredAt: string }>;
+  /** Every business of theirs, those they left included. */
+  businessList: Array<{
+    id: string;
+    name: string;
+    kind: BusinessKind;
+    status: BusinessStatus;
+    businessKey: string | null;
+    roles: string[];
+    membership: 'ACTIVE' | 'SUSPENDED' | 'LEFT';
+    since: string;
+  }>;
+  installList: Array<{
+    id: string;
+    businessId: string | null;
+    storeName: string | null;
+    deviceModel: string | null;
+    platform: InstallPlatform | null;
+    osVersion: string | null;
+    appVersion: string | null;
+    device: DeviceDetails | null;
+    place: IpPlace | null;
+    lastCheckInAt: string;
+  }>;
   sessions: Array<{ id: string; device: string | null; ipAddress: string | null; createdAt: string; expiresAt: string }>;
   activity: AuditEntry[];
 }
@@ -616,8 +714,32 @@ export type UserChange = 'BLOCK' | 'UNBLOCK' | 'DELETE' | 'RESTORE' | 'SIGN_OUT'
 
 export type KeyStatus = 'ACTIVE' | 'REVOKED';
 export type KeyOrigin = 'ADMIN' | 'COMMAND' | 'SIGN_UP';
-export type Verification = 'NONE' | 'GOOGLE' | 'PHONE' | 'EMAIL';
-export type InstallPlatform = 'ANDROID' | 'IOS';
+export type Verification = 'NONE' | 'GOOGLE' | 'APPLE' | 'PHONE' | 'EMAIL';
+export type InstallPlatform = 'ANDROID' | 'IOS' | 'WINDOWS';
+
+/** What a device says about itself at a check-in; it leaves out what it does not know. */
+export interface DeviceDetails {
+  kind?: 'PHONE' | 'TABLET' | 'DESKTOP';
+  cpu?: string;
+  ramMb?: number;
+  storageTotalMb?: number;
+  storageFreeMb?: number;
+  screenWidthPx?: number;
+  screenHeightPx?: number;
+  screenInches?: number;
+  /** BCP 47, "en-IN". */
+  language?: string;
+  timezone?: string;
+  batteryPercent?: number;
+  charging?: boolean;
+  network?: 'WIFI' | 'MOBILE' | 'ETHERNET' | 'OTHER' | 'NONE';
+  carrier?: string;
+  /** The store, as the device names it: "com.android.vending". */
+  installedFrom?: string;
+  securityPatch?: string;
+  /** The printer its bills go to. */
+  printer?: { connection?: string; name?: string; paperMm?: number };
+}
 
 export interface KeySummary {
   id: string;
@@ -784,6 +906,9 @@ export interface InstallSummary {
   platform: InstallPlatform | null;
   osVersion: string | null;
   deviceModel: string | null;
+  /** Both null for an older app, or an owner who has not agreed to the notice that names them. */
+  device: DeviceDetails | null;
+  place: IpPlace | null;
   firstCheckInAt: string;
   lastCheckInAt: string;
   checkInCount: number;
@@ -959,55 +1084,6 @@ export interface RestaurantDetail extends RestaurantSummary {
   erasedAt: string | null;
   erasedBy: SyncErasedBy | null;
 }
-
-// ── offline stores ──
-//
-// Offline store management (owner, 2026-12-07): every store the Eatinsta IQ app
-// reported, one row per store ID, verified or not, uploading its sales or not.
-
-export interface OfflineStoreSummary {
-  /** The store ID the app made. */
-  id: string;
-  name: string | null;
-  /** The store's contact number as its phone reported it; it signs nobody in. */
-  contactPhone: string | null;
-  owner: { id: string; name: string; email: string | null } | null;
-  /** Its latest phone's key; null for a store whose phones are all gone (it still uploads). */
-  key: { id: string; shortName: string; status: KeyStatus; userId: string | null } | null;
-  phones: number;
-  verified: boolean;
-  /** Its uploading record when it sends sales to Eatinsta (a store's sales page). */
-  online: { id: string; status: SyncRestaurantStatus } | null;
-  firstSeenAt: string;
-  lastSeenAt: string;
-}
-
-export interface OfflineStorePhone {
-  installId: string;
-  deviceModel: string | null;
-  platform: InstallPlatform | null;
-  osVersion: string | null;
-  appVersion: string | null;
-  verification: Verification;
-  keyShortName: string;
-  firstCheckInAt: string;
-  lastCheckInAt: string;
-  consentWithdrawnAt: string | null;
-  erasedByAdminAt: string | null;
-}
-
-export interface OfflineStoreDetail extends OfflineStoreSummary {
-  phoneList: OfflineStorePhone[];
-}
-
-export interface OfflineStoreListQuery {
-  q?: string;
-  verified?: boolean;
-  online?: boolean;
-  page?: number;
-  limit?: number;
-}
-
 
 // ── influencer marketing (pos-backend src/modules/marketing) ──
 
@@ -1393,37 +1469,6 @@ export interface MarketingOverview {
   series: Array<{ day: string; clicks: number; sales: number; revenueMinor: number }>;
 }
 
-// ── Registered app stores (registration, cloud sync and recovery, 2026-12-17) ──
-// Every store the Eatinsta IQ app registered, with its Business Key and what its
-// phone sent. Never a PIN, a PIN hash or a backup passphrase.
-
-export interface AppBusinessListQuery {
-  q?: string;
-  verified?: boolean;
-  backup?: boolean;
-  page?: number;
-  limit?: number;
-}
-
-export interface AppBusinessSummary {
-  id: string;
-  businessKey: string;
-  name: string;
-  legalName: string | null;
-  category: string | null;
-  city: string | null;
-  stateCode: string | null;
-  gstin: string | null;
-  phone: string | null;
-  owner: { id: string; name: string; email: string | null } | null;
-  ownerPinSet: boolean;
-  lastBackupAt: string | null;
-  registeredAt: string;
-  /** Where the phone was when it registered the store, by its IP. Null when not recorded. */
-  registeredFrom: IpPlace | null;
-  updatedAt: string;
-}
-
 /** An IP and its approximate place (a DB-IP City Lite lookup on the server). */
 export interface IpPlace {
   ip: string;
@@ -1431,42 +1476,6 @@ export interface IpPlace {
   country: string | null;
   region: string | null;
   city: string | null;
-}
-
-export interface AppBusinessPinReset {
-  id: string;
-  reason: string | null;
-  createdAt: string;
-  expiresAt: string;
-  usedAt: string | null;
-  cancelledAt: string | null;
-  open: boolean;
-}
-
-export interface AppBusinessDetail extends AppBusinessSummary {
-  outletId: string;
-  categoryGroup: string | null;
-  addressLine: string | null;
-  pincode: string | null;
-  email: string | null;
-  gstRegistration: string | null;
-  fssaiNo: string | null;
-  timezone: string | null;
-  currency: string | null;
-  counts: Record<string, number>;
-  pin: { ownerPinSet: boolean; ownerPinChangedAt: string | null; staffWithPin: number; lockouts: number };
-  lastBackupBytes: number | null;
-  backups: Array<{ id: string; bytes: number; schema: number; createdAt: string }>;
-  phones: Array<{
-    id: string;
-    deviceModel: string | null;
-    platform: string | null;
-    osVersion: string | null;
-    appVersion: string | null;
-    verification: string;
-    lastCheckInAt: string;
-  }>;
-  pinResets: AppBusinessPinReset[];
 }
 
 // ── the AI assistant (/v1/platform/ai) ──
@@ -1729,6 +1738,8 @@ export interface EventQuery {
   source?: EventSource;
   userId?: string;
   installId?: string;
+  /** An app business: the events of every phone that runs it. */
+  businessId?: string;
   paymentId?: string;
   from?: string;
   to?: string;

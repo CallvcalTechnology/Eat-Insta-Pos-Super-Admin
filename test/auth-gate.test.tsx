@@ -69,7 +69,7 @@ const ME = {
   email: 'asha@eatinsta.test',
   grantedAt: '2026-11-30T10:00:00.000Z',
   role: ROLE,
-  permissions: ['stores', 'installs', 'keys', 'audit', 'health', 'team', 'settings'],
+  permissions: ['businesses', 'installs', 'keys', 'audit', 'health', 'team', 'settings'],
 };
 
 const ok = (data: unknown, status = 200) =>
@@ -125,15 +125,16 @@ function renderGate() {
 }
 
 describe('the platform-admin gate', () => {
-  it('a platform admin sees the shell with Offline store management: Stores, and no Installs or Activation keys list', async () => {
+  it('a platform admin sees the shell with Business management, and no stores, Installs or Activation keys list', async () => {
     tokenStore.save({ accessToken: 'access-1', refreshToken: 'refresh-1' }, T1);
     answers['/v1/platform/me'] = () => ok(ME);
     renderGate();
 
     expect(await screen.findByText('page body')).toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: 'Main' });
-    expect(within(nav).getByRole('link', { name: 'Stores' })).toHaveAttribute('href', '/stores');
-    expect(within(nav).getByText('Offline store management')).toBeInTheDocument();
+    expect(within(nav).getByText('Business management')).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Live Operations' })).toHaveAttribute('href', '/live');
+    expect(nav).not.toHaveTextContent(/offline store|registered stores/i);
     expect(within(nav).queryByRole('link', { name: 'Installs' })).toBeNull();
     expect(within(nav).queryByRole('link', { name: 'Activation keys' })).toBeNull();
     expect(within(nav).getByRole('link', { name: 'Admin User' })).toHaveAttribute('href', '/admin-users');
@@ -145,15 +146,15 @@ describe('the platform-admin gate', () => {
 
   it('a role sees only the sections it opens, and is taken to the first one from any other', async () => {
     tokenStore.save({ accessToken: 'access-1', refreshToken: 'refresh-1' }, T1);
-    answers['/v1/platform/me'] = () => ok({ ...ME, role: { ...ROLE, key: 'support', isSuperAdmin: false }, permissions: ['stores', 'audit'] });
-    // On /installs: an install's page sits under Stores but keeps its own capability, which this role lacks.
+    answers['/v1/platform/me'] = () => ok({ ...ME, role: { ...ROLE, key: 'support', isSuperAdmin: false }, permissions: ['businesses', 'audit'] });
+    // On /installs: a device's page sits under All Business but keeps its own capability, which this role lacks.
     renderGate();
 
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Stores', 'Registered stores', 'Live Operations', 'Admin Activity', 'Audit Logs']);
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['All Business', 'Active Business', 'Deleted Business', 'Business Types', 'Live Operations', 'Admin Activity', 'Audit Logs']);
     expect(screen.queryByText('page body')).toBeNull();
     expect(screen.getByText(/have access to this section/)).toBeInTheDocument();
-    await waitFor(() => expect(replace).toHaveBeenCalledWith('/stores'));
+    await waitFor(() => expect(replace).toHaveBeenCalledWith('/businesses'));
   });
 
   it('a signed-in non-admin sees "This account is not an Eatinsta admin" and can sign out', async () => {

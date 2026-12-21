@@ -9,8 +9,11 @@
 //
 // What the admin changes (EATINSTA_O1 plan, W1):
 //   - API_BASE defaults to pos-backend on :4210, the port O1 runs it on.
-//   - Tokens live in sessionStorage, not localStorage: a platform admin's
-//     session ends with the tab.
+//   - The refresh token lives in an HttpOnly cookie the server sets
+//     (`X-Session-Cookie: 1`, pos-backend src/modules/auth/session-cookie.ts),
+//     never in page storage, so the session survives a new tab or a browser
+//     restart until it expires on the server or the admin signs out. Only the
+//     15-minute access token is kept, in sessionStorage.
 //   - The business picked at sign-in is stored and sent with every refresh,
 //     so an admin with several businesses is never asked to pick again (the
 //     server answers `accessToken: null` to a refresh without one).
@@ -132,9 +135,14 @@ export class ApiError extends Error {
 
 // ── token storage ──────────────────────────────────────────────────────────
 //
-// sessionStorage, never localStorage (O1 plan: "in the admin: sessionStorage
-// only"). A platform admin's session ends when the tab closes, and nothing of
-// it is left on the laptop for the next person at the counter.
+// The long-lived secret, the refresh token, is an HttpOnly cookie on the API's
+// sign-in routes' path: no script on this page can read it. What the page keeps:
+//   - the access token (15 minutes) in sessionStorage, per tab;
+//   - the business picked at sign-in in localStorage. It is an id, not a
+//     secret, and a new tab needs it to refresh into the same business.
+// A server that does not know the cookie yet still answers a refresh token in
+// the body; it is then kept in sessionStorage as before, so the admin works
+// against an older pos-backend (just without the longer session).
 
 function readSession(key: string): string | null {
   if (typeof window === 'undefined') return null;
@@ -145,22 +153,33 @@ function readSession(key: string): string | null {
   }
 }
 
+function readLocal(key: string): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 export const tokenStore = {
   get access(): string | null {
     return readSession(ACCESS_KEY);
   },
+  /** Only from a server without the session cookie; null otherwise. */
   get refresh(): string | null {
     return readSession(REFRESH_KEY);
   },
   /** The business picked at sign-in; every refresh sends it. */
   get tenantId(): string | null {
-    return readSession(TENANT_KEY);
+    return readLocal(TENANT_KEY);
   },
-  save(t: { accessToken: string; refreshToken: string }, tenantId?: string | null) {
+  save(t: { accessToken: string; refreshToken?: string | null }, tenantId?: string | null) {
     try {
       window.sessionStorage.setItem(ACCESS_KEY, t.accessToken);
-      window.sessionStorage.setItem(REFRESH_KEY, t.refreshToken);
-      if (tenantId) window.sessionStorage.setItem(TENANT_KEY, tenantId);
+      if (t.refreshToken) window.sessionStorage.setItem(REFRESH_KEY, t.refreshToken);
+      else window.sessionStorage.removeItem(REFRESH_KEY);
+      if (tenantId) window.localStorage.setItem(TENANT_KEY, tenantId);
     } catch {
       /* storage refused (sandboxed frame): the session lives in memory only */
     }
@@ -170,7 +189,7 @@ export const tokenStore = {
     try {
       window.sessionStorage.removeItem(ACCESS_KEY);
       window.sessionStorage.removeItem(REFRESH_KEY);
-      window.sessionStorage.removeItem(TENANT_KEY);
+      window.localStorage.removeItem(TENANT_KEY);
     } catch {
       /* ignore */
     }
@@ -178,12 +197,69 @@ export const tokenStore = {
   },
 };
 
-/** The refresh body: the stored business goes with it whenever there is one. */
-function refreshBody(refreshToken: string, tenantId: string | null): { refreshToken: string; tenantId?: string } {
-  return tenantId ? { refreshToken, tenantId } : { refreshToken };
+/** The refresh body: the stored business goes with it whenever there is one.
+ *  No refresh token in it when the cookie carries it. */
+function refreshBody(refreshToken: string | null | undefined, tenantId: string | null): { refreshToken?: string; tenantId?: string } {
+  return { ...(refreshToken ? { refreshToken } : {}), ...(tenantId ? { tenantId } : {}) };
+}
+
+/** The sign-in routes (auth-gate.test.tsx pins which) ask for the session cookie and let the
+ *  browser send it. No other call carries credentials. */
+const AUTH_ROUTES = new Set(['/v1/auth/google', '/v1/auth/logout', '/v1/auth/me', '/v1/auth/refresh']);
+function authCookieInit(path: string): Pick<RequestInit, 'credentials'> & { headers: Record<string, string> } | null {
+  return AUTH_ROUTES.has(path) ? { credentials: 'include', headers: { 'x-session-cookie': '1' } } : null;
 }
 
 // ── refresh, shared between concurrent 401s ────────────────────────────────
+
+/**
+ * One refresh call. The cookie (or, from an older server, the stored token)
+ * rotates on every use, so this is the only place that spends it.
+ */
+async function refreshOnce(): Promise<boolean> {
+  const tenantId = tokenStore.tenantId;
+  const cookie = authCookieInit('/v1/auth/refresh')!;
+  const res = await fetch(`${API_BASE}/v1/auth/refresh`, {
+    method: 'POST',
+    credentials: cookie.credentials,
+    headers: { 'content-type': 'application/json', ...cookie.headers },
+    body: JSON.stringify(refreshBody(tokenStore.refresh, tenantId)),
+  });
+  if (!res.ok) return false;
+  const body = (await res.json()) as ApiEnvelope<Tokens>;
+  // No access token means the server wants a business picked: without one
+  // stored there is nothing to retry with, so this is a lost session.
+  const accessToken = body.data?.accessToken;
+  if (!accessToken) return false;
+  tokenStore.save({ accessToken, refreshToken: body.data.refreshToken }, tenantId ?? body.data.tenantId);
+  return true;
+}
+
+/**
+ * Run a refresh with no other tab of this admin refreshing at the same time.
+ *
+ * Every tab shares one cookie and the server rotates it on use: two tabs
+ * refreshing at once would send the same cookie, and the loser would be told
+ * its session is gone. The Web Locks API queues them, so the second tab sends
+ * the cookie the first one just received. Where it is missing, one retry after
+ * a short wait covers the same race.
+ */
+async function acrossTabs(run: () => Promise<boolean>): Promise<boolean> {
+  const locks = typeof navigator !== 'undefined' ? (navigator as Navigator & { locks?: LockManager }).locks : undefined;
+  if (locks?.request) return locks.request('eia-auth-refresh', run);
+  if (await run()) return true;
+  await new Promise((r) => setTimeout(r, 400));
+  return run();
+}
+
+/**
+ * Bring back the session from the cookie when this tab holds no access token:
+ * a new tab, or the browser opened again. True when there is a session now.
+ */
+export async function restoreSession(): Promise<boolean> {
+  if (tokenStore.access) return true;
+  return refreshTokens();
+}
 
 let refreshInFlight: Promise<boolean> | null = null;
 
@@ -191,23 +267,8 @@ async function refreshTokens(): Promise<boolean> {
   if (refreshInFlight) return refreshInFlight;
 
   refreshInFlight = (async () => {
-    const refreshToken = tokenStore.refresh;
-    if (!refreshToken) return false;
-    const tenantId = tokenStore.tenantId;
     try {
-      const res = await fetch(`${API_BASE}/v1/auth/refresh`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(refreshBody(refreshToken, tenantId)),
-      });
-      if (!res.ok) return false;
-      const body = (await res.json()) as ApiEnvelope<Tokens>;
-      // No access token means the server wants a business picked: without one
-      // stored there is nothing to retry with, so this is a lost session.
-      const accessToken = body.data?.accessToken;
-      if (!accessToken) return false;
-      tokenStore.save({ accessToken, refreshToken: body.data.refreshToken }, tenantId ?? body.data.tenantId);
-      return true;
+      return await acrossTabs(refreshOnce);
     } catch {
       return false;
     } finally {
@@ -331,7 +392,8 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
   const { method = 'GET', body, query, anonymous = false, signal } = opts;
 
   const send = async (): Promise<Response> => {
-    const headers: Record<string, string> = { accept: 'application/json' };
+    const cookie = authCookieInit(path);
+    const headers: Record<string, string> = { accept: 'application/json', ...cookie?.headers };
     if (body !== undefined) headers['content-type'] = 'application/json';
     if (!anonymous) {
       const token = tokenStore.access;
@@ -340,6 +402,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     return fetch(buildUrl(path, query), {
       method,
       headers,
+      ...(cookie && { credentials: cookie.credentials }),
       body: body === undefined ? undefined : JSON.stringify(body),
       signal,
     });
@@ -435,7 +498,7 @@ export async function startSession(tokens: Tokens): Promise<void> {
 
 // ── session presence, hydration-safe ───────────────────────────────────────
 
-/** Subscribes to sign-in and sign-out in this tab (sessionStorage is per tab). */
+/** Subscribes to sign-in and sign-out in this tab (the access token is per tab). */
 function subscribeToToken(onChange: () => void): () => void {
   if (typeof window === 'undefined') return () => {};
   window.addEventListener('storage', onChange);

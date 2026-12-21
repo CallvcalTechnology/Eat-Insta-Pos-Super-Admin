@@ -9,12 +9,12 @@ import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingState } from '@/components/ui/states';
-import type { BusinessDetail } from '@/lib/api/types';
+import type { WebBusinessPart } from '@/lib/api/types';
 import { describeError, formErrors } from '@/lib/describe-error';
 import { displayText } from '@/lib/format';
 import { useBusinessTypes, useChangeBrandType } from '@/lib/hooks/business-management';
 
-type Brand = BusinessDetail['brandList'][number];
+type Brand = WebBusinessPart['brandList'][number];
 
 export function BrandTypeDialog({ businessId, brand, onClose }: { businessId: string; brand: Brand; onClose: () => void }) {
   const query = useBusinessTypes();

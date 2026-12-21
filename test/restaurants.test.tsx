@@ -1,6 +1,5 @@
-// Stores (EATINSTA_M2A_INSIGHTS_PLAN, W1): the table of stores whose phone sends
-// its sales (a business's page lists them), a store's page (its devices, the figure checks, parked rows),
-// erase and revoking one phone's token, the install page's link to its store,
+// An app business's Sales tab (EATINSTA_M2A_INSIGHTS_PLAN, W1): its phones, the figure checks, parked
+// rows, erase and revoking one phone's token, the device page's link to its business,
 // and the admin's own pins (Next 16.4.6, raw HTML a lint error).
 //
 // Pages are mounted whole with fetch mocked in D5's exact shapes, so what is
@@ -14,9 +13,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from './utils';
 import { caseAnswer } from './cases';
-import RestaurantPage from '@/app/(app)/restaurants/[id]/page';
+import { SalesTab } from '@/components/business/record/sales-tab';
+import { appDetail } from './business-fixtures';
 import InstallPage from '@/app/(app)/installs/[id]/page';
-import { RestaurantsTable } from '@/components/restaurants/restaurants-table';
 import { activeNavItem, itemsFor, NAV } from '@/lib/nav';
 import { formatDateTime } from '@/lib/format';
 import type {
@@ -168,121 +167,9 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-const rowsOf = async () => {
-  const table = await screen.findByRole('table');
-  return within(table).getAllByRole('row').slice(1);
-};
 const section = (name: string) =>
   screen.getByRole('heading', { level: 2, name }).closest('[data-section]') as HTMLElement;
 const bodyRows = (el: HTMLElement) => within(el).getAllByRole('row').slice(1);
-
-describe('the stores table', () => {
-  it('the stores table shows its seven columns with their badges', async () => {
-    const rows = [
-        summary(),
-        summary({
-          id: 's2',
-          name: 'Zest Cafe',
-          owner: { userId: 'u2', name: 'Ravi K', phone: null, email: 'owner@zest.in' },
-          tenant: { id: 't2', name: 'Zest Foods' },
-          uploadStatus: 'STOPPED',
-          figures: { checked: 7, mismatched: 2 },
-        }),
-        summary({
-          id: '0193a999-0000-7000-8000-000000000009',
-          name: '',
-          status: 'ERASED',
-          uploadStatus: 'ERASED',
-          erasedBy: 'OWNER',
-          erasedAt: '2026-12-10T10:00:00.000Z',
-          dataFrom: null,
-          dataTo: null,
-          last30: { bills: 0, netMinor: 0 },
-          figures: { checked: 0, mismatched: 0 },
-        }),
-        summary({
-          id: 's4',
-          name: 'Old Phone Diner',
-          uploader: { ...summary().uploader!, status: 'REPLACED' },
-          figures: { checked: 3, mismatched: 1 },
-          last30: { bills: 1, netMinor: -50050 },
-        }),
-    ];
-    renderWithProviders(<RestaurantsTable restaurants={rows} />);
-
-    const table = await screen.findByRole('table');
-    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual([
-      'Store',
-      'Owner',
-      'Workspace',
-      'Upload',
-      'Last upload',
-      'Last 30 days',
-      'Figures',
-    ]);
-    const [a, b, c, d] = await rowsOf();
-
-    expect(within(a!).getByRole('link', { name: 'Eatinsta Test' })).toHaveAttribute('href', `/restaurants/${STORE}`);
-    expect(within(a!).getByText('Asha Rao')).toBeInTheDocument();
-    expect(within(a!).getByText('+91 99999 00001').className).toContain('text-fg-muted');
-    expect(within(a!).getByText('On').className).toContain('text-success');
-    expect(within(a!).getByText('just now')).toBeInTheDocument();
-    expect(within(a!).getByText('41 bills · ₹18,345.00')).toBeInTheDocument();
-    expect(within(a!).getByText('Figures match').className).toContain('text-success');
-
-    expect(within(b!).getByText('owner@zest.in').className).toContain('text-fg-muted');
-    expect(within(b!).getByText('Zest Foods')).toBeInTheDocument();
-    expect(within(b!).getByText('Stopped').className).toContain('text-warning');
-    expect(within(b!).getByText('2 days differ').className).toContain('text-danger');
-
-    // An erased store keeps its row: a dash for its name, who erased it, nothing checked.
-    expect(within(c!).getAllByRole('cell')[0]!.textContent).toBe('—');
-    expect(within(c!).getByText('Erased by owner').className).toContain('text-warning');
-    expect(within(c!).getByText('Not checked').className).toContain('text-fg-muted');
-    expect(within(c!).getByText('0 bills · ₹0.00')).toBeInTheDocument();
-
-    expect(within(d!).getByText('Replaced').className).toContain('text-fg-muted');
-    expect(within(d!).getByText('1 day differs').className).toContain('text-danger');
-    expect(within(d!).getByText('1 bill · −₹500.50')).toBeInTheDocument();
-
-    for (const row of [a, b, c, d]) {
-      for (const cell of within(row!).getAllByRole('cell')) expect(cell.textContent!.trim()).not.toBe('');
-      expect(row!.textContent).not.toMatch(/null|undefined|NaN/);
-    }
-
-    // The whole row opens the store.
-    await userEvent.setup().click(within(b!).getByText('Zest Foods'));
-    expect(push).toHaveBeenCalledWith('/restaurants/s2');
-  });
-
-  // The server sorts this list by `lastUploadAt` = the latest push of ANY of the
-  // store's phones. The column used to read `uploader.lastPushAt`, so a store
-  // whose uploader was replaced (M2a-R18) sat at the top of "latest upload
-  // first" with a dash or an older time in the cell, and disagreed with the
-  // same store's Insights subtitle (the websites' security review, finding 2).
-  it("Last upload is the store's latest upload, not the uploading phone's own", async () => {
-    const rows = [
-        // The phone that pushed last has been replaced, so there is no uploader.
-        summary({ id: 'r1', name: 'Replaced Phone Diner', uploader: null, lastUploadAt: ago(90_000) }),
-        // The new phone has pushed nothing yet; the replaced one pushed 3 h ago.
-        summary({
-          id: 'r2',
-          name: 'New Phone Diner',
-          uploader: { ...summary().uploader!, lastPushAt: null, clockSkewSeconds: null },
-          lastUploadAt: ago(3 * 3600_000),
-        }),
-        // Nothing has ever been uploaded: a dash, as before.
-        summary({ id: 'r3', name: 'Silent Diner', uploader: null, lastUploadAt: null }),
-    ];
-    renderWithProviders(<RestaurantsTable restaurants={rows} />);
-    const [r1, r2, r3] = await rowsOf();
-
-    const upload = (row: HTMLElement) => within(row).getAllByRole('cell')[4]!.textContent;
-    expect(upload(r1!)).toContain('1 min ago');
-    expect(upload(r2!)).toContain('3 h ago');
-    expect(upload(r3!)).toBe('—');
-  });
-});
 
 describe("a store's page", () => {
   it('a skewed uploader shows Clock off; a scrubbed field shows its danger badge', async () => {
@@ -295,21 +182,13 @@ describe("a store's page", () => {
         }),
       );
 
-    // The table: Clock off beside the last upload.
-    const list = renderWithProviders(
-      <RestaurantsTable restaurants={[summary({ uploader: { ...summary().uploader!, clockSkewSeconds: skew } })]} />,
-    );
-    const [row] = await rowsOf();
-    expect(within(row!).getByText('Clock off 3 h').className).toContain('text-warning');
-    list.unmount();
-
     // The page: the uploader's state, and the device that sent fields it should not.
     params = { id: STORE };
-    renderWithProviders(<RestaurantPage />);
-    await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' });
-    const facts = section('This store');
+    renderWithProviders(<SalesTab business={appDetail({ id: params.id })} />);
+    await screen.findByRole('heading', { level: 2, name: 'Sales upload' });
+    const facts = section('Sales upload');
     expect(within(facts).getByText('Clock off 3 h').className).toContain('text-warning');
-    const devices = section('Devices');
+    const devices = section('Phones sending sales');
     const [d] = bodyRows(devices);
     expect(within(d!).getByText('Sent 3 fields it should not').className).toContain('text-danger');
     expect(within(d!).getByText('Clock off 3 h')).toBeInTheDocument();
@@ -343,35 +222,33 @@ describe("a store's page", () => {
           ],
         }),
       );
-    renderWithProviders(<RestaurantPage />);
+    renderWithProviders(<SalesTab business={appDetail({ id: params.id })} />);
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Sales upload' })).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
-      'This store',
-      'Devices',
+      'Sales',
+      'Sales upload',
+      'Phones sending sales',
       'Figures check',
       'Parked rows',
-      'Sales',
     ]);
-    const facts = section('This store');
-    expect(facts).toHaveTextContent(STORE);
-    expect(facts).toHaveTextContent('Asha Rao');
+    const facts = section('Sales upload');
     expect(within(facts).getByText('On').className).toContain('text-success');
     expect(within(facts).getByText('Figures match')).toBeInTheDocument();
     expect(facts).toHaveTextContent('1 Dec 2026 – 12 Dec 2026');
     expect(within(facts).getByText('Last upload').nextElementSibling).toHaveTextContent(formatDateTime('2026-12-12T12:30:00.000Z'));
     expect(within(facts).getByText('Last hello').nextElementSibling).toHaveTextContent(formatDateTime(summary().uploader!.lastHelloAt));
 
-    const devices = section('Devices');
+    const devices = section('Phones sending sales');
     const [a, b] = bodyRows(devices);
-    expect(within(a!).getByRole('link', { name: 'Install' })).toHaveAttribute('href', `/installs/${INSTALL}`);
+    expect(within(a!).getByRole('link', { name: 'Open device' })).toHaveAttribute('href', `/installs/${INSTALL}`);
     expect(within(a!).getByText('Active').className).toContain('text-success');
     expect(within(a!).getByText('Uploader')).toBeInTheDocument();
     expect(a!.textContent).toContain('17480');
     expect(a!.textContent).toContain('18234');
     expect(within(a!).getByText('1.0.0 (1)')).toBeInTheDocument();
     expect(within(b!).getByText('Replaced').className).toContain('text-fg-muted');
-    expect(within(b!).getByRole('link', { name: 'Install' })).toHaveAttribute('href', '/installs/i0000000-0000-7000-8000-0000000000aa');
+    expect(within(b!).getByRole('link', { name: 'Open device' })).toHaveAttribute('href', '/installs/i0000000-0000-7000-8000-0000000000aa');
     for (const row of [a, b]) {
       // Every cell says something, but the last: the row's actions button (an icon with a name).
       const cells = within(row!).getAllByRole('cell');
@@ -421,13 +298,13 @@ describe("a store's page", () => {
       }
       return ok(current);
     };
-    renderWithProviders(<RestaurantPage />);
-    await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' });
+    renderWithProviders(<SalesTab business={appDetail({ id: params.id })} />);
+    await screen.findByRole('heading', { level: 2, name: 'Sales upload' });
 
     await user.click(screen.getByRole('button', { name: 'Erase sales data' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(
-      "Erase every sale, bill and list this store's phone sent? The store's ID and the dates stay. The phone stops sending until its owner turns sales on again.",
+      "Erase every sale, bill and list this business's phone sent? The business, its ID and the dates stay. The phone stops sending until its owner turns sales on again.",
     );
     expect(calls.some((c) => c.path.endsWith('/erase'))).toBe(false);
     await user.click(within(dialog).getByRole('button', { name: 'Erase sales data' }));
@@ -438,12 +315,11 @@ describe("a store's page", () => {
     expect(post.path).toBe(`/v1/platform/restaurants/${STORE}/erase`);
     expect(post.body).toEqual({});
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Store 0193a111' })).toBeInTheDocument();
-    const facts = section('This store');
+    expect(await screen.findByText('Sales erased')).toBeInTheDocument();
+    const facts = section('Sales upload');
     expect(within(facts).getByText('Erased by us').className).toContain('text-warning');
-    // The ID and the dates stay.
-    expect(facts).toHaveTextContent(STORE);
-    expect(within(facts).getByText('Adopted').nextElementSibling!.textContent).not.toBe('—');
+    // The dates stay.
+    expect(within(facts).getByText('Set up').nextElementSibling!.textContent).not.toBe('—');
     expect(within(facts).getByText('Erased on').nextElementSibling!.textContent).not.toBe('—');
     expect(within(facts).getByText('Erased on').nextElementSibling).toHaveTextContent('by us');
     expect(screen.queryByRole('button', { name: 'Erase sales data' })).toBeNull();
@@ -470,8 +346,8 @@ describe("a store's page", () => {
           ],
         }),
       );
-    renderWithProviders(<RestaurantPage />);
-    await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' });
+    renderWithProviders(<SalesTab business={appDetail({ id: params.id })} />);
+    await screen.findByRole('heading', { level: 2, name: 'Sales upload' });
 
     const card = section('Figures check');
     expect(within(card).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Date', 'Match', 'Phone', 'Eatinsta']);
@@ -490,7 +366,7 @@ describe("a store's page", () => {
     expect(within(first!).getByText('in bills, billed, net, tax, payments, order types, series, fact counts')).toBeInTheDocument();
     expect(within(second!).getByText('in fact counts')).toBeInTheDocument();
     expect(within(third!).getByText('Matches').className).toContain('text-success');
-    expect(within(section('This store')).getByText('2 days differ')).toBeInTheDocument();
+    expect(within(section('Sales upload')).getByText('2 days differ')).toBeInTheDocument();
   });
 
   it('parked rows show counts by reason, never a row', async () => {
@@ -506,8 +382,8 @@ describe("a store's page", () => {
           ],
         }),
       );
-    const { container } = renderWithProviders(<RestaurantPage />);
-    await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' });
+    const { container } = renderWithProviders(<SalesTab business={appDetail({ id: params.id })} />);
+    await screen.findByRole('heading', { level: 2, name: 'Sales upload' });
 
     const card = section('Parked rows');
     expect(within(card).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Reason', 'Rows']);
@@ -522,8 +398,8 @@ describe("a store's page", () => {
   it('no parked rows says so, in the same card', async () => {
     params = { id: STORE };
     answer = () => ok(detail());
-    renderWithProviders(<RestaurantPage />);
-    await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' });
+    renderWithProviders(<SalesTab business={appDetail({ id: params.id })} />);
+    await screen.findByRole('heading', { level: 2, name: 'Sales upload' });
     expect(section('Parked rows')).toHaveTextContent('No parked rows');
   });
 
@@ -542,10 +418,10 @@ describe("a store's page", () => {
       }
       return ok(current);
     };
-    renderWithProviders(<RestaurantPage />);
-    await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' });
+    renderWithProviders(<SalesTab business={appDetail({ id: params.id })} />);
+    await screen.findByRole('heading', { level: 2, name: 'Sales upload' });
 
-    const [row] = bodyRows(section('Devices'));
+    const [row] = bodyRows(section('Phones sending sales'));
     await user.click(within(row!).getByRole('button', { name: `Actions for phone ${DEVICE.slice(0, 8)}` }));
     await user.click(await screen.findByRole('menuitem', { name: 'Revoke' }));
     const dialog = await screen.findByRole('dialog');
@@ -561,13 +437,13 @@ describe("a store's page", () => {
     expect(post.path).toBe(`/v1/platform/restaurants/${STORE}/devices/${SD1}/revoke`);
     expect(post.body).toEqual({});
 
-    const [after] = bodyRows(section('Devices'));
+    const [after] = bodyRows(section('Phones sending sales'));
     await waitFor(() => expect(within(after!).getByText('Revoked').className).toContain('text-danger'));
     expect(within(after!).getByText('by us')).toBeInTheDocument();
-    expect(within(section('This store')).getByText('Stopped').className).toContain('text-warning');
+    expect(within(section('Sales upload')).getByText('Stopped').className).toContain('text-warning');
     // A revoked phone has nothing left to revoke.
     await user.click(within(after!).getByRole('button', { name: `Actions for phone ${DEVICE.slice(0, 8)}` }));
-    expect(await screen.findByRole('menuitem', { name: 'Open install' })).toBeInTheDocument();
+    expect(await screen.findByRole('menuitem', { name: 'Open device' })).toBeInTheDocument();
     expect(screen.queryByRole('menuitem', { name: 'Revoke' })).toBeNull();
   });
 
@@ -578,9 +454,9 @@ describe("a store's page", () => {
         status: 404,
         headers: { 'content-type': 'application/json' },
       });
-    renderWithProviders(<RestaurantPage />);
+    renderWithProviders(<SalesTab business={appDetail({ id: params.id })} />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Restaurant not found');
-    expect(screen.getByRole('heading', { level: 1, name: 'Store' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
   });
 });
 
@@ -601,6 +477,8 @@ describe("an install's page", () => {
     platform: 'ANDROID',
     osVersion: '15',
     deviceModel: 'realme RMX3660',
+    device: null,
+    place: null,
     firstCheckInAt: '2026-11-29T09:00:00.000Z',
     lastCheckInAt: ago(20_000),
     checkInCount: 14,
@@ -617,30 +495,19 @@ describe("an install's page", () => {
     ...over,
   });
 
-  it('an install with a store links to it', async () => {
+  it('a device links to its business', async () => {
     params = { id: INSTALL };
     answer = () => ok(installDetail());
     const view = renderWithProviders(<InstallPage />);
     await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' });
-    const facts = section('This install');
-    expect(within(facts).getByText('Store')).toBeInTheDocument();
-    expect(within(facts).getByRole('link', { name: 'Eatinsta Test' })).toHaveAttribute('href', `/restaurants/${STORE}`);
+    expect(within(section('This device')).getByRole('link', { name: 'Eatinsta Test' })).toHaveAttribute('href', `/businesses/${STORE}`);
     view.unmount();
 
-    // An erased store is still linked, by its ID; an install with no store has no Store row.
-    answer = () => ok(installDetail({ syncRestaurant: { id: STORE, name: '', status: 'ERASED' } }));
-    const erased = renderWithProviders(<InstallPage />);
-    await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' });
-    expect(within(section('This install')).getByRole('link', { name: 'Store 0193a111' })).toHaveAttribute(
-      'href',
-      `/restaurants/${STORE}`,
-    );
-    erased.unmount();
-
-    answer = () => ok(installDetail({ syncRestaurant: null }));
+    // An erased device names no business, so it links to none.
+    answer = () => ok(installDetail({ restaurantId: null, restaurantName: null, syncRestaurant: null }));
     renderWithProviders(<InstallPage />);
-    await screen.findByRole('heading', { level: 1, name: 'Eatinsta Test' });
-    expect(within(section('This install')).queryByText('Store')).toBeNull();
+    await screen.findByRole('heading', { level: 1, name: 'Device 6f1c2e3a' });
+    expect(within(section('This device')).getByText('Business').nextElementSibling).toHaveTextContent('—');
   });
 });
 
@@ -664,7 +531,6 @@ describe('the admin itself', () => {
       'Overview',
       'Business management',
       'User management',
-      'Offline store management',
       'Subscriptions',
       'Influencer marketing',
       'AI assistant',
@@ -673,22 +539,22 @@ describe('the admin itself', () => {
       'System Health',
       'Admin Management',
     ]);
-    // Offline store management (owner, 2026-12-07): a store's phones, key and sales pages open
-    // from Stores, light it, and keep their own capability. Registered stores (2026-12-17) lists
-    // what the app registered, with Business Keys and cloud backups.
-    expect(itemsFor(['stores', 'installs', 'keys']).map((n) => [n.href, n.label])).toEqual([
-      ['/stores', 'Stores'],
-      ['/app-businesses', 'Registered stores'],
+    // Everything is under Business management (owner, 2026-12-21): a device's and a key's pages open
+    // from a business, light All Business, and keep their own capability.
+    expect(itemsFor(['businesses', 'installs', 'keys']).map((n) => [n.href, n.label])).toEqual([
+      ['/businesses', 'All Business'],
+      ['/active-businesses', 'Active Business'],
+      ['/deleted-businesses', 'Deleted Business'],
+      ['/business-types', 'Business Types'],
       ['/live', 'Live Operations'],
     ]);
     expect(itemsFor(['installs', 'keys'])).toEqual([]);
     for (const [page, capability] of [
-      ['/stores/s1', 'stores'],
+      ['/businesses/b1', 'businesses'],
       ['/installs/i1', 'installs'],
       ['/keys/k1', 'keys'],
-      ['/restaurants/r1', 'stores'],
     ] as const) {
-      expect(activeNavItem(page)).toMatchObject({ href: '/stores', label: 'Stores', capability });
+      expect(activeNavItem(page)).toMatchObject({ href: '/businesses', label: 'All Business', capability });
     }
     expect(readFileSync(root('src/app/page.tsx'), 'utf8')).toContain("redirect('/overview')");
   });
@@ -696,7 +562,7 @@ describe('the admin itself', () => {
   it('raw HTML is a lint error (react/no-danger)', async () => {
     const { ESLint } = await import('eslint');
     const eslint = new ESLint({ cwd: root('') });
-    const config = (await eslint.calculateConfigForFile(root('src/app/(app)/stores/page.tsx'))) as {
+    const config = (await eslint.calculateConfigForFile(root('src/app/(app)/businesses/page.tsx'))) as {
       rules: Record<string, unknown[]>;
     };
     expect(config.rules['react/no-danger']![0]).toBe(2);

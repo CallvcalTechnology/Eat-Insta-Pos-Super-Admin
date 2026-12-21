@@ -52,7 +52,7 @@ import type {
   RestaurantSummary,
   SaleState,
   SyncDeviceStatus,
-  SyncRestaurantStatus,
+  UploadStatus,
   Verification,
 } from '@/lib/api/types';
 
@@ -66,6 +66,7 @@ export function VerificationBadge({ verification }: { verification: Verification
   // (EATINSTA_O2_GOOGLE_ONLY_PLAN): the server can still answer it for such a
   // row, so it is still drawn — named by the method, not by the SMS that is gone.
   if (verification === 'PHONE') return <Badge tone="success">Verified · phone</Badge>;
+  if (verification === 'APPLE') return <Badge tone="success">Verified · Apple</Badge>;
   // An email code (2026-12-17).
   if (verification === 'EMAIL') return <Badge tone="success">Verified · email</Badge>;
   return <Badge tone="neutral">Not verified</Badge>;
@@ -120,11 +121,11 @@ export function UploadStatusBadge({
   return <Badge tone="success">On</Badge>;
 }
 
-/** Whether an offline store sends its sales to Eatinsta; the store's page says more. */
-export function SalesUploadBadge({ online }: { online: { status: SyncRestaurantStatus } | null }) {
-  if (!online) return <Badge tone="neutral">Off</Badge>;
-  if (online.status === 'ERASED') return <Badge tone="warning">Erased</Badge>;
-  return <Badge tone="success">On</Badge>;
+/** Whether an app business's sales reach Eatinsta; its Sales tab says more. */
+export function SalesUploadBadge({ upload }: { upload: UploadStatus | 'NONE' }) {
+  if (upload === 'ON') return <Badge tone="success">On</Badge>;
+  if (upload === 'NONE') return <Badge tone="neutral">Off</Badge>;
+  return <Badge tone="warning">{upload === 'ERASED' ? 'Erased' : 'Stopped'}</Badge>;
 }
 
 /** The figure checks of a store (§6.10): none yet, all equal, or how many dates differ. */

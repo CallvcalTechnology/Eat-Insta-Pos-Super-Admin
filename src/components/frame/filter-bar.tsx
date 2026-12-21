@@ -96,8 +96,9 @@ function Filters({ filters }: { filters: FilterGroup[] }) {
         <Popover.Content
           align="end"
           sideOffset={8}
+          collisionPadding={12}
           aria-label="Filters"
-          className="animate-pop z-50 w-[300px] rounded-[14px] border border-border bg-surface p-4 shadow-elev-3 outline-none"
+          className="scroll-thin animate-pop z-50 max-h-[var(--radix-popover-content-available-height)] w-[300px] overflow-y-auto rounded-[14px] border border-border bg-surface p-4 shadow-elev-3 outline-none"
         >
           <div className="mb-3 flex items-center justify-between">
             <span className="text-[13px] font-bold text-fg">Filters</span>

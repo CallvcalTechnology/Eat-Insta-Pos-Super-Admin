@@ -10,11 +10,11 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import * as Dialog from '@radix-ui/react-dialog';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowRight, Building2, Loader2, Search, Store, User, type LucideIcon } from 'lucide-react';
-import { storeName } from '@/components/restaurants/restaurants-table';
+import { ArrowRight, Building2, Loader2, Search, User, type LucideIcon } from 'lucide-react';
 import { useShell } from '@/components/shell/shell-context';
 import { platformApi } from '@/lib/api/endpoints';
 import type { AdminCapability } from '@/lib/api/types';
+import { businessName } from '@/lib/business';
 import { displayText } from '@/lib/format';
 import { useDebounced } from '@/lib/hooks/debounce';
 import { isGroup, navFor } from '@/lib/nav';
@@ -35,17 +35,16 @@ const LIMIT = 6;
 async function lookUp(q: string, permissions: readonly AdminCapability[], signal: AbortSignal): Promise<Jump[]> {
   const may = (c: AdminCapability) => permissions.includes(c);
   const none = Promise.resolve({ items: [] });
-  const [businesses, users, stores] = await Promise.all([
+  const [businesses, users] = await Promise.all([
     may('businesses') ? platformApi.businesses.list({ q, limit: LIMIT }, signal) : none,
     may('users') ? platformApi.users.list({ q, limit: LIMIT }, signal) : none,
-    may('stores') ? platformApi.offlineStores.list({ q, limit: LIMIT }, signal) : none,
   ]);
   return [
     ...businesses.items.map((b) => ({
       id: `b-${b.id}`,
       href: `/businesses/${b.id}`,
-      label: displayText(b.name),
-      sub: b.owner ? displayText(b.owner.name) : undefined,
+      label: businessName(b),
+      sub: b.owner ? displayText(b.owner.name) : (b.activationKey?.shortName ?? b.businessKey ?? undefined),
       section: 'Jump to business',
       icon: Building2,
     })),
@@ -56,14 +55,6 @@ async function lookUp(q: string, permissions: readonly AdminCapability[], signal
       sub: displayText(u.email),
       section: 'Jump to user',
       icon: User,
-    })),
-    ...stores.items.map((s) => ({
-      id: `s-${s.id}`,
-      href: `/stores/${s.id}`,
-      label: storeName(s),
-      sub: s.owner ? displayText(s.owner.name) : s.key?.shortName,
-      section: 'Jump to store',
-      icon: Store,
     })),
   ];
 }

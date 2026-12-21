@@ -22,6 +22,7 @@ import {
   WithdrawnBadge,
 } from '@/components/status/badges';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
+import { osText } from '@/lib/device';
 import { displayText, formatPhone, relativeTime } from '@/lib/format';
 import type { InstallSummary } from '@/lib/api/types';
 
@@ -31,15 +32,9 @@ export function versionText(i: Pick<InstallSummary, 'appVersion' | 'appBuild'>):
   return i.appBuild === null || i.appBuild === undefined ? i.appVersion : `${i.appVersion} (${i.appBuild})`;
 }
 
-/** "Android 15" / "iOS 18", or null. */
-export function osText(i: Pick<InstallSummary, 'platform' | 'osVersion'>): string | null {
-  if (!i.osVersion) return null;
-  return `${i.platform === 'IOS' ? 'iOS' : 'Android'} ${displayText(i.osVersion)}`;
-}
-
 /** The name an install goes by: its restaurant, else the start of its install ID. */
 export function installName(i: Pick<InstallSummary, 'restaurantName' | 'appInstallId'>): string {
-  return i.restaurantName ? displayText(i.restaurantName) : `Install ${i.appInstallId.slice(0, 8)}`;
+  return i.restaurantName ? displayText(i.restaurantName) : `Device ${i.appInstallId.slice(0, 8)}`;
 }
 
 export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
@@ -48,12 +43,12 @@ export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
     <Table>
       <THead>
         <tr>
-          <TH>Store</TH>
+          <TH>Business</TH>
           <TH>Owner</TH>
           <TH>Verified</TH>
           <TH>Key</TH>
           <TH className="hidden xl:table-cell">Version</TH>
-          <TH className="hidden lg:table-cell">Phone</TH>
+          <TH className="hidden lg:table-cell">Device</TH>
           <TH>Last check-in</TH>
           <TH className="hidden md:table-cell">Counts</TH>
         </tr>

@@ -81,7 +81,7 @@ import type {
   KeyDetail,
   KeyRevoke,
   LiveQuery,
-  LiveStores,
+  LiveBusinesses,
   Me,
   Member,
   MemberChange,
@@ -90,12 +90,6 @@ import type {
   OverviewBreakdown,
   OverviewSeries,
   OverviewStats,
-  OfflineStoreDetail,
-  OfflineStoreListQuery,
-  AppBusinessDetail,
-  AppBusinessListQuery,
-  AppBusinessSummary,
-  OfflineStoreSummary,
   Paged,
   PlatformMe,
   RestaurantDetail,
@@ -180,39 +174,7 @@ export const platformApi = {
     erase: (id: string) => api.post<InstallDetail>(`/v1/platform/installs/${encodeURIComponent(id)}/erase`, {}),
   },
 
-  /** Every store the Eatinsta IQ app reported, latest seen first. `q` matches the store, owner, key or contact number. */
-  offlineStores: {
-    list: (q: OfflineStoreListQuery = {}, signal?: AbortSignal) =>
-      api.get<Paged<OfflineStoreSummary>>(
-        '/v1/platform/offline-stores',
-        { q: q.q, verified: q.verified, online: q.online, page: q.page, limit: q.limit },
-        signal,
-      ),
-    get: (id: string) => api.get<OfflineStoreDetail>(`/v1/platform/offline-stores/${encodeURIComponent(id)}`),
-  },
-
-  /** Stores the app registered: Business Key, details, backups, PIN reset (2026-12-17). */
-  appBusinesses: {
-    list: (q: AppBusinessListQuery = {}, signal?: AbortSignal) =>
-      api.get<Paged<AppBusinessSummary>>(
-        '/v1/platform/app-businesses',
-        { q: q.q, verified: q.verified, backup: q.backup, page: q.page, limit: q.limit },
-        signal,
-      ),
-    get: (id: string) => api.get<AppBusinessDetail>(`/v1/platform/app-businesses/${encodeURIComponent(id)}`),
-    openPinReset: (id: string, reason?: string) =>
-      api.post<{ ticketId: string; expiresAt: number; store: AppBusinessDetail }>(
-        `/v1/platform/app-businesses/${encodeURIComponent(id)}/pin-reset`,
-        { reason: reason || null },
-      ),
-    cancelPinReset: (id: string, ticketId: string) =>
-      api.post<AppBusinessDetail>(
-        `/v1/platform/app-businesses/${encodeURIComponent(id)}/pin-reset/${encodeURIComponent(ticketId)}/cancel`,
-        {},
-      ),
-  },
-
-  /** Stores whose phone uploads its sales (M2a D5). The routes keep the code name "restaurants". */
+  /** An app business's uploaded sales (M2a D5), under the business's own ID. The routes keep the code name "restaurants". */
   restaurants: {
     get: (id: string) => api.get<RestaurantDetail>(`/v1/platform/restaurants/${encodeURIComponent(id)}`),
     /** "Erase sales data" (on an emailed request): every Ds row of the store; the ID and the dates stay. */
@@ -300,7 +262,7 @@ export const platformApi = {
     breakdown: (signal?: AbortSignal) => api.get<OverviewBreakdown>('/v1/platform/overview/breakdown', undefined, signal),
   },
   analytics: (granularity: Granularity, signal?: AbortSignal) => api.get<Analytics>('/v1/platform/analytics', { granularity }, signal),
-  liveStores: (q: LiveQuery = {}, signal?: AbortSignal) => api.get<LiveStores>('/v1/platform/live-stores', { ...q }, signal),
+  liveBusinesses: (q: LiveQuery = {}, signal?: AbortSignal) => api.get<LiveBusinesses>('/v1/platform/live-businesses', { ...q }, signal),
   health: (signal?: AbortSignal) => api.get<SystemHealth>('/v1/platform/health', undefined, signal),
 
   // ── businesses and users ──
@@ -310,6 +272,13 @@ export const platformApi = {
     active: (q: { range: ActivityRange; by: 'bills' | 'checkIns'; page?: number; limit?: number }, signal?: AbortSignal) =>
       api.get<ActiveBusinesses>('/v1/platform/businesses/active', { ...q }, signal),
     get: (id: string) => api.get<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}`),
+    /** App: an owner PIN reset the phone offers at its next sync, for 24 hours. */
+    openPinReset: (id: string, reason?: string) =>
+      api.post<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/pin-reset`, { reason: reason || null }),
+    cancelPinReset: (id: string, ticketId: string) =>
+      api.post<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/pin-reset/${encodeURIComponent(ticketId)}/cancel`, {}),
+    /** App, on an emailed request: its details and cloud backups go for good; the ID, Business Key and dates stay. */
+    eraseDetails: (id: string) => api.post<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/erase-details`, {}),
     /** SUSPEND and CLOSE need a reason. 409 when an admin signs in only through it. */
     setStatus: (id: string, change: BusinessChange, reason?: string) =>
       api.post<BusinessSummary>(`/v1/platform/businesses/${encodeURIComponent(id)}/status`, { change, ...(reason ? { reason } : {}) }),

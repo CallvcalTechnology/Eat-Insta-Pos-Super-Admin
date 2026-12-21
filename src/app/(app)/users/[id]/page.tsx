@@ -23,7 +23,8 @@ import { KeyShareCard } from "@/components/keys/key-share-card";
 import { KeyStatusBadge } from "@/components/status/badges";
 import { Textarea } from "@/components/ui/input";
 import { ActivityList } from "@/components/admin/activity-list";
-import { BusinessStatusBadge } from "@/components/business/cells";
+import { BusinessStatusBadge, KindBadge } from "@/components/business/cells";
+import { DeviceCell } from "@/components/installs/device";
 import { DetailPage, Facts, SectionCard } from "@/components/frame/detail-page";
 import { MetricBand, MetricCard } from "@/components/frame/metric-card";
 import { RecordLink } from "@/components/shell/record-link";
@@ -41,7 +42,8 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { EmptyState, LoadingState } from "@/components/ui/states";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
-import type { BusinessStatus, KeyDetail, UserDetail } from "@/lib/api/types";
+import type { KeyDetail, UserDetail } from "@/lib/api/types";
+import { businessName } from "@/lib/business";
 import {
   deviceText,
   displayText,
@@ -71,7 +73,7 @@ const TABS = [
   { id: "key", label: "Activation key" },
   { id: "plan", label: "Subscription" },
   { id: "businesses", label: "Businesses" },
-  { id: "phones", label: "Phones" },
+  { id: "devices", label: "Devices" },
   { id: "sessions", label: "Sessions" },
   { id: "events", label: "In the app" },
   { id: "activity", label: "Activity" },
@@ -170,12 +172,7 @@ function UserView() {
           {tab === "plan" ? mayPlans ? <AccountPlan userId={u.id} /> : <Subscription user={u} /> : null}
           {tab === "events" && mayEvents ? <UserEvents userId={u.id} /> : null}
           {tab === "businesses" ? <Businesses user={u} /> : null}
-          {tab === "phones" ? (
-            <>
-              <AppStores user={u} />
-              <Phones user={u} />
-            </>
-          ) : null}
+          {tab === "devices" ? <Devices user={u} /> : null}
           {tab === "sessions" ? <Sessions user={u} /> : null}
           {tab === "activity" ? (
             <ActivityList
@@ -225,9 +222,9 @@ function Overview({ user: u }: { user: UserDetail }) {
         <MetricCard
           icon={Smartphone}
           tone="info"
-          label="App installs"
+          label="Devices"
           value={formatCount(u.installs)}
-          hint="Phones verified as this person"
+          hint="Verified as this person"
         />
         <MetricCard
           icon={MonitorSmartphone}
@@ -287,7 +284,7 @@ function Overview({ user: u }: { user: UserDetail }) {
               value:
                 u.origin === "EATINSTA"
                   ? "Added by Eatinsta"
-                  : "Signed up with Google",
+                  : "Signed up themselves",
             },
             {
               label: "Billing",
@@ -688,52 +685,45 @@ const MEMBERSHIP: Record<
 function Businesses({ user: u }: { user: UserDetail }) {
   return (
     <SectionCard title="Businesses" flush>
-      {u.memberships.length === 0 ? (
+      {u.businessList.length === 0 ? (
         <EmptyState
           title="No businesses"
-          description="This account is a member of no business."
+          description="A business appears here once they set one up in the app or join one on the web."
         />
       ) : (
         <Table>
           <THead>
             <tr>
               <TH>Business</TH>
+              <TH className="hidden md:table-cell">Made in</TH>
               <TH>Role</TH>
-              <TH>Membership</TH>
+              <TH className="hidden lg:table-cell">Membership</TH>
               <TH>Business status</TH>
-              <TH>Joined</TH>
+              <TH className="hidden md:table-cell">Since</TH>
             </tr>
           </THead>
           <tbody>
-            {u.memberships.map((m) => {
-              const state = MEMBERSHIP[m.status] ?? {
-                label: m.status,
-                tone: "neutral" as const,
-              };
+            {u.businessList.map((b) => {
+              const state = MEMBERSHIP[b.membership];
               return (
-                <TR key={m.tenantId}>
-                  <TD>
-                    <RecordLink
-                      href={`/businesses/${m.tenantId}`}
-                      className="font-semibold"
-                    >
-                      {displayText(m.tenantName)}
+                <TR key={b.id}>
+                  <TD className="max-w-64">
+                    <RecordLink href={`/businesses/${b.id}`} className="block truncate font-semibold">
+                      {businessName(b)}
                     </RecordLink>
+                    {b.businessKey ? <span className="font-mono text-[10.5px] text-fg-subtle">{b.businessKey}</span> : null}
                   </TD>
-                  <TD>
-                    {m.roles.map((r) => displayText(r)).join(", ") || "—"}
+                  <TD className="hidden md:table-cell">
+                    <KindBadge kind={b.kind} />
                   </TD>
-                  <TD>
+                  <TD>{b.roles.map((r) => displayText(r)).join(", ") || "—"}</TD>
+                  <TD className="hidden lg:table-cell">
                     <Badge tone={state.tone}>{state.label}</Badge>
                   </TD>
                   <TD>
-                    <BusinessStatusBadge
-                      status={m.tenantStatus as BusinessStatus}
-                    />
+                    <BusinessStatusBadge status={b.status} />
                   </TD>
-                  <TD className="whitespace-nowrap text-[12px] text-fg-muted">
-                    {formatDate(m.joinedAt)}
-                  </TD>
+                  <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted md:table-cell">{formatDate(b.since)}</TD>
                 </TR>
               );
             })}
@@ -744,86 +734,49 @@ function Businesses({ user: u }: { user: UserDetail }) {
   );
 }
 
-function Phones({ user: u }: { user: UserDetail }) {
+function Devices({ user: u }: { user: UserDetail }) {
   return (
-    <SectionCard title="Phones" flush>
+    <SectionCard title="Devices" flush>
       {u.installList.length === 0 ? (
-        <EmptyState
-          title="No phones"
-          description="A phone appears here once its owner verifies as this person."
-        />
+        <EmptyState title="No devices" description="A device appears here once its owner verifies as this person." />
       ) : (
         <Table>
           <THead>
             <tr>
-              <TH>Store</TH>
-              <TH>Phone</TH>
-              <TH>Version</TH>
-              <TH>Last check-in</TH>
+              <TH>Device</TH>
+              <TH>Business</TH>
+              <TH className="hidden md:table-cell">App version</TH>
+              <TH className="hidden lg:table-cell">
+                Last seen from <GeoCredit compact />
+              </TH>
+              <TH>Last seen</TH>
             </tr>
           </THead>
           <tbody>
             {u.installList.map((i) => (
               <TR key={i.id}>
-                <TD>
-                  <RecordLink
-                    href={`/installs/${i.id}`}
-                    className="font-semibold"
-                  >
-                    {i.storeName
-                      ? displayText(i.storeName)
-                      : `Install ${i.id.slice(0, 8)}`}
-                  </RecordLink>
+                <TD className="max-w-64">
+                  <DeviceCell device={i} />
                 </TD>
-                <TD>{displayText(i.deviceModel)}</TD>
-                <TD className="tabular text-fg-muted">
-                  {displayText(i.appVersion)}
+                <TD className="max-w-64">
+                  {i.businessId ? (
+                    <RecordLink href={`/businesses/${i.businessId}`} className="block truncate">
+                      {businessName({ id: i.businessId, name: i.storeName })}
+                    </RecordLink>
+                  ) : (
+                    "—"
+                  )}
                 </TD>
-                <TD className="whitespace-nowrap text-[12px] text-fg-muted">
-                  {relativeTime(i.lastCheckInAt)}
+                <TD className="hidden tabular text-fg-muted md:table-cell">{displayText(i.appVersion)}</TD>
+                <TD className="hidden text-fg-muted lg:table-cell">
+                  <IpPlaceText place={i.place} showIp={false} />
                 </TD>
+                <TD className="whitespace-nowrap text-[12px] text-fg-muted">{relativeTime(i.lastCheckInAt)}</TD>
               </TR>
             ))}
           </tbody>
         </Table>
       )}
-    </SectionCard>
-  );
-}
-
-/** The stores this person owns in the app (2026-12-17); shown under Phones. */
-function AppStores({ user: u }: { user: UserDetail }) {
-  const stores = u.appStores ?? [];
-  if (stores.length === 0) return null;
-  return (
-    <SectionCard title="Registered stores" flush>
-      <Table>
-        <THead>
-          <tr>
-            <TH>Store</TH>
-            <TH>Business Key</TH>
-            <TH>Owner PIN</TH>
-            <TH>Cloud backup</TH>
-          </tr>
-        </THead>
-        <tbody>
-          {stores.map((b) => (
-            <TR key={b.id}>
-              <TD>
-                <RecordLink href={`/app-businesses/${b.id}`} className="font-semibold">
-                  {displayText(b.name)}
-                </RecordLink>
-                {b.city ? <div className="text-xs text-fg-muted">{displayText(b.city)}</div> : null}
-              </TD>
-              <TD className="font-mono text-xs">{b.businessKey}</TD>
-              <TD>{b.ownerPinSet ? 'Set' : 'Not set'}</TD>
-              <TD className="whitespace-nowrap text-[12px] text-fg-muted">
-                {b.lastBackupAt ? relativeTime(b.lastBackupAt) : 'None'}
-              </TD>
-            </TR>
-          ))}
-        </tbody>
-      </Table>
     </SectionCard>
   );
 }

@@ -19,7 +19,6 @@ import {
   Settings,
   Shield,
   ShieldCheck,
-  Store,
   Tags,
   Terminal,
   Ticket,
@@ -32,7 +31,6 @@ import {
   Wallet,
   SlidersHorizontal,
   IndianRupee,
-  KeyRound,
   Sparkles,
   Gauge,
   type LucideIcon,
@@ -77,6 +75,11 @@ export const NAV: NavEntry[] = [
         label: "All Business",
         icon: Building2,
         capability: "businesses",
+        // An app business's devices and activation key are opened from it.
+        also: [
+          { href: "/installs", capability: "installs" },
+          { href: "/keys", capability: "keys" },
+        ],
       },
       {
         href: "/active-businesses",
@@ -115,31 +118,6 @@ export const NAV: NavEntry[] = [
         label: "Deleted Users",
         icon: UserMinus,
         capability: "users",
-      },
-    ],
-  },
-  {
-    id: "stores",
-    label: "Offline store management",
-    icon: Store,
-    children: [
-      {
-        href: "/stores",
-        label: "Stores",
-        icon: Store,
-        capability: "stores",
-        // A store's phones, its key and its sales page are opened from it.
-        also: [
-          { href: "/installs", capability: "installs" },
-          { href: "/keys", capability: "keys" },
-          { href: "/restaurants", capability: "stores" },
-        ],
-      },
-      {
-        href: "/app-businesses",
-        label: "Registered stores",
-        icon: KeyRound,
-        capability: "stores",
       },
     ],
   },
@@ -240,7 +218,7 @@ export const NAV: NavEntry[] = [
     href: "/live",
     label: "Live Operations",
     icon: Radio,
-    capability: "stores",
+    capability: "businesses",
   },
   {
     href: "/analytics",

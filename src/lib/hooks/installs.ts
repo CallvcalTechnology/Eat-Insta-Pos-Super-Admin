@@ -8,7 +8,6 @@ import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
 import type { InstallListQuery } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
-import { offlineStoresQk } from '@/lib/hooks/offline-stores';
 
 export const installsQk = {
   all: ['installs'] as const,
@@ -41,7 +40,7 @@ export function useEraseInstall() {
       qc.setQueryData(installsQk.detail(install.id), install);
       void qc.invalidateQueries({ queryKey: installsQk.all });
       void qc.invalidateQueries({ queryKey: ['keys'] });
-      void qc.invalidateQueries({ queryKey: offlineStoresQk.all });
+      void qc.invalidateQueries({ queryKey: ['businesses'] });
       toast.success('Personal data erased');
     },
     onError: (e) => toast.error(describeError(e)),

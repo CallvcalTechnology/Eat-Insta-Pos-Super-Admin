@@ -1,6 +1,6 @@
 // A value kept in localStorage and read through useSyncExternalStore: the server and the hydrating
 // client agree on the fallback, then the stored value is adopted (no state written from an effect).
-// For preferences only. Sign-in tokens are never here (sessionStorage; src/lib/api/client.ts).
+// For preferences only. Sign-in tokens are never here (src/lib/api/client.ts: HttpOnly cookie + sessionStorage).
 
 import * as React from 'react';
 

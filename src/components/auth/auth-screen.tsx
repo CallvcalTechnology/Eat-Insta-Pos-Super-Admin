@@ -33,7 +33,7 @@
 import * as React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { UtensilsCrossed } from 'lucide-react';
-import { safeNextPath, startSession } from '@/lib/api/client';
+import { restoreSession, safeNextPath, startSession } from '@/lib/api/client';
 import type { Tokens } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
 import { GoogleButton } from './google-button';
@@ -87,6 +87,26 @@ export function useFinishAuth(onError: (message: string) => void): FinishAuth {
   );
 }
 
+/**
+ * A visitor who opens /login while the session cookie still holds a live
+ * session (a bookmark, a second tab) goes straight in instead of signing in
+ * again. Nothing is shown while it checks; the button stays usable.
+ */
+function useResumeSession() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const next = safeNextPath(params.get('next'));
+  React.useEffect(() => {
+    let cancelled = false;
+    void restoreSession().then((ok) => {
+      if (ok && !cancelled) router.replace(next);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [router, next]);
+}
+
 /* ── the card ────────────────────────────────────────────────────────────── */
 
 function AuthCard() {
@@ -99,6 +119,7 @@ function AuthCard() {
   // belongs — a visitor saw an empty card for one paint. Verified by reading
   // the served HTML.
   const finish = useFinishAuth(setSessionError);
+  useResumeSession();
 
   return (
     <div className="w-full max-w-[420px] overflow-hidden rounded-[20px] border border-border bg-surface px-8 py-8 shadow-elev-3">

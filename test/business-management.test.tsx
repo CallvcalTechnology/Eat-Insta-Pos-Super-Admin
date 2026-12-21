@@ -15,6 +15,8 @@ import UsersPage from '@/app/(app)/users/page';
 import { ShellContext } from '@/components/shell/shell-context';
 import { actionText } from '@/lib/admin-actions';
 import type { AdminCapability, PlatformMe } from '@/lib/api/types';
+import { businessRedirects } from '@/lib/business-redirects';
+import { appDetail, appPart, appSummary, unverified, webDetail, webSummary } from './business-fixtures';
 
 const push = vi.fn();
 let search = new URLSearchParams();
@@ -27,27 +29,8 @@ vi.mock('next/navigation', () => ({
   useParams: () => params,
 }));
 
-const business = (over: object = {}) => ({
-  id: 'b1',
-  name: 'Spice Route',
-  slug: 'spice-route',
-  status: 'ACTIVE',
-  statusReason: null,
-  statusChangedAt: null,
-  statusChangedBy: null,
-  createdAt: '2026-11-01T10:00:00.000Z',
-  owner: { userId: 'u1', name: 'Asha Rao', email: 'asha@spice.test', phone: '+919876543210' },
-  type: { category: 'Food & Beverage', type: 'Restaurant' },
-  brands: 1,
-  outlets: 2,
-  place: 'Bhubaneswar, Odisha',
-  members: 3,
-  stores: 1,
-  last30: { bills: 1234, netMinor: 45600000 },
-  lastActiveAt: '2026-12-01T10:00:00.000Z',
-  ...over,
-});
-const businessDetail = (over: object = {}) => ({ ...business(), brandList: [], outletList: [], legalEntities: [], storeList: [], activity: [], ...over });
+const business = webSummary;
+const businessDetail = webDetail;
 const member = (over: object = {}) => ({
   id: 's2',
   userId: 'u2',
@@ -78,13 +61,13 @@ const person = (over: object = {}) => ({
   statusChangedBy: null,
   isAdmin: false,
   signsInWith: ['PHONE_OTP'],
-  businesses: [{ id: 'b1', name: 'Spice Route', role: 'Cashier' }],
+  businesses: [{ id: 'b1', name: 'Spice Route', kind: 'WEB', role: 'Cashier' }],
   installs: 1,
   lastLoginAt: null,
   createdAt: '2026-11-02T10:00:00.000Z',
   ...over,
 });
-const personDetail = (over: object = {}) => ({ ...person(), memberships: [], installList: [], sessions: [], activity: [], ...over });
+const personDetail = (over: object = {}) => ({ ...person(), businessList: [], installList: [], sessions: [], activity: [], ...over });
 const paged = (items: unknown[], total = items.length) => ({ items, total, page: 1, limit: 50 });
 const typeRow = (over: object = {}) => ({ id: 't1', code: 'CAFE', name: 'Cafe', sortOrder: 1, isActive: true, brands: 2, createdAt: '2026-11-01T10:00:00.000Z', ...over });
 const CATEGORIES = {
@@ -158,7 +141,47 @@ describe('All Business', () => {
     await waitFor(() => expect(sent('GET', '/v1/platform/businesses').at(-1)!.query.q).toBe('spice'));
   });
 
-  it('suspending needs a reason, says the app keeps billing, and sends both', async () => {
+  it('an app business shows its key, devices and sales, and one nobody verified says how to reach it', async () => {
+    answers['GET /v1/platform/businesses'] = () => jsonOk(paged([appSummary(), unverified(), appSummary({ id: 'a3', name: '', businessKey: 'EB-0000-0001', owner: null, detailsErasedAt: '2026-12-02T10:00:00.000Z' })]));
+    renderWithProviders(<BusinessesPage />);
+    const cafe = (await screen.findByText('Cafe Nila')).closest('tr')!;
+    for (const text of ['EB-7K2M-9QXA', 'Mysuru, Karnataka', 'Coffee Shop', 'App', '41 bills', 'nila@cafe.test']) expect(within(cafe).getByText(text), text).toBeInTheDocument();
+    const corner = screen.getByText('Corner Store').closest('tr')!;
+    for (const text of ['Not verified', 'EIK-008J', '+91 98333 22211', 'No address yet', 'No sales sent']) expect(within(corner).getByText(text), text).toBeInTheDocument();
+    // One whose details were erased goes by its Business Key, never a blank, and is not called unverified.
+    expect(within(screen.getByRole('link', { name: 'Business EB-0000-0001' }).closest('tr')!).getByText('Details erased')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Business EB-0000-0001' })).toHaveAttribute('href', '/businesses/a3');
+  });
+
+  it('every filter is asked of the server', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<BusinessesPage />);
+    await screen.findByText('Spice Route');
+    for (const [filter, choice, sentAs] of [
+      ['Made in', 'App', { kind: 'APP' }],
+      ['Owner', 'Not verified', { verified: 'false' }],
+      ['Cloud backup', 'Has a backup', { backup: 'true' }],
+      ['Status', 'Suspended', { status: 'SUSPENDED' }],
+    ] as const) {
+      if (!screen.queryByRole('tablist', { name: filter })) await user.click(screen.getByRole('button', { name: /^Filters/ }));
+      await user.click(within(await screen.findByRole('tablist', { name: filter })).getByRole('tab', { name: choice }));
+      await waitFor(() => expect(sent('GET', '/v1/platform/businesses').at(-1)!.query, filter).toMatchObject(sentAs));
+    }
+  });
+
+  it('suspending an app business says its uploads stop and the phone can still bill', async () => {
+    answers['GET /v1/platform/businesses'] = () => jsonOk(paged([appSummary()]));
+    const user = userEvent.setup();
+    renderWithProviders(<BusinessesPage />);
+    await user.click(await screen.findByRole('button', { name: 'Actions for Cafe Nila' }));
+    await user.click(await screen.findByRole('menuitem', { name: /Suspend/ }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Its sales upload and cloud backup stop until you reactivate it.');
+    expect(dialog).toHaveTextContent('The phone can still bill');
+    expect(dialog).not.toHaveTextContent('Insights');
+  });
+
+  it('suspending needs a reason, says who loses access, and sends both', async () => {
     answers['POST /v1/platform/businesses/b1/status'] = () => jsonOk(business({ status: 'SUSPENDED' }));
     const user = userEvent.setup();
     renderWithProviders(<BusinessesPage />);
@@ -166,7 +189,7 @@ describe('All Business', () => {
     await user.click(screen.getByRole('button', { name: 'Actions for Spice Route' }));
     await user.click(await screen.findByRole('menuitem', { name: /Suspend/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('keeps billing and keeps uploading');
+    expect(dialog).toHaveTextContent('signed out of the web and Insights');
     const confirm = within(dialog).getByRole('button', { name: 'Suspend business' });
     expect(confirm).toBeDisabled();
     await user.type(within(dialog).getByLabelText(/^Reason/), 'Unpaid dues');
@@ -284,9 +307,148 @@ describe("one business's page", () => {
   });
 });
 
+describe("an app business's page", () => {
+  const A1 = '/v1/platform/businesses/a1';
+  beforeEach(() => {
+    params = { id: 'a1' };
+    pathname = '/businesses/a1';
+    answers[`GET ${A1}`] = () => jsonOk(appDetail());
+  });
+  const card = (name: string) => screen.getByRole('heading', { level: 2, name }).closest('[data-section]') as HTMLElement;
+
+  it('shows its own tabs, and its details, owner and phone counts on the first', async () => {
+    renderWithProviders(<BusinessPage />);
+    await screen.findByRole('heading', { level: 1, name: 'Cafe Nila' });
+    const tabs = screen.getByRole('navigation', { name: 'Business' });
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Devices', 'Sales', 'Backups & PIN', 'Activity']);
+    const facts = card('This business');
+    for (const text of ['Nila Foods', '1 MG Road, Mysuru, Karnataka, 570001', '29ABCDE1234F1Z5', '12345678901234', 'EB-7K2M-9QXA', 'EIK-008J', 'Mysuru, Karnataka, India']) expect(facts, text).toHaveTextContent(text);
+    const owner = card('Owner');
+    for (const text of ['Nila Iyer', 'nila@cafe.test', 'Email code', 'Yearly']) expect(owner, text).toHaveTextContent(text);
+    expect(card('On the phone')).toHaveTextContent('Menu items42');
+  });
+
+  it('a web business shows its own tabs, and no erase or PIN reset', async () => {
+    params = { id: 'b1' };
+    renderWithProviders(<BusinessPage />);
+    await screen.findByRole('heading', { level: 1, name: 'Spice Route' });
+    expect(within(screen.getByRole('navigation', { name: 'Business' })).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Members', 'Brands & outlets', 'Activity']);
+    expect(screen.queryByRole('button', { name: /Erase business details/ })).toBeNull();
+  });
+
+  it('a tab the business does not have opens its Overview', async () => {
+    search = new URLSearchParams('tab=members');
+    renderWithProviders(<BusinessPage />);
+    await screen.findByRole('heading', { level: 1, name: 'Cafe Nila' });
+    expect(card('This business')).toBeInTheDocument();
+    expect(sent('GET', `${A1}/members`)).toHaveLength(0);
+  });
+
+  it('lists its devices, each a link, and how each was verified', async () => {
+    search = new URLSearchParams('tab=devices');
+    renderWithProviders(<BusinessPage />);
+    expect(await screen.findByRole('link', { name: 'realme RMX3660' })).toHaveAttribute('href', '/installs/i1');
+    expect(card('Devices')).toHaveTextContent('Android 15');
+    expect(card('Devices')).toHaveTextContent('Pune, Maharashtra, India');
+    expect(screen.getByText('Verified · Apple')).toBeInTheDocument();
+    expect(screen.getByText('The 1 latest of 2 devices.')).toBeInTheDocument();
+  });
+
+  it('a business whose phone sends no sales says so, and asks for none', async () => {
+    answers[`GET ${A1}`] = () => jsonOk(appDetail({ salesUpload: 'NONE' }));
+    search = new URLSearchParams('tab=sales');
+    renderWithProviders(<BusinessPage />);
+    expect(await screen.findByText('No sales sent')).toBeInTheDocument();
+    expect(calls.some((c) => c.path.includes('/restaurants/'))).toBe(false);
+  });
+
+  it('erasing its details asks first, says what goes for good, and then goes by its Business Key', async () => {
+    answers[`POST ${A1}/erase-details`] = () =>
+      jsonOk(appDetail({ name: '', owner: null, ownerAccount: null, contactPhone: null, detailsErasedAt: '2026-12-02T10:00:00.000Z', app: appPart({ legalName: null, gstin: null, backups: [], counts: {} }) }));
+    const user = userEvent.setup();
+    renderWithProviders(<BusinessPage />);
+    await user.click(await screen.findByRole('button', { name: 'Erase business details' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('cloud backups are deleted for good');
+    expect(dialog).toHaveTextContent('This cannot be undone.');
+    // Its paragraphs are not nested in another: the browser would break them apart.
+    expect(dialog.querySelector('p p, p div')).toBeNull();
+    expect(sent('POST', `${A1}/erase-details`)).toHaveLength(0);
+    // The page reads itself again after the change: the server's new answer from here on.
+    answers[`GET ${A1}`] = answers[`POST ${A1}/erase-details`]!;
+    await user.click(within(dialog).getByRole('button', { name: 'Erase business details' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Business EB-7K2M-9QXA' })).toBeInTheDocument();
+    expect(sent('POST', `${A1}/erase-details`)[0]!.body).toEqual({});
+    expect(screen.queryByRole('button', { name: 'Erase business details' })).toBeNull();
+    expect(card('Owner')).toHaveTextContent('Details erased');
+    expect(document.body).not.toHaveTextContent('Nobody has signed in');
+  });
+
+  it('an erase whose files are still on the disk says so, and shows the details gone', async () => {
+    answers[`POST ${A1}/erase-details`] = () => jsonErr('CONFLICT', 'The details are erased, but their backup files could not be deleted yet. The server tries again every hour.', 409);
+    const user = userEvent.setup();
+    renderWithProviders(<BusinessPage />);
+    await user.click(await screen.findByRole('button', { name: 'Erase business details' }));
+    answers[`GET ${A1}`] = () => jsonOk(appDetail({ name: '', owner: null, ownerAccount: null, detailsErasedAt: '2026-12-02T10:00:00.000Z' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Erase business details' }));
+    expect(await screen.findByText(/backup files could not be deleted yet/)).toBeInTheDocument();
+    // Behind the dialog, which stays open for another try.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Business EB-7K2M-9QXA', hidden: true })).toBeInTheDocument();
+  });
+
+  it('a PIN reset asks how the caller was checked, and can be cancelled; without an owner there is none', async () => {
+    const ticket = { id: 'p1', reason: 'Called back', createdAt: '2026-12-01T10:00:00.000Z', expiresAt: '2026-12-02T10:00:00.000Z', usedAt: null, cancelledAt: null, open: true };
+    search = new URLSearchParams('tab=backups');
+    const user = userEvent.setup();
+    const { unmount } = renderWithProviders(<BusinessPage />);
+    await user.click(await screen.findByRole('button', { name: 'Open owner PIN reset' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByRole('textbox'), 'Called back');
+    answers[`POST ${A1}/pin-reset`] = answers[`GET ${A1}`] = () => jsonOk(appDetail({ app: appPart({ pinResets: [ticket] }) }));
+    await user.click(within(dialog).getByRole('button', { name: 'Open PIN reset' }));
+    await waitFor(() => expect(sent('POST', `${A1}/pin-reset`)[0]?.body).toEqual({ reason: 'Called back' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(sent('POST', `${A1}/pin-reset/p1/cancel`)).toHaveLength(1));
+    unmount();
+
+    answers[`GET ${A1}`] = () => jsonOk(appDetail({ owner: null, ownerAccount: null }));
+    renderWithProviders(<BusinessPage />);
+    await screen.findByRole('heading', { level: 2, name: 'PINs' });
+    expect(screen.queryByRole('button', { name: 'Open owner PIN reset' })).toBeNull();
+  });
+
+  it('while it loads, the page keeps its shape: grey blocks, no spinner line', async () => {
+    let release!: () => void;
+    const slow = new Promise<Response>((resolve) => (release = () => resolve(jsonOk(appDetail()))));
+    answers[`GET ${A1}`] = () => slow as unknown as Response;
+    const { container } = renderWithProviders(<BusinessPage />);
+    expect(await screen.findByRole('status', { name: 'Loading the business…' })).toBeInTheDocument();
+    expect(container.querySelectorAll('.skeleton').length).toBeGreaterThan(20);
+    release();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Cafe Nila' })).toBeInTheDocument();
+    expect(container.querySelectorAll('.skeleton')).toHaveLength(0);
+  });
+});
+
+describe('the store sections this replaced', () => {
+  it('every old address opens the same business', () => {
+    const at = (path: string) => {
+      const [, section, id] = path.split('/');
+      const rule = businessRedirects.find((x) => x.source === (id ? `/${section}/:id` : `/${section}`));
+      return rule?.destination.replace(':id', id ?? '');
+    };
+    expect(['/stores', '/app-businesses', '/restaurants', '/installs', '/keys'].map(at)).toEqual(Array(5).fill('/businesses'));
+    expect(at('/stores/s1')).toBe('/businesses/s1');
+    expect(at('/app-businesses/s1')).toBe('/businesses/s1');
+    expect(at('/restaurants/s1')).toBe('/businesses/s1?tab=sales');
+    // A device's and a key's own pages stay.
+    expect([at('/installs/i1'), at('/keys/k1')]).toEqual([undefined, undefined]);
+  });
+});
+
 describe("a business's brands", () => {
   const withBrand = (over: object = {}) =>
-    businessDetail({ brandList: [{ id: 'br1', name: 'Spice Online', category: 'Food & Beverage', type: 'Cafe', typeId: 't1', createdAt: '2026-11-01T10:00:00.000Z' }], ...over });
+    businessDetail(over, { brandList: [{ id: 'br1', name: 'Spice Online', category: 'Food & Beverage', type: 'Cafe', typeId: 't1', createdAt: '2026-11-01T10:00:00.000Z' }] });
 
   it("changes a brand's type, offering only switched-on sub-types of the chosen type", async () => {
     answers['GET /v1/platform/businesses/b1'] = () => jsonOk(withBrand());

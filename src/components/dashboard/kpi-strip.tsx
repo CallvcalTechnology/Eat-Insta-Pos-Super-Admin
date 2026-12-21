@@ -24,14 +24,14 @@ export interface KpiItem {
   series: readonly number[];
 }
 
-const CARD = 'flex w-[212px] shrink-0 snap-start flex-col rounded-[18px] border bg-surface p-4 text-left';
+const CARD = 'flex min-w-[212px] flex-1 snap-start flex-col rounded-[18px] border bg-surface p-4 text-left';
 
 export function KpiStrip({ items, selected, onSelect }: { items: KpiItem[] | null; selected: string; onSelect: (key: string) => void }) {
   return (
     <div className="scroll-thin relative -mx-2 flex snap-x scroll-px-2 gap-3 overflow-x-auto px-2 pb-3 pt-1">
       {items
         ? items.map((k) => <KpiCard key={k.key} item={k} selected={k.key === selected} onSelect={() => onSelect(k.key)} />)
-        : Array.from({ length: 6 }, (_, i) => (
+        : Array.from({ length: 5 }, (_, i) => (
             <div key={i} className={cn(CARD, 'gap-3 border-border')} aria-hidden>
               <Skeleton className="size-9" />
               <Skeleton className="h-3 w-24" />
