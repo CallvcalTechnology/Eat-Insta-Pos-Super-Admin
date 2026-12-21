@@ -17,7 +17,7 @@ import { rupees } from '@/lib/analytics/format';
 import type { SaleRow } from '@/lib/api/types';
 import { displayText, formatDate, formatDateTime } from '@/lib/format';
 import { useRefundSale } from '@/lib/hooks/marketing';
-import { percent } from '@/lib/marketing';
+import { APP_SHORT, percent } from '@/lib/marketing';
 
 export function SalesTable({ rows, showInfluencer = false }: { rows: SaleRow[]; showInfluencer?: boolean }) {
   const refund = useRefundSale();
@@ -44,6 +44,7 @@ export function SalesTable({ rows, showInfluencer = false }: { rows: SaleRow[]; 
               <TD className="whitespace-nowrap text-[12px] text-fg-muted">
                 {formatDateTime(s.createdAt)}
                 <span className="block font-mono text-[11.5px] font-semibold text-fg">{s.couponCode}</span>
+                {s.app ? <span className="block text-[11.5px]">{APP_SHORT[s.app]}</span> : null}
               </TD>
               {showInfluencer ? (
                 <TD className="max-w-48">
@@ -61,12 +62,13 @@ export function SalesTable({ rows, showInfluencer = false }: { rows: SaleRow[]; 
               <TD align="right" className="tabular whitespace-nowrap">
                 <span className="block font-semibold">{rupees(s.paidMinor)}</span>
                 <span className="block text-[11.5px] text-fg-muted" title={`List price ${rupees(s.listPriceMinor)}`}>
-                  {displayText(s.planName)} {s.period === 'YEAR' ? 'yearly' : 'monthly'} · −{rupees(s.discountMinor)}
+                  {displayText(s.planName)} {s.period === 'YEAR' ? 'yearly' : s.period === 'LIFETIME' ? 'one-time' : 'monthly'} · {rupees(s.listPriceMinor)} −
+                  {s.discountPercent === null ? '' : ` ${percent(s.discountPercent)}`} {rupees(s.discountMinor)}
                 </span>
               </TD>
               <TD align="right" className="tabular whitespace-nowrap">
                 <span className={s.state === 'VOID' ? 'block font-semibold text-fg-muted line-through' : 'block font-semibold'}>{rupees(s.commissionMinor)}</span>
-                <span className="block text-[11.5px] text-fg-muted" title="Worked out on the amount paid, without GST">
+                <span className="block text-[11.5px] text-fg-muted" title={`Worked out on the amount paid, without ${percent(s.gstPercent)} GST`}>
                   {percent(s.commissionPercent)} of {rupees(s.netMinor)}
                 </span>
               </TD>
