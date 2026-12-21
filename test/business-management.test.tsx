@@ -383,6 +383,18 @@ describe("an app business's page", () => {
     expect(document.body).not.toHaveTextContent('Nobody has signed in');
   });
 
+  it('an erase whose files are still on the disk says so, and shows the details gone', async () => {
+    answers[`POST ${A1}/erase-details`] = () => jsonErr('CONFLICT', 'The details are erased, but their backup files could not be deleted yet. The server tries again every hour.', 409);
+    const user = userEvent.setup();
+    renderWithProviders(<BusinessPage />);
+    await user.click(await screen.findByRole('button', { name: 'Erase business details' }));
+    answers[`GET ${A1}`] = () => jsonOk(appDetail({ name: '', owner: null, ownerAccount: null, detailsErasedAt: '2026-12-02T10:00:00.000Z' }));
+    await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Erase business details' }));
+    expect(await screen.findByText(/backup files could not be deleted yet/)).toBeInTheDocument();
+    // Behind the dialog, which stays open for another try.
+    expect(await screen.findByRole('heading', { level: 1, name: 'Business EB-7K2M-9QXA', hidden: true })).toBeInTheDocument();
+  });
+
   it('a PIN reset asks how the caller was checked, and can be cancelled; without an owner there is none', async () => {
     const ticket = { id: 'p1', reason: 'Called back', createdAt: '2026-12-01T10:00:00.000Z', expiresAt: '2026-12-02T10:00:00.000Z', usedAt: null, cancelledAt: null, open: true };
     search = new URLSearchParams('tab=backups');

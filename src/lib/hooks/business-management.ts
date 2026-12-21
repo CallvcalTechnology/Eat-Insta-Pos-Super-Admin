@@ -97,7 +97,8 @@ const BUSINESS_DONE: Record<BusinessChange, string> = {
 };
 
 export function useBusinessStatus() {
-  const refresh = useRefresh('businesses', 'users');
+  // Its Sales tab and Live Operations show the hold too.
+  const refresh = useRefresh('businesses', 'users', 'restaurants', 'live');
   return useMutation({
     mutationFn: ({ id, change, reason }: { id: string; change: BusinessChange; reason?: string }) => platformApi.businesses.setStatus(id, change, reason),
     onSuccess: (b, { change }) => {
@@ -116,10 +117,11 @@ function useBusinessAction<V>(id: string, act: (v: V) => Promise<BusinessDetail>
     mutationFn: act,
     onSuccess: (b) => {
       qc.setQueryData(['businesses', 'detail', id], b);
-      refresh();
       toast.success(done);
     },
     onError: failed,
+    // After a refusal too: an erase whose files are still on the disk has erased the details.
+    onSettled: refresh,
   });
 }
 

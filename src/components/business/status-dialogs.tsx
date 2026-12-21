@@ -23,7 +23,7 @@ const WORDS: Record<BusinessKind, { suspend: string; close: string; note: string
   WEB: {
     suspend: 'Everyone in it is signed out of the web and Insights at once, until you reactivate it. Nothing is erased.',
     close: 'I understand everyone in it loses web and Insights access.',
-    note: 'A store its owner runs in the app is a business of its own, and is not affected.',
+    note: 'A store its owner runs in the app is a business of its own: it keeps billing and sending its sales. They may not be able to see those sales in Insights until this business is open again.',
   },
 };
 
