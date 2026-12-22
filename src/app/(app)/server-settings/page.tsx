@@ -48,10 +48,10 @@ import { useRestartServer, useSaveServerSettings, useServerSettings, useTestServ
 import { initialDraft, serverChange, type Draft } from '@/lib/server-settings';
 import { cn } from '@/lib/utils';
 
-const ICONS: Record<ServerSettingGroupId, LucideIcon> = {
+// A group this console does not know (an older server still sending 'google') gets the key icon.
+const ICONS: Partial<Record<string, LucideIcon>> = {
   security: ShieldCheck,
   web: Globe,
-  google: KeyRound,
   apple: Apple,
   googlePlay: Smartphone,
   razorpay: CreditCard,
@@ -108,7 +108,7 @@ function Settings({ data, group, onGroup }: { data: ServerSettings; group: Serve
           <Card className="p-2">
             <ul className="flex gap-1 overflow-x-auto lg:flex-col lg:overflow-visible">
               {data.groups.map((g) => {
-                const Icon = ICONS[g.id];
+                const Icon = ICONS[g.id] ?? KeyRound;
                 const waiting = g.settings.some((s) => s.pending);
                 return (
                   <li key={g.id} className="shrink-0">
@@ -201,7 +201,7 @@ function GroupForm({ group }: { group: ServerSettings['groups'][number] }) {
   const change = serverChange(group.settings, draft);
   const dirty = Object.keys(change).length > 0;
   const errors = save.error instanceof ApiError ? save.error.fieldErrors() : {};
-  const Icon = ICONS[group.id];
+  const Icon = ICONS[group.id] ?? KeyRound;
   const set = (name: string, next: Partial<Draft[string]>) => setDraft((d) => ({ ...d, [name]: { ...d[name]!, ...next } }));
 
   return (
