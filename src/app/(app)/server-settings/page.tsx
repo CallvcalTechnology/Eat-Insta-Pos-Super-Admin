@@ -281,6 +281,7 @@ function SettingField({
   const wide = s.kind === 'pem' || s.kind === 'json' || s.kind === 'list';
   const badges = (
     <span className="inline-flex gap-1">
+      {s.guarded ? <Badge tone="info">Email code to change</Badge> : null}
       {s.pending ? <Badge tone="warning">Waiting for restart</Badge> : null}
       {s.unreadable ? <Badge tone="danger">Can’t be read: enter it again</Badge> : null}
     </span>

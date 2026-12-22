@@ -3,6 +3,7 @@
 
 import { api, request } from './client';
 import type {
+  ConfirmCodeAnswer,
   AccountSubscription,
   ActivityEvent,
   DiscountCoupon,
@@ -161,6 +162,8 @@ const M = '/v1/platform/marketing';
 export const platformApi = {
   /** Who is signed in, if they are a platform admin; 403 FORBIDDEN otherwise. */
   me: () => api.get<PlatformMe>('/v1/platform/me'),
+  /** Email the signed-in admin a code for a protected change (pos-backend D76). */
+  confirmCode: () => api.post<ConfirmCodeAnswer>('/v1/platform/confirm-code', {}),
 
   keys: {
     get: (id: string) => api.get<KeyDetail>(`/v1/platform/activation-keys/${encodeURIComponent(id)}`),
