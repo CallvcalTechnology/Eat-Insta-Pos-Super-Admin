@@ -3,6 +3,7 @@
 import * as React from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { Lock } from 'lucide-react';
+import { ConfirmCodeHost } from '@/components/auth/confirm-code-dialog';
 import { RequireAuth } from '@/components/auth/require-auth';
 import { RequirePlatformAdmin } from '@/components/frame/require-platform-admin';
 import { CommandPalette } from '@/components/shell/command-palette';
@@ -51,6 +52,7 @@ function Shell({ me, signOut, children }: { me: PlatformMe; signOut: () => Promi
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">{allowed ? children : <NoAccess />}</div>
         <CommandPalette open={palette} onOpenChange={setPalette} permissions={me.permissions} />
+        <ConfirmCodeHost />
       </div>
     </ShellContext.Provider>
   );
