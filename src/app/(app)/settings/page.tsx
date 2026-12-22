@@ -1,10 +1,11 @@
 'use client';
 
 // Admin Settings. Callvcal's page is a mock-up (nothing is saved); only what pos-backend really
-// enforces is here. A setting earns its place when the server acts on it.
+// enforces is here. A setting earns its place when the server acts on it. The One-time payment tab
+// (pos-backend D77) needs the `subscriptions` permission, as its routes do.
 
 import * as React from 'react';
-import { Mail, Save, ScrollText, ShieldCheck } from 'lucide-react';
+import { IndianRupee, Mail, Save, ScrollText, ShieldCheck } from 'lucide-react';
 import { Panel, PanelPage } from '@/components/admin/panel';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -14,13 +15,17 @@ import { ErrorState, LoadingState } from '@/components/ui/states';
 import type { AdminSettings, AdminSettingsChange } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
 import { useAdminSettings, useSaveSettings } from '@/lib/hooks/admin-management';
+import { useAdmin } from '@/lib/session';
 import { MailSettingsPanel } from '@/components/admin/mail-settings';
+import { OneTimePaymentPanel } from '@/components/subscriptions/one-time-payment-panel';
+import { AppPurchasePanel, PageLocksPanel, StorePaymentPanel } from '@/components/subscriptions/store-payment-panels';
 
 const TABS = [
   { id: 'security', label: 'Security', icon: ShieldCheck },
   { id: 'retention', label: 'Retention', icon: ScrollText },
   { id: 'email', label: 'Email', icon: Mail },
 ];
+const ONE_TIME_TAB = { id: 'one-time-payment', label: 'One-time payment', icon: IndianRupee };
 
 const SESSION = [
   { value: '1', label: '1 hour' },
@@ -43,17 +48,37 @@ const API = [
 ];
 
 export default function AdminSettingsPage() {
-  const [tab, setTab] = React.useState('security');
-  const query = useAdminSettings();
+  const { me } = useAdmin();
+  // An admin with `subscriptions` but not `settings` opens this page for the One-time payment tab only.
+  const canSettings = me?.permissions.includes('settings') ?? true;
+  const canPayments = me?.permissions.includes('subscriptions') ?? false;
+  const tabs = [...(canSettings ? TABS : []), ...(canPayments ? [ONE_TIME_TAB] : [])];
+  const [chosen, setTab] = React.useState<string | null>(null);
+  const tab = chosen && tabs.some((t) => t.id === chosen) ? chosen : (tabs[0]?.id ?? 'security');
+  // Asked only once it is known that this admin may read them.
+  const query = useAdminSettings(me !== undefined && canSettings);
   return (
     <PanelPage
       title="Admin Settings"
-      subtitle="Console security, how long records are kept, and how email is sent"
-      tabs={TABS}
+      subtitle={
+        canSettings && canPayments
+          ? 'Console security, how long records are kept, how email is sent, and the one-time payment'
+          : canPayments
+            ? 'The one-time payment, and what the app shows around paying'
+            : 'Console security, how long records are kept, and how email is sent'
+      }
+      tabs={tabs}
       tab={tab}
       onTab={setTab}
     >
-      {tab === 'email' ? (
+      {tab === ONE_TIME_TAB.id && canPayments ? (
+        <>
+          <OneTimePaymentPanel />
+          <StorePaymentPanel />
+          <AppPurchasePanel />
+          <PageLocksPanel />
+        </>
+      ) : tab === 'email' ? (
         <MailSettingsPanel />
       ) : query.isLoading ? (
         <Card>

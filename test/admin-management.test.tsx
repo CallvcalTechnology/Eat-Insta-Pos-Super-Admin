@@ -81,6 +81,9 @@ beforeEach(() => {
     'GET /v1/platform/roles': () => jsonOk(BOARD),
     'GET /v1/platform/role-templates': () => jsonOk({ roles: [role(SUPPORT, { isOwner: true, isSuperAdmin: undefined, name: 'Owner', permissions: ['keys', 'team'] })], permissions: PERMS }),
     'GET /v1/platform/audit-logs': () => jsonOk(paged([entry()])),
+    // Who is signed in: Settings shows the One-time payment tab only with `subscriptions`.
+    'GET /v1/platform/me': () =>
+      jsonOk({ userId: 'u-me', name: 'Asha Rao', email: 'asha@eatinsta.test', grantedAt: '2026-12-01T00:00:00.000Z', role: SUPER, permissions: ['keys', 'team', 'settings'] }),
   };
   vi.stubGlobal(
     'fetch',

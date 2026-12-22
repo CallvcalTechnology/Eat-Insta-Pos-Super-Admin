@@ -13,7 +13,11 @@ import { toast } from "sonner";
 import { platformApi } from "@/lib/api/endpoints";
 import type {
   AppPurchaseSettings,
+  DiscountCouponChange,
+  DiscountCouponInput,
+  DiscountCouponQuery,
   GivePlanInput,
+  OneTimePaymentInput,
   LockablePage,
   PaymentQuery,
   PlanInput,
@@ -25,9 +29,93 @@ import { describeError } from "@/lib/describe-error";
 function useRefresh() {
   const qc = useQueryClient();
   return () => {
-    for (const key of ["plans", "payment-mode", "app-purchase", "page-locks", "account-subscription", "audit"])
+    for (const key of ["plans", "one-time-payment", "payment-mode", "app-purchase", "page-locks", "account-subscription", "audit"])
       void qc.invalidateQueries({ queryKey: [key] });
   };
+}
+
+// ── The one-time payment (pos-backend D77) ──
+
+export const useOneTimePayment = () =>
+  useQuery({
+    queryKey: ["one-time-payment"],
+    queryFn: async () => (await platformApi.oneTimePayment.get()).oneTimePayment,
+  });
+
+/** Creates it the first time, then edits it. Errors stay with the form's fields, so no toast here. */
+export function useSaveOneTimePayment() {
+  const refresh = useRefresh();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ exists, body }: { exists: boolean; body: OneTimePaymentInput }) =>
+      exists ? platformApi.oneTimePayment.update(body) : platformApi.oneTimePayment.create(body),
+    onSuccess: (saved, { exists }) => {
+      // The saved row at once: the form turns into the edit form before a second click can create again.
+      qc.setQueryData(["one-time-payment"], saved.oneTimePayment);
+      refresh();
+      toast.success(exists ? "One-time payment saved" : "One-time payment created");
+    },
+  });
+}
+
+// ── Our discount coupons (pos-backend D77) ──
+
+export const useDiscountCoupons = (q: DiscountCouponQuery) =>
+  useQuery({
+    queryKey: ["discount-coupons", q],
+    queryFn: ({ signal }) => platformApi.discountCoupons.list(q, signal),
+    placeholderData: keepPreviousData,
+  });
+
+function useRefreshCoupons() {
+  const qc = useQueryClient();
+  return () => {
+    for (const key of ["discount-coupons", "audit"]) void qc.invalidateQueries({ queryKey: [key] });
+  };
+}
+
+/** Errors stay with the dialog's fields, so no toast here. */
+export function useSaveDiscountCoupon() {
+  const refresh = useRefreshCoupons();
+  return useMutation({
+    mutationFn: ({ id, body }: { id?: string; body: DiscountCouponInput }) => {
+      if (!id) return platformApi.discountCoupons.create(body);
+      // The code is fixed once made: an edit sends everything else.
+      const change: DiscountCouponChange = {
+        kind: body.kind,
+        percentOff: body.percentOff,
+        amountOffMinor: body.amountOffMinor,
+        validFrom: body.validFrom,
+        validTo: body.validTo,
+        maxUses: body.maxUses,
+        note: body.note,
+      };
+      return platformApi.discountCoupons.update(id, change);
+    },
+    onSuccess: (coupon, { id }) => {
+      refresh();
+      toast.success(id ? `${coupon.code} saved` : `${coupon.code} added`);
+    },
+  });
+}
+
+/** Pause, resume, archive or restore a coupon from its row menu. */
+export function useDiscountCouponAction() {
+  const refresh = useRefreshCoupons();
+  return useMutation({
+    mutationFn: ({ id, action }: { id: string; action: "pause" | "resume" | "archive" | "restore" }) => {
+      if (action === "archive") return platformApi.discountCoupons.archive(id);
+      if (action === "restore") return platformApi.discountCoupons.restore(id);
+      const change: DiscountCouponChange = { paused: action === "pause" };
+      return platformApi.discountCoupons.update(id, change);
+    },
+    onSuccess: (coupon, { action }) => {
+      refresh();
+      const done = { pause: "paused", resume: "resumed", archive: "archived", restore: "restored" }[action];
+      toast.success(`${coupon.code} ${done}`);
+    },
+    onError: (e) => toast.error(describeError(e)),
+  });
 }
 
 export const usePlans = (archived: boolean) =>

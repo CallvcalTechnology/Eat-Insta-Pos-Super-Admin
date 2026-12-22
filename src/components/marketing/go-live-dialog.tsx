@@ -10,18 +10,13 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Field } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
+import { dateTimeLocal } from '@/lib/format';
 import { useGoLive, useProgram } from '@/lib/hooks/marketing';
-
-/** A Date as the value of a datetime-local box, in this browser's time. */
-function localValue(d: Date): string {
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
-}
 
 export function GoLiveDialog({ influencer, onClose }: { influencer: { id: string; name: string; goesLiveAt: string | null }; onClose: () => void }) {
   const goLive = useGoLive();
   const program = useProgram();
-  const [value, setValue] = React.useState(() => localValue(influencer.goesLiveAt ? new Date(influencer.goesLiveAt) : new Date()));
+  const [value, setValue] = React.useState(() => dateTimeLocal(influencer.goesLiveAt ? new Date(influencer.goesLiveAt) : new Date()));
   const at = value ? new Date(value) : null;
   const ok = at !== null && !Number.isNaN(at.getTime());
   const hours = program.data?.flashHours ?? 24;
@@ -51,7 +46,7 @@ export function GoLiveDialog({ influencer, onClose }: { influencer: { id: string
           <Field label="Their content goes live at" htmlFor="go-live-at" hint="Your time. Use the time the video or reel is published.">
             <div className="flex gap-2">
               <Input id="go-live-at" type="datetime-local" value={value} onChange={(e) => setValue(e.target.value)} />
-              <Button type="button" onClick={() => setValue(localValue(new Date()))}>
+              <Button type="button" onClick={() => setValue(dateTimeLocal(new Date()))}>
                 Now
               </Button>
             </div>

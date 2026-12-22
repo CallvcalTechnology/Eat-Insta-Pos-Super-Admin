@@ -77,7 +77,7 @@ export default function PaymentPage() {
                   label: "Amount",
                   value: paymentAmount(p),
                   hint: p.couponCode
-                    ? `Code ${p.couponCode}: list ${rupees(p.listPriceMinor ?? 0)}, ${rupees(p.discountMinor)} off`
+                    ? `${p.codeSource === "DISCOUNT" ? "Discount coupon" : p.codeSource === "INFLUENCER" ? "Influencer code" : "Code"} ${p.couponCode}: list ${rupees(p.listPriceMinor ?? 0)}, ${rupees(p.discountMinor)} off`
                     : undefined,
                 },
                 { label: "Paid via", value: providerLabel(p.provider) },

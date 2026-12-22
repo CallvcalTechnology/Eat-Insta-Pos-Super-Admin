@@ -20,9 +20,13 @@ import { SHELL_HEADER_HEIGHT } from '@/components/shell/sidebar';
 import { actionText } from '@/lib/admin-actions';
 import { platformApi } from '@/lib/api/endpoints';
 import { browserStore } from '@/lib/browser-store';
+import { activeNavItem, mayOpen } from '@/lib/nav';
 import { displayText, relativeTime } from '@/lib/format';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
+
+/** The Admin Settings entry, as the sidebar opens it. */
+const SETTINGS_ITEM = activeNavItem('/settings');
 
 export function TopBar({ title, subtitle }: { title: string; subtitle?: string }) {
   const shell = useShell();
@@ -180,7 +184,8 @@ function Profile({ shell, dark, onFlipTheme }: { shell: ShellValue; dark: boolea
             <Link href="/account" onClick={() => setOpen(false)} className={MENU_ROW}>
               <UserCircle size={15} className="text-fg-muted" /> My account
             </Link>
-            {me.permissions.includes('settings') ? (
+            {/* The sidebar's own rule for Admin Settings: `settings`, or `subscriptions` for its One-time payment tab. */}
+            {SETTINGS_ITEM && mayOpen(SETTINGS_ITEM, me.permissions) ? (
               <Link href="/settings" onClick={() => setOpen(false)} className={MENU_ROW}>
                 <Settings size={15} className="text-fg-muted" /> Admin settings
               </Link>

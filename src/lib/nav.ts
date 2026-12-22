@@ -4,6 +4,7 @@
 
 import {
   Activity,
+  BadgePercent,
   BarChart3,
   CreditCard,
   Building2,
@@ -44,6 +45,11 @@ export interface NavItem {
   capability: AdminCapability;
   /** Shown to a Super Admin only, whatever the role's capabilities (the server checks it too). */
   superAdminOnly?: boolean;
+  /**
+   * Also opens for an admin with this capability; the page then shows only what that capability
+   * allows (Admin Settings' One-time payment tab needs `subscriptions`, pos-backend D77).
+   */
+  orCapability?: AdminCapability;
   /** Record pages with no list of their own that sit under this section, each behind its own capability. */
   also?: ReadonlyArray<{ href: string; capability: AdminCapability }>;
 }
@@ -126,10 +132,12 @@ export const NAV: NavEntry[] = [
     label: "Subscriptions",
     icon: CreditCard,
     children: [
+      // Plans are paused (pos-backend D77): /plans stays, out of the menu, for when they come back.
+      // The one-time payment itself is set in Admin Settings → One-time payment.
       {
-        href: "/plans",
-        label: "Plans",
-        icon: Tags,
+        href: "/discount-coupons",
+        label: "Discount coupons",
+        icon: BadgePercent,
         capability: "subscriptions",
       },
       {
@@ -137,6 +145,8 @@ export const NAV: NavEntry[] = [
         label: "Payments",
         icon: Receipt,
         capability: "subscriptions",
+        // The paused Plans page, out of the menu, keeps its permission check here.
+        also: [{ href: "/plans", capability: "subscriptions" }],
       },
       {
         href: "/subscriptions",
@@ -285,6 +295,7 @@ export const NAV: NavEntry[] = [
         label: "Admin Settings",
         icon: Settings,
         capability: "settings",
+        orCapability: "subscriptions",
       },
       {
         href: "/server-settings",
@@ -312,7 +323,7 @@ export function activeNavItem(pathname: string | null): NavItem | null {
   for (const item of NAV_ITEMS) {
     for (const at of [item, ...(item.also ?? [])]) {
       if (under(at.href) && at.href.length > bestLength) {
-        best = at === item ? item : { ...item, capability: at.capability };
+        best = at === item ? item : { ...item, capability: at.capability, orCapability: undefined };
         bestLength = at.href.length;
       }
     }
@@ -320,9 +331,13 @@ export function activeNavItem(pathname: string | null): NavItem | null {
   return best;
 }
 
+/** Whether these permissions open an entry: its capability, or its `orCapability`. */
+export const mayOpen = (item: Pick<NavItem, "capability" | "orCapability">, permissions: readonly AdminCapability[]): boolean =>
+  permissions.includes(item.capability) || (item.orCapability !== undefined && permissions.includes(item.orCapability));
+
 /** Only what this admin's role opens; a group with nothing left is dropped. */
 export function navFor(permissions: readonly AdminCapability[], isSuperAdmin = false): NavEntry[] {
-  const may = (i: NavItem) => permissions.includes(i.capability) && (!i.superAdminOnly || isSuperAdmin);
+  const may = (i: NavItem) => mayOpen(i, permissions) && (!i.superAdminOnly || isSuperAdmin);
   return NAV.flatMap((e): NavEntry[] => {
     if (!isGroup(e)) return may(e) ? [e] : [];
     const children = e.children.filter(may);

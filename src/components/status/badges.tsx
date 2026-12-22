@@ -47,6 +47,7 @@ import { clockOffText } from '@/lib/format';
 import { stageLabel } from '@/lib/marketing';
 import type {
   CouponStatus,
+  DiscountCouponStatus,
   InfluencerStage,
   KeyStatus,
   RestaurantSummary,
@@ -200,6 +201,20 @@ const COUPON_BADGE: Record<CouponStatus, { label: string; tone: 'neutral' | 'inf
 
 export function CouponStatusBadge({ status }: { status: CouponStatus }) {
   const b = COUPON_BADGE[status];
+  return <Badge tone={b.tone}>{b.label}</Badge>;
+}
+
+/** Our discount coupons (pos-backend D77): the same words and colours as influencer codes. */
+const DISCOUNT_COUPON_BADGE: Record<DiscountCouponStatus, { label: string; tone: 'neutral' | 'info' | 'warning' | 'success' }> = {
+  LIVE: COUPON_BADGE.LIVE,
+  SCHEDULED: COUPON_BADGE.SCHEDULED,
+  ENDED: COUPON_BADGE.ENDED,
+  PAUSED: COUPON_BADGE.PAUSED,
+  ARCHIVED: { label: 'Archived', tone: 'neutral' },
+};
+
+export function DiscountCouponStatusBadge({ status }: { status: DiscountCouponStatus }) {
+  const b = DISCOUNT_COUPON_BADGE[status];
   return <Badge tone={b.tone}>{b.label}</Badge>;
 }
 

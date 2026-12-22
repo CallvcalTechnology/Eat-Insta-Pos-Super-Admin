@@ -211,13 +211,22 @@ function rupeesToPaise(text: string): number | null {
 function GiveDialog({ account, onClose }: { account: AccountSubscription; onClose: () => void }) {
   const plans = usePlans(false);
   const give = useGivePlan();
-  const [planId, setPlanId] = React.useState("");
-  const [period, setPeriod] = React.useState<PlanPeriod>("MONTH");
+  const [picked, setPicked] = React.useState("");
+  // While plans are paused (pos-backend D77) the one-time payment is usually all there is: picked for you.
+  const only = plans.data?.length === 1 ? plans.data[0] : undefined;
+  const planId = picked || only?.id || "";
+  const plan = plans.data?.find((p) => p.id === planId);
+  // The one-time payment is given for life only.
+  const periods = plan?.kind === "ONE_TIME" ? PERIODS.filter((p) => p.value === "LIFETIME") : PERIODS;
+  const [chosenPeriod, setPeriod] = React.useState<PlanPeriod>("MONTH");
+  const period = periods.some((p) => p.value === chosenPeriod) ? chosenPeriod : periods[0].value;
   const [amount, setAmount] = React.useState("");
   const [note, setNote] = React.useState("");
   const [errors, setErrors] = React.useState<Record<string, string | undefined>>({});
   const paise = rupeesToPaise(amount);
-  const ready = planId !== "" && paise !== null && note.trim().length >= 3;
+  // The one-time (for life) period is bought once: an account that holds it cannot be given it again.
+  const periodBlocked = period === "LIFETIME" && account.access.offlineForLife;
+  const ready = planId !== "" && paise !== null && note.trim().length >= 3 && !periodBlocked;
 
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -246,17 +255,22 @@ function GiveDialog({ account, onClose }: { account: AccountSubscription; onClos
               <Select
                 id="give-plan"
                 value={planId}
-                onValueChange={setPlanId}
-                placeholder={plans.isLoading ? "Loading…" : "Pick a plan"}
+                onValueChange={setPicked}
+                placeholder={plans.isLoading ? "Loading…" : plans.data?.length === 0 ? "Create the one-time payment in Settings first" : "Pick a plan"}
                 options={(plans.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
               />
             </Field>
-            <Field label="Length" htmlFor="give-period" required error={errors.period}>
+            <Field
+              label="Length"
+              htmlFor="give-period"
+              required
+              error={errors.period ?? (periodBlocked ? "This account already holds it for life" : undefined)}
+            >
               <Select
                 id="give-period"
                 value={period}
                 onValueChange={(v) => setPeriod(v as PlanPeriod)}
-                options={PERIODS.map((p) => ({ ...p, disabled: p.value === "LIFETIME" && account.access.offlineForLife }))}
+                options={periods.map((p) => ({ ...p, disabled: p.value === "LIFETIME" && account.access.offlineForLife }))}
               />
             </Field>
             <Field

@@ -159,8 +159,9 @@ export function useServerLogs(q: { q?: string; level?: ServerLogLevel }) {
 
 // ── settings ──
 
-export function useAdminSettings() {
-  return useQuery({ queryKey: ['settings'], queryFn: platformApi.settings.get });
+/** `enabled` is off for an admin who may not read them (the One-time payment tab alone, D77). */
+export function useAdminSettings(enabled = true) {
+  return useQuery({ queryKey: ['settings'], queryFn: platformApi.settings.get, enabled });
 }
 
 export function useSaveSettings() {

@@ -155,3 +155,9 @@ export function placeText(p: { city: string | null; region: string | null; count
   const unique = parts.filter((x, i) => parts.indexOf(x) === i);
   return unique.length > 0 ? unique.join(', ') : 'Unknown place';
 }
+
+/** A Date as the value of a datetime-local box, in this browser's time. */
+export function dateTimeLocal(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}

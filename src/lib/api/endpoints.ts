@@ -5,6 +5,12 @@ import { api, request } from './client';
 import type {
   AccountSubscription,
   ActivityEvent,
+  DiscountCoupon,
+  DiscountCouponChange,
+  DiscountCouponInput,
+  DiscountCouponQuery,
+  OneTimePayment,
+  OneTimePaymentInput,
   EventCategory,
   EventQuery,
   EventSummary,
@@ -299,6 +305,19 @@ export const platformApi = {
     create: (body: { categoryId: string; name: string }) => api.post<{ categories: BusinessCategory[] }>('/v1/platform/business-types/types', body),
     update: (id: string, body: BusinessTypeSave) =>
       api.patch<{ categories: BusinessCategory[] }>(`/v1/platform/business-types/types/${encodeURIComponent(id)}`, body),
+  },
+  // ── the one-time payment and our discount coupons (pos-backend D77) ──
+  oneTimePayment: {
+    get: () => api.get<{ oneTimePayment: OneTimePayment | null }>('/v1/platform/one-time-payment'),
+    create: (body: OneTimePaymentInput) => api.post<{ oneTimePayment: OneTimePayment }>('/v1/platform/one-time-payment', body),
+    update: (body: Partial<OneTimePaymentInput>) => api.patch<{ oneTimePayment: OneTimePayment }>('/v1/platform/one-time-payment', body),
+  },
+  discountCoupons: {
+    list: (q: DiscountCouponQuery = {}, signal?: AbortSignal) => api.get<Paged<DiscountCoupon>>('/v1/platform/discount-coupons', { ...q }, signal),
+    create: (body: DiscountCouponInput) => api.post<DiscountCoupon>('/v1/platform/discount-coupons', body),
+    update: (id: string, body: DiscountCouponChange) => api.patch<DiscountCoupon>(`/v1/platform/discount-coupons/${encodeURIComponent(id)}`, body),
+    archive: (id: string) => api.post<DiscountCoupon>(`/v1/platform/discount-coupons/${encodeURIComponent(id)}/archive`, {}),
+    restore: (id: string) => api.post<DiscountCoupon>(`/v1/platform/discount-coupons/${encodeURIComponent(id)}/restore`, {}),
   },
   // ── subscriptions (O3) ──
   plans: {

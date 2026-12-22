@@ -9,7 +9,7 @@ import { Panel, PanelPage } from '@/components/admin/panel';
 import { Facts } from '@/components/frame/detail-page';
 import { Avatar } from '@/components/shell/avatar';
 import { displayText, formatDateTime } from '@/lib/format';
-import { NAV_ITEMS } from '@/lib/nav';
+import { mayOpen, NAV_ITEMS } from '@/lib/nav';
 import { useAdmin } from '@/lib/session';
 import { useTheme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -46,7 +46,7 @@ function Profile() {
         rows={[
           { label: 'Email', value: displayText(me.email) },
           { label: 'Admin since', value: formatDateTime(me.grantedAt) },
-          { label: 'You can open', value: NAV_ITEMS.filter((n) => me.permissions.includes(n.capability)).map((n) => n.label).join(', ') || '—' },
+          { label: 'You can open', value: NAV_ITEMS.filter((n) => mayOpen(n, me.permissions)).map((n) => n.label).join(', ') || '—' },
         ]}
       />
     </Panel>

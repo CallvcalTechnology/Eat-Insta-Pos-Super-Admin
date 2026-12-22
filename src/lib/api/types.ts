@@ -785,8 +785,12 @@ export type PlanPeriod = 'MONTH' | 'YEAR' | 'LIFETIME';
 export type PaymentProvider = 'RAZORPAY' | 'APPLE' | 'GOOGLE_PLAY' | 'MANUAL';
 export type AndroidIndiaBilling = 'PLAY_AND_RAZORPAY' | 'RAZORPAY_ONLY' | 'PLAY_ONLY';
 
+/** SUBSCRIPTION: a plan (paused since D77). ONE_TIME: the one-time payment, set in Settings. */
+export type PlanKind = 'SUBSCRIPTION' | 'ONE_TIME';
+
 export interface Plan {
   id: string;
+  kind: PlanKind;
   name: string;
   tagline: string | null;
   features: string[];
@@ -876,7 +880,81 @@ export interface PaymentModeView {
   /** The server can take money some way: Razorpay, the App Store or Google Play. */
   paymentsAvailable: boolean;
   channels?: { razorpay: boolean; appStore: boolean; googlePlay: boolean };
+  /** What the app can buy now: the one-time payment, and any plan restored by hand. */
   activePlans: number;
+  /** The one-time payment exists; Optional and Required need it (pos-backend D77). */
+  oneTimePayment?: boolean;
+}
+
+/** The one-time payment (pos-backend D77): what a new store owner pays once, GST included. */
+export interface OneTimePayment {
+  id: string;
+  name: string;
+  /** The struck-out price, in paise. Display only. */
+  mrpMinor: number;
+  /** The selling price, in paise: what is charged before a code. */
+  priceMinor: number;
+  appleProductId: string | null;
+  googleProductId: string | null;
+  /** AI assistant questions its holders may ask per day and per month; null uses the AI settings' defaults. */
+  aiDailyQuestions: number | null;
+  aiMonthlyQuestions: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OneTimePaymentInput {
+  mrpMinor: number;
+  priceMinor: number;
+  appleProductId?: string | null;
+  googleProductId?: string | null;
+  aiDailyQuestions?: number | null;
+  aiMonthlyQuestions?: number | null;
+}
+
+/** Our own discount coupons (pos-backend D77), beside the influencer codes. */
+export type DiscountCouponKind = 'PERCENT' | 'AMOUNT';
+export type DiscountCouponStatus = 'LIVE' | 'SCHEDULED' | 'ENDED' | 'PAUSED' | 'ARCHIVED';
+
+export interface DiscountCoupon {
+  id: string;
+  code: string;
+  kind: DiscountCouponKind;
+  percentOff: number | null;
+  /** Paise off. */
+  amountOffMinor: number | null;
+  validFrom: string | null;
+  validTo: string | null;
+  maxUses: number | null;
+  note: string | null;
+  status: DiscountCouponStatus;
+  /** Paid payments made with it; a refund gives its use back. */
+  uses: number;
+  /** What those payments took, in paise, after the discount. */
+  revenueMinor: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DiscountCouponInput {
+  code: string;
+  kind: DiscountCouponKind;
+  percentOff: number | null;
+  amountOffMinor: number | null;
+  validFrom: string | null;
+  validTo: string | null;
+  maxUses: number | null;
+  note: string | null;
+}
+
+/** An edit: anything but the code; `paused` pauses or resumes it. */
+export type DiscountCouponChange = Partial<Omit<DiscountCouponInput, 'code'>> & { paused?: boolean };
+
+export interface DiscountCouponQuery {
+  q?: string;
+  status?: DiscountCouponStatus;
+  page?: number;
+  limit?: number;
 }
 
 /** An app page our admin may lock until the owner pays (pos-backend D74). */
@@ -1660,6 +1738,8 @@ export interface PaymentDetail extends PaymentRow {
   user: PaymentRow['user'] & { billing: BillingMode };
   storeProductId: string | null;
   couponCode: string | null;
+  /** Whose code couponCode is: an influencer's, or one of our discount coupons; null without one. */
+  codeSource?: 'INFLUENCER' | 'DISCOUNT' | null;
   listPriceMinor: number | null;
   discountMinor: number;
   refundReason: string | null;

@@ -1,12 +1,14 @@
 "use client";
 
-// Plans (EATINSTA_O3 §6.4, §6.6): what the app offers a store owner to pay for, in the Business
-// Types frame. A plan is archived, never deleted: payments keep its name. The New store payment
-// switch sits with them, because Optional or Required needs at least one active plan.
+// Plans (EATINSTA_O3 §6.4, §6.6), in the Business Types frame. A plan is archived, never deleted:
+// payments keep its name. PAUSED since 2026-12-22 (pos-backend D77): the app sells only the one-time
+// payment, set in Admin Settings → One-time payment with the New store payment switch, App purchase
+// and the locked pages. This page is out of the menu and kept for when subscriptions come back;
+// restoring a plan here puts it on sale again.
 
 import * as React from "react";
 import { toast } from "sonner";
-import { Archive, Clapperboard, Lock, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Archive, Pencil, Plus, RotateCcw } from "lucide-react";
 import { ListPage } from "@/components/frame/list-page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,61 +16,32 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { RowMenu, RowMenuItem } from "@/components/ui/menu";
-import { Select } from "@/components/ui/select";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import { Toggle } from "@/components/ui/toggle";
 import { rupees } from "@/lib/analytics/format";
-import type {
-  AndroidIndiaBilling,
-  LockablePage,
-  Plan,
-  PlanInput,
-  StorePaymentMode,
-} from "@/lib/api/types";
+import type { Plan, PlanInput } from "@/lib/api/types";
 import { formErrors } from "@/lib/describe-error";
 import { displayText } from "@/lib/format";
-import {
-  useAppPurchase,
-  usePageLocks,
-  usePaymentMode,
-  usePlanArchive,
-  usePlans,
-  useSaveAppPurchase,
-  useSavePageLocks,
-  useSavePlan,
-  useSetPaymentMode,
-} from "@/lib/hooks/subscriptions";
-
-const MODES: ReadonlyArray<{ value: StorePaymentMode; label: string }> = [
-  { value: "OFF", label: "New store payment: Off" },
-  { value: "OPTIONAL", label: "New store payment: Optional" },
-  { value: "REQUIRED", label: "New store payment: Required" },
-];
+import { usePlanArchive, usePlans, useSavePlan } from "@/lib/hooks/subscriptions";
 
 const price = (minor: number | null) => (minor === null ? "—" : rupees(minor));
 
 export default function PlansPage() {
   const [status, setStatus] = React.useState<"active" | "archived">("active");
   const query = usePlans(status === "archived");
-  const mode = usePaymentMode();
-  const setMode = useSetPaymentMode();
   const archive = usePlanArchive();
   const [editing, setEditing] = React.useState<Plan | "new" | null>(null);
-  const [purchaseSettings, setPurchaseSettings] = React.useState(false);
-  const [pageLocks, setPageLocks] = React.useState(false);
-  const rows = (query.data ?? []).filter((p) =>
-    status === "archived" ? p.archivedAt !== null : p.archivedAt === null,
+  // The one-time payment is a plan row too, edited only in Settings.
+  const rows = (query.data ?? []).filter(
+    (p) => p.kind !== "ONE_TIME" && (status === "archived" ? p.archivedAt !== null : p.archivedAt === null),
   );
 
   return (
     <>
       <ListPage
         title="Plans"
-        subtitle={
-          mode.data && !mode.data.paymentsAvailable
-            ? "What store owners can pay for in the app. Payments are not set up on this server yet, so New store payment stays Off."
-            : "What store owners can pay for in the app"
-        }
+        subtitle="Paused: the app sells only the one-time payment (Admin Settings → One-time payment). A restored plan goes on sale again."
+
         filters={[
           {
             label: "Status",
@@ -82,25 +55,9 @@ export default function PlansPage() {
           },
         ]}
         actions={
-          <>
-            <Select
-              id="store-payment-mode"
-              className="w-60"
-              value={mode.data?.storePaymentMode ?? "OFF"}
-              disabled={!mode.data || setMode.isPending}
-              onValueChange={(v) => setMode.mutate(v as StorePaymentMode)}
-              options={MODES}
-            />
-            <Button onClick={() => setPageLocks(true)}>
-              <Lock /> Locked pages
-            </Button>
-            <Button onClick={() => setPurchaseSettings(true)}>
-              <Clapperboard /> App purchase
-            </Button>
-            <Button variant="primary" onClick={() => setEditing("new")}>
-              <Plus /> Add plan
-            </Button>
-          </>
+          <Button variant="primary" onClick={() => setEditing("new")}>
+            <Plus /> Add plan
+          </Button>
         }
         query={query}
         isEmpty={rows.length === 0}
@@ -108,8 +65,8 @@ export default function PlansPage() {
           status === "archived"
             ? { title: "No archived plans" }
             : {
-                title: "No plans yet",
-                description: "Add a plan before asking stores to pay.",
+                title: "No plans on sale",
+                description: "Plans are paused; the app sells the one-time payment.",
                 action: (
                   <Button
                     variant="primary"
@@ -217,12 +174,6 @@ export default function PlansPage() {
           </tbody>
         </Table>
       </ListPage>
-      {pageLocks ? (
-        <PageLocksDialog onClose={() => setPageLocks(false)} />
-      ) : null}
-      {purchaseSettings ? (
-        <AppPurchaseDialog onClose={() => setPurchaseSettings(false)} />
-      ) : null}
       {editing ? (
         <PlanDialog
           plan={editing === "new" ? null : editing}
@@ -546,179 +497,6 @@ function PlanDialog({
               loading={save.isPending}
             >
               {plan ? "Save" : "Add plan"}
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const ANDROID_INDIA: ReadonlyArray<{
-  value: AndroidIndiaBilling;
-  label: string;
-}> = [
-  {
-    value: "PLAY_AND_RAZORPAY",
-    label: "Google Play and Razorpay (Play user choice billing)",
-  },
-  { value: "RAZORPAY_ONLY", label: "Razorpay only (builds outside Play)" },
-  { value: "PLAY_ONLY", label: "Google Play only" },
-];
-
-/** The video before the app's plans, and how Android phones in India pay. */
-function AppPurchaseDialog({ onClose }: { onClose: () => void }) {
-  const current = useAppPurchase();
-  const save = useSaveAppPurchase();
-  const [video, setVideo] = React.useState<string | null>(null);
-  const [android, setAndroid] = React.useState<AndroidIndiaBilling | null>(
-    null,
-  );
-  const [fields, setFields] = React.useState<Record<string, string>>({});
-  const videoValue = video ?? current.data?.introVideoUrl ?? "";
-  const androidValue =
-    android ?? current.data?.androidIndiaBilling ?? "PLAY_AND_RAZORPAY";
-  const videoOk =
-    videoValue.trim() === "" || /^https:\/\/\S+$/i.test(videoValue.trim());
-
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!videoOk || save.isPending) return;
-    setFields({});
-    save.mutate(
-      {
-        introVideoUrl: videoValue.trim() || null,
-        androidIndiaBilling: androidValue,
-      },
-      {
-        onSuccess: onClose,
-        onError: (err) => {
-          const parts = formErrors(err, "Could not save. Please try again.");
-          setFields(parts.fields);
-          if (parts.message) toast.error(parts.message);
-        },
-      },
-    );
-  }
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent size="sm" eyebrow="Plans" title="App purchase">
-        <form onSubmit={submit} className="space-y-3">
-          <Field
-            label="Video before the plans"
-            htmlFor="intro-video"
-            error={
-              fields.introVideoUrl ?? (videoOk ? undefined : "An https link")
-            }
-            hint="A YouTube link, or a public https MP4 (e.g. on S3). Blank: no video page."
-          >
-            <Input
-              id="intro-video"
-              autoFocus
-              value={videoValue}
-              maxLength={500}
-              disabled={!current.data}
-              placeholder="https://youtu.be/…"
-              onChange={(e) => setVideo(e.target.value)}
-            />
-          </Field>
-          <Field
-            label="Android phones in India pay with"
-            htmlFor="android-india"
-            error={fields.androidIndiaBilling}
-            hint="Apps on Google Play must offer Play billing beside Razorpay, and enrol in user choice billing in Play Console. iPhones and iPads always use the App Store; Android outside India always uses Google Play."
-          >
-            <Select
-              id="android-india"
-              value={androidValue}
-              disabled={!current.data}
-              onValueChange={(v) => setAndroid(v as AndroidIndiaBilling)}
-              options={ANDROID_INDIA}
-            />
-          </Field>
-          <div className="flex justify-end gap-2 pt-1">
-            <Button type="button" onClick={onClose} disabled={save.isPending}>
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="primary"
-              disabled={!current.data || !videoOk}
-              loading={save.isPending}
-            >
-              Save
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const LOCK_CHOICES: ReadonlyArray<{ value: "locked" | "open"; label: string }> = [
-  { value: "locked", label: "Locked until paid" },
-  { value: "open", label: "Open to everyone" },
-];
-
-/**
- * The app's pages locked for an owner who has not paid (pos-backend D74). The server decides who
- * has paid: any one-time (lifetime), monthly or yearly plan, a plan given by hand, Manual billing,
- * or New store payment Off opens every page. Phones hear a change at their next check-in.
- */
-function PageLocksDialog({ onClose }: { onClose: () => void }) {
-  const current = usePageLocks();
-  const save = useSavePageLocks();
-  const [chosen, setChosen] = React.useState<Partial<Record<LockablePage, boolean>>>({});
-  const pages = current.data?.pages ?? [];
-  const isLocked = (key: LockablePage, server: boolean) => chosen[key] ?? server;
-
-  function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!current.data || save.isPending) return;
-    save.mutate(
-      pages.filter((p) => isLocked(p.key, p.locked)).map((p) => p.key),
-      { onSuccess: onClose },
-    );
-  }
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent size="md" eyebrow="Plans" title="Locked pages">
-        <form onSubmit={submit} className="space-y-3">
-          <p className="text-[13px] text-fg-muted">
-            Pages a store owner cannot open until they buy a plan. Anyone with a one-time, monthly
-            or yearly plan, or a plan you gave, sees every page. Staff phones follow their owner.
-          </p>
-          {current.isLoading ? (
-            <p className="text-[13px] text-fg-muted">Loading…</p>
-          ) : current.isError ? (
-            <p className="text-[13px] text-danger">Could not load the pages. Please try again.</p>
-          ) : (
-            <div className="divide-y divide-border rounded-md border border-border">
-              {pages.map((p) => (
-                <div key={p.key} className="flex items-center justify-between gap-3 px-3 py-2">
-                  <label htmlFor={`lock-${p.key}`} className="text-[13px] font-medium">
-                    {p.label}
-                  </label>
-                  <Select
-                    id={`lock-${p.key}`}
-                    className="w-48"
-                    value={isLocked(p.key, p.locked) ? "locked" : "open"}
-                    disabled={save.isPending}
-                    onValueChange={(v) => setChosen((c) => ({ ...c, [p.key]: v === "locked" }))}
-                    options={LOCK_CHOICES}
-                  />
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="flex justify-end gap-2 pt-1">
-            <Button type="button" onClick={onClose} disabled={save.isPending}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={!current.data} loading={save.isPending}>
-              Save
             </Button>
           </div>
         </form>
