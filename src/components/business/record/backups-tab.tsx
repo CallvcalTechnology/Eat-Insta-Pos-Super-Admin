@@ -14,14 +14,8 @@ import { Textarea } from '@/components/ui/input';
 import { EmptyState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import type { AppBusinessPart } from '@/lib/api/types';
-import { displayText, formatDateTime, relativeTime } from '@/lib/format';
+import { displayText, fileSize, formatDateTime, relativeTime } from '@/lib/format';
 import { useCancelPinReset, useOpenPinReset } from '@/lib/hooks/business-management';
-
-const sizeText = (bytes: number | null | undefined): string => {
-  if (bytes == null) return '—';
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
 
 export function BackupsTab({ id, app, hasOwner }: { id: string; app: AppBusinessPart; hasOwner: boolean }) {
   return (
@@ -56,7 +50,7 @@ function Backups({ app: s }: { app: AppBusinessPart }) {
               <TR key={b.id}>
                 <TD className="whitespace-nowrap">{formatDateTime(b.createdAt)}</TD>
                 <TD align="right" className="tabular">
-                  {sizeText(b.bytes)}
+                  {fileSize(b.bytes)}
                 </TD>
                 <TD align="right" className="hidden tabular text-fg-muted md:table-cell">
                   {b.schema}

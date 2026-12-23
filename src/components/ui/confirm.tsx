@@ -28,7 +28,7 @@ export function ConfirmDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="animate-fade fixed inset-0 z-50 bg-black/40" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-[18px] bg-surface p-6 shadow-elev-4 outline-none">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 max-h-[90vh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 overflow-y-auto rounded-[18px] bg-surface p-6 shadow-elev-4 outline-none">
           <Dialog.Title className="text-[18px] font-extrabold tracking-tight text-fg">{title}</Dialog.Title>
           {description ? (
             // A div, not Radix's <p>: a description may hold paragraphs or a field of its own.

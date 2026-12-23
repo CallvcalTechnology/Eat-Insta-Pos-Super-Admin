@@ -48,6 +48,8 @@ export type ErrorCode =
   | 'BUSY'
   | 'INTERNAL'
   | 'NETWORK'
+  // A chosen file that can no longer be read (upload.ts).
+  | 'FILE_CHANGED'
   // The install API's codes (pos-backend src/core/errors.ts, O1 plan D3).
   | 'INSTALL_AUTH_FAILED'
   | 'ACTIVATION_KEY_INVALID'
@@ -356,7 +358,7 @@ export interface RequestOptions {
   signal?: AbortSignal;
 }
 
-function buildUrl(path: string, query?: RequestOptions['query']): string {
+export function buildUrl(path: string, query?: RequestOptions['query']): string {
   const url = new URL(`${API_BASE}${path.startsWith('/') ? path : `/${path}`}`);
   if (query) {
     for (const [k, v] of Object.entries(query)) {
@@ -366,7 +368,7 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
   return url.toString();
 }
 
-async function toApiError(res: Response): Promise<ApiError> {
+export async function toApiError(res: Response): Promise<ApiError> {
   let code: ErrorCode = 'INTERNAL';
   let message = res.statusText || 'Request failed';
   let serverMessage: string | null = null;

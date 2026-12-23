@@ -46,6 +46,7 @@ import { Badge } from '@/components/ui/badge';
 import { clockOffText } from '@/lib/format';
 import { stageLabel } from '@/lib/marketing';
 import type {
+  AppRelease,
   CouponStatus,
   DiscountCouponStatus,
   InfluencerStage,
@@ -216,6 +217,13 @@ const DISCOUNT_COUPON_BADGE: Record<DiscountCouponStatus, { label: string; tone:
 export function DiscountCouponStatusBadge({ status }: { status: DiscountCouponStatus }) {
   const b = DISCOUNT_COUPON_BADGE[status];
   return <Badge tone={b.tone}>{b.label}</Badge>;
+}
+
+/** An app file for the website (pos-backend D78): On the website (success), else what became of it (neutral). */
+export function AppReleaseStatusBadge({ status }: { status: AppRelease['status'] | 'BUSY' }) {
+  if (status === 'BUSY') return <Badge tone="info">Putting it on…</Badge>;
+  if (status === 'LIVE') return <Badge tone="success">On the website</Badge>;
+  return <Badge tone="neutral">{status === 'KEPT' ? 'Not on the website' : 'File deleted'}</Badge>;
 }
 
 const SALE_BADGE: Record<SaleState, { label: string; tone: 'neutral' | 'warning' | 'success' | 'danger' }> = {

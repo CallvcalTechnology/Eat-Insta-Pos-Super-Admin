@@ -49,6 +49,9 @@ const ACTIONS: Record<string, string> = {
   'user.restore': 'Restored a user',
   'user.rename': 'Corrected a user’s name',
   'user.sign_out': 'Signed a user out everywhere',
+  'app-release.upload': 'Uploaded an app file',
+  'app-release.publish': 'Put an app file on the website',
+  'app-release.withdraw': 'Took an app file off the website',
 };
 
 /** An action the console does not know yet is shown as its code. */

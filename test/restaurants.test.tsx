@@ -534,6 +534,7 @@ describe('the admin itself', () => {
       'Subscriptions',
       'Influencer marketing',
       'AI assistant',
+      'App downloads',
       'Live Operations',
       'Sales & Analytics',
       'System Health',

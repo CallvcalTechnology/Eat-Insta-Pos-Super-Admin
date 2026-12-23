@@ -2,9 +2,13 @@
 // directly, so a route change is a one-line edit here.
 
 import { api, request } from './client';
+import { uploadFile, type UploadOptions } from './upload';
 import type {
   AccountSubscription,
   ActivityEvent,
+  AppRelease,
+  AppReleaseQuery,
+  AppUploadResult,
   DiscountCoupon,
   DiscountCouponChange,
   DiscountCouponInput,
@@ -318,6 +322,14 @@ export const platformApi = {
     update: (id: string, body: DiscountCouponChange) => api.patch<DiscountCoupon>(`/v1/platform/discount-coupons/${encodeURIComponent(id)}`, body),
     archive: (id: string) => api.post<DiscountCoupon>(`/v1/platform/discount-coupons/${encodeURIComponent(id)}/archive`, {}),
     restore: (id: string) => api.post<DiscountCoupon>(`/v1/platform/discount-coupons/${encodeURIComponent(id)}/restore`, {}),
+  },
+  // ── the website's app files (pos-backend D78) ──
+  appReleases: {
+    list: (q: AppReleaseQuery = {}, signal?: AbortSignal) => api.get<Paged<AppRelease>>('/v1/platform/app-releases', { ...q }, signal),
+    upload: (file: File, options: Omit<UploadOptions, 'type'>) =>
+      uploadFile<AppUploadResult>('/v1/platform/app-releases', file, { type: 'application/vnd.android.package-archive', ...options }),
+    publish: (id: string, acceptWarnings: boolean) => api.post<AppRelease>(`/v1/platform/app-releases/${encodeURIComponent(id)}/publish`, { acceptWarnings }),
+    withdraw: (id: string) => api.post<AppRelease>(`/v1/platform/app-releases/${encodeURIComponent(id)}/withdraw`, {}),
   },
   // ── subscriptions (O3) ──
   plans: {

@@ -108,6 +108,13 @@ export function formatBusinessDate(yyyymmdd: number | null | undefined): string 
  */
 export { displayText } from '@/lib/analytics/display';
 
+/** "86.4 MB", "12 KB". Null is a dash. */
+export function fileSize(bytes: number | null | undefined): string {
+  if (bytes == null) return '—';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 /** "12,34,567": a count. */
 export const formatCount = (n: number): string => (Number.isSafeInteger(n) ? `${n < 0 ? '−' : ''}${groupIndian(String(Math.abs(n)))}` : '—');
 

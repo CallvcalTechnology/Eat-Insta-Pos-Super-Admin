@@ -34,6 +34,7 @@ import {
   IndianRupee,
   Sparkles,
   Gauge,
+  Smartphone,
   type LucideIcon,
 } from "lucide-react";
 import type { AdminCapability } from "@/lib/api/types";
@@ -223,6 +224,12 @@ export const NAV: NavEntry[] = [
         capability: "ai",
       },
     ],
+  },
+  {
+    href: "/app-downloads",
+    label: "App downloads",
+    icon: Smartphone,
+    capability: "apps",
   },
   {
     href: "/live",

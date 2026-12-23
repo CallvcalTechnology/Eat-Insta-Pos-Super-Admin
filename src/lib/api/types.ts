@@ -82,7 +82,8 @@ export type AdminCapability =
   | 'subscriptions'
   | 'marketing'
   | 'ai'
-  | 'events';
+  | 'events'
+  | 'apps';
 
 export interface AdminRoleRef {
   id: string;
@@ -953,6 +954,45 @@ export type DiscountCouponChange = Partial<Omit<DiscountCouponInput, 'code'>> & 
 export interface DiscountCouponQuery {
   q?: string;
   status?: DiscountCouponStatus;
+  page?: number;
+  limit?: number;
+}
+
+/** An app file (APK) our website gives out (pos-backend D78). All of it is read from the file. */
+export interface AppRelease {
+  id: string;
+  app: ReferralApp;
+  appName: string;
+  versionName: string;
+  versionCode: number;
+  /** The lowest Android API level it installs on. */
+  minSdk: number;
+  abis: string[];
+  bytes: number;
+  /** Signed with a development key, not the release key. */
+  testKey: boolean;
+  /** LIVE: on the website. KEPT: can be put there. REMOVED: its file was deleted to make room. */
+  status: 'LIVE' | 'KEPT' | 'REMOVED';
+  url: string | null;
+  uploadedBy: string;
+  uploadedAt: string;
+  liveAt: string | null;
+}
+
+/** Why a file should not go on the website without a second look, in the server's words. */
+export interface AppReleaseWarning {
+  code: string;
+  text: string;
+}
+
+/** On the website already when there are no warnings. */
+export interface AppUploadResult {
+  release: AppRelease;
+  warnings: AppReleaseWarning[];
+}
+
+export interface AppReleaseQuery {
+  app?: ReferralApp;
   page?: number;
   limit?: number;
 }
