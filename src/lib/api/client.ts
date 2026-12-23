@@ -19,6 +19,11 @@
 //     server answers `accessToken: null` to a refresh without one).
 //   - `startSession` turns a sign-in answer into a usable session.
 //   - ErrorCode gains the install API's four codes.
+//   - A protected change (pos-backend D76: secrets, sign-in and payment settings,
+//     email sending, admin access) answered 403 CONFIRM_CODE_REQUIRED is handed
+//     to the confirm handler (components/auth/confirm-code-dialog.tsx), which asks
+//     for the emailed code and sends the same request again with X-Confirm-Code.
+//     No screen has to know which changes are protected.
 
 import type { ApiEnvelope, Tokens } from './types';
 
@@ -58,7 +63,10 @@ export type ErrorCode =
   // What `POST /v1/auth/google` answers for a Google account with no Eatinsta
   // account at all, now that `signInOnly: true` goes with every exchange
   // (EATINSTA_O2_GOOGLE_ONLY_PLAN, O2-R7).
-  | 'NO_ACCOUNT';
+  | 'NO_ACCOUNT'
+  // A protected change needs the code emailed to the admin (pos-backend D76).
+  | 'CONFIRM_CODE_REQUIRED'
+  | 'CONFIRM_CODE_WRONG';
 
 export class ApiError extends Error {
   constructor(
@@ -356,6 +364,23 @@ export interface RequestOptions {
   /** Skip the Authorization header and the refresh dance (login, refresh). */
   anonymous?: boolean;
   signal?: AbortSignal;
+  /** The code emailed to the admin, for a protected change (sent as X-Confirm-Code). */
+  confirmCode?: string;
+}
+
+// ── protected changes: the emailed code ─────────────────────────────────────
+
+/**
+ * Asks the admin for the emailed code and runs `retry` with it; resolves with
+ * what the retried request answered, or rejects (wrong code given up on, or
+ * cancelled). Set once by the confirm dialog, which is mounted in the shell.
+ */
+export type ConfirmHandler = (retry: (code: string) => Promise<unknown>) => Promise<unknown>;
+
+let confirmHandler: ConfirmHandler | null = null;
+
+export function setConfirmHandler(handler: ConfirmHandler | null): void {
+  confirmHandler = handler;
 }
 
 export function buildUrl(path: string, query?: RequestOptions['query']): string {
@@ -397,6 +422,7 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     const cookie = authCookieInit(path);
     const headers: Record<string, string> = { accept: 'application/json', ...cookie?.headers };
     if (body !== undefined) headers['content-type'] = 'application/json';
+    if (opts.confirmCode) headers['x-confirm-code'] = opts.confirmCode;
     if (!anonymous) {
       const token = tokenStore.access;
       if (token) headers.authorization = `Bearer ${token}`;
@@ -433,7 +459,15 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     }
   }
 
-  if (!res.ok) throw await toApiError(res);
+  if (!res.ok) {
+    const error = await toApiError(res);
+    // The first answer to a protected change: ask for the code, then the same
+    // request again with it. A retry that still fails goes back to the dialog.
+    if (error.code === 'CONFIRM_CODE_REQUIRED' && !opts.confirmCode && confirmHandler) {
+      return (await confirmHandler((code) => request<T>(path, { ...opts, confirmCode: code }))) as T;
+    }
+    throw error;
+  }
   if (res.status === 204) return undefined as T;
 
   const payload = (await res.json()) as ApiEnvelope<T> | T;

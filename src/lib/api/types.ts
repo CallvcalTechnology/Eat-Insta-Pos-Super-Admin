@@ -231,6 +231,16 @@ export interface AdminSettings {
 
 export type AdminSettingsChange = Partial<Omit<AdminSettings, 'updatedAt'>>;
 
+/** POST /v1/platform/confirm-code: a code for a protected change went to the admin's email (D76). */
+export interface ConfirmCodeAnswer {
+  /** The address, masked: "so***@gmail.com". */
+  sentTo: string;
+  expiresInSeconds: number;
+  resendAfterSeconds: number;
+  /** A development server with no mail only: the code itself. */
+  devCode?: string;
+}
+
 /** One server setting (GET /v1/platform/server-settings). A secret's value is never sent back. */
 export interface ServerSetting {
   name: string;
@@ -238,6 +248,8 @@ export interface ServerSetting {
   help: string;
   kind: 'text' | 'list' | 'url' | 'number' | 'bool' | 'secret' | 'pem' | 'json';
   secret: boolean;
+  /** A change needs the code emailed to the admin (pos-backend D76). Older servers: absent. */
+  guarded?: boolean;
   /** Plain settings only. */
   value: string | null;
   saved: boolean;
