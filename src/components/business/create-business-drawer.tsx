@@ -164,7 +164,7 @@ export function CreateBusinessDrawer({
 
       <FormSection title="Business">
         <Field label="Business name" htmlFor="business-create-name" required error={fields.name} hint="It names the key too. The owner can change it on the phone.">
-          <Input {...bind('name')} autoFocus={fixed !== undefined} maxLength={120} placeholder="Sharma Sweets" onKeyDown={onKeyDown} />
+          <Input {...bind('name')} autoFocus={fixed !== undefined} maxLength={80} placeholder="Sharma Sweets" onKeyDown={onKeyDown} />
         </Field>
         <Field label="Type" htmlFor="business-create-type" error={fields.type} hint="Optional. The phone can choose it later.">
           <Combobox

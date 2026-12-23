@@ -153,6 +153,16 @@ describe('Create business', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it('takes a name no longer than the app does', async () => {
+    const user = userEvent.setup();
+    show(<BusinessesPage />);
+    await user.click(await screen.findByRole('button', { name: 'Create business' }));
+    const name = within(await screen.findByRole('dialog', { name: 'Create business' })).getByLabelText(/^Business name/);
+    await user.click(name);
+    await user.paste('S'.repeat(90));
+    expect(name).toHaveValue('S'.repeat(80));
+  });
+
   it('is there only for a role that may see users and make keys', async () => {
     for (const permissions of [['businesses'], ['businesses', 'users'], ['businesses', 'keys']] as AdminCapability[][]) {
       const { unmount } = show(<BusinessesPage />, permissions);
