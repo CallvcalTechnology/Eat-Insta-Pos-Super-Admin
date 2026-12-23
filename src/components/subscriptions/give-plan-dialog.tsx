@@ -66,7 +66,7 @@ export function GivePlanDialog({
   const heldForLife =
     target === NEXT
       ? account.periods.some((p) => p.business === null && p.lifetime && p.state !== "REVOKED")
-      : (business?.access.offlineForLife ?? false);
+      : (business?.paid.lifetime ?? false);
   const periodBlocked = period === "LIFETIME" && heldForLife;
   const ready = target !== "" && planId !== "" && paise !== null && note.trim().length >= 3 && !periodBlocked;
   const name = displayText(account.user.name);

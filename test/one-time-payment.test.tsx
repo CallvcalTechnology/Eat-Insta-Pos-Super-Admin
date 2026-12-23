@@ -440,7 +440,7 @@ describe("Giving the one-time payment by hand", () => {
       ok({
         user: { id: "u2", name: "Asha", email: "asha@example.com", billing: "IN_APP", deleted: false },
         access: { tier: "OFFLINE", offlineForLife: true, cloudUntil: null, unpaidLocks: [] },
-        businesses: [{ id: "b1", name: "Asha Sweets", businessKey: "EB-0000-0001", status: "ACTIVE", notStarted: false, access: { tier: "OFFLINE", offlineForLife: true, cloudUntil: null, unpaidLocks: [] } }],
+        businesses: [{ id: "b1", name: "Asha Sweets", businessKey: "EB-0000-0001", status: "ACTIVE", notStarted: false, access: { tier: "OFFLINE", offlineForLife: true, cloudUntil: null, unpaidLocks: [] }, paid: { lifetime: true, cloudUntil: null } }],
         lockedPages: [],
         periods: [],
         payments: [],
@@ -461,7 +461,7 @@ describe("Giving the one-time payment by hand", () => {
       ok({
         user: { id: "u1", name: "Ravi Kumar", email: "ravi@example.com", billing: "IN_APP", deleted: false },
         access: { tier: "FREE", offlineForLife: false, cloudUntil: null, unpaidLocks: [] },
-        businesses: [{ id: "b1", name: "Ravi Stores", businessKey: "EB-0000-0001", status: "ACTIVE", notStarted: false, access: { tier: "FREE", offlineForLife: false, cloudUntil: null, unpaidLocks: [] } }],
+        businesses: [{ id: "b1", name: "Ravi Stores", businessKey: "EB-0000-0001", status: "ACTIVE", notStarted: false, access: { tier: "FREE", offlineForLife: false, cloudUntil: null, unpaidLocks: [] }, paid: { lifetime: false, cloudUntil: null } }],
         lockedPages: [],
         periods: [],
         payments: [],

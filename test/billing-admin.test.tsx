@@ -121,7 +121,7 @@ const ACCESS = { tier: "CLOUD", offlineForLife: false, cloudUntil: "2027-01-01T0
 const account = (over: object = {}) => ({
   user: { id: "u1", name: "Asha Rao", email: "asha@example.com", billing: "IN_APP", deleted: false },
   access: ACCESS,
-  businesses: [{ ...SHOP, status: "ACTIVE", notStarted: false, access: ACCESS }],
+  businesses: [{ ...SHOP, status: "ACTIVE", notStarted: false, access: ACCESS, paid: { lifetime: false, cloudUntil: ACCESS.cloudUntil } }],
   periods: [period()],
   payments: [{ ...payment(), adminNote: null, recordedByName: null }],
   ...over,
@@ -154,6 +154,8 @@ describe("an account's plan", () => {
     renderWithProviders(<AccountPlan userId="u1" />);
     await user.click(await screen.findByRole("button", { name: /Actions for EatInsta Pro/ }));
     await user.click(await screen.findByRole("menuitem", { name: /Revoke/ }));
+    // Each business has a key of its own: the owner's others go on.
+    expect(screen.getByRole("dialog")).toHaveTextContent("that business's key is withdrawn too");
     await user.type(screen.getByLabelText(/Why/), "Given by mistake");
     await user.click(screen.getByRole("button", { name: "Revoke" }));
     await waitFor(() => expect(calls.find((c) => c.method === "POST")).toBeDefined());

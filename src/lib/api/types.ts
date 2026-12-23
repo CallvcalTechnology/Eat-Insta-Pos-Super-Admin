@@ -586,7 +586,7 @@ export interface BusinessDetail extends BusinessSummary {
   key: ShownKey | null;
   /** App: the keys it had before, newest first. */
   earlierKeys: KeySummary[];
-  /** App: the business its key and payments moved to, while it has no other key. */
+  /** App: the business its key went to, with what was paid for it, which can be brought back. With a new `key` since, only the payments. */
   keyMovedTo: { id: string; name: string; at: string | null } | null;
   /** App: its own plan; null without an owner. */
   subscription: AccountPlanView | null;
@@ -1891,12 +1891,18 @@ export interface PlanAccess {
 }
 
 /** An account's plans, or those of one of its businesses (`?business=`). */
+/** What was paid for one business, whatever it is allowed now. */
+export interface PaidFor {
+  lifetime: boolean;
+  cloudUntil: string | null;
+}
+
 export interface AccountSubscription {
   user: { id: string; name: string; email: string | null; billing: BillingMode; deleted: boolean };
   /** What that business is allowed now; for the whole account, the most any of them is. */
   access: PlanAccess;
-  /** Every app business of theirs, the one used last first. */
-  businesses: (BusinessRef & { status: BusinessStatus; notStarted: boolean; access: PlanAccess })[];
+  /** Every app business of theirs, the one used last first. `paid`: for it itself; it counts again once a suspended one is open. */
+  businesses: (BusinessRef & { status: BusinessStatus; notStarted: boolean; access: PlanAccess; paid: PaidFor })[];
   /** The pages locked now: the unpaid locks while it is Free, else none (D74). */
   lockedPages?: LockablePage[];
   /** `business` null: for their next one. */

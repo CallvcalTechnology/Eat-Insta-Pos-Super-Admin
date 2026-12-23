@@ -110,8 +110,8 @@ const BUSINESS_DONE: Record<BusinessChange, string> = {
 };
 
 export function useBusinessStatus() {
-  // Its Sales tab and Live Operations show the hold too.
-  const refresh = useRefresh('businesses', 'users', 'restaurants', 'live');
+  // Its Sales tab, Live Operations, its key, its phones and its plan show the hold too.
+  const refresh = useRefresh('businesses', 'users', 'restaurants', 'live', 'keys', 'installs', 'account-subscription');
   return useMutation({
     mutationFn: ({ id, change, reason }: { id: string; change: BusinessChange; reason?: string }) => platformApi.businesses.setStatus(id, change, reason),
     onSuccess: (b, { change }) => {
@@ -156,10 +156,10 @@ export function useReplaceBusinessKey(id: string) {
     },
   });
 }
-/** Its key, and what was paid for it, from the business they moved to. */
-export function useBringKeyBack(id: string) {
+/** Its key, and what was paid for it, from the business they moved to; only the payments when it has a new key since. */
+export function useBringKeyBack(id: string, what: 'key' | 'payment') {
   const plans = useRefresh('account-subscription', 'keys');
-  return useBusinessAction(id, () => platformApi.businesses.bringKeyBack(id).finally(plans), 'The key is back');
+  return useBusinessAction(id, () => platformApi.businesses.bringKeyBack(id).finally(plans), `The ${what} is back`);
 }
 export const useEraseBusinessDetails = (id: string) => useBusinessAction(id, () => platformApi.businesses.eraseDetails(id), 'Business details erased');
 

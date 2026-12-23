@@ -5,7 +5,7 @@ import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { jsonOk, pickOption, renderWithProviders } from './utils';
+import { jsonOk, makeClient, pickOption, renderWithProviders } from './utils';
 import BusinessPage from '@/app/(app)/businesses/[id]/page';
 import BusinessesPage from '@/app/(app)/businesses/page';
 import KeyPage from '@/app/(app)/keys/[id]/page';
@@ -39,6 +39,8 @@ const TYPES = {
   ],
 };
 const access = (tier: string, offlineForLife = false) => ({ tier, offlineForLife, cloudUntil: null, unpaidLocks: ['REPORTS'] });
+const NOTHING = { lifetime: false, cloudUntil: null };
+const FOR_LIFE = { lifetime: true, cloudUntil: null };
 const REF = { id: 'a1', name: 'Cafe Nila', businessKey: 'EB-7K2M-9QXA' };
 const OTHER = { id: 'a9', name: 'Nila Express', businessKey: 'EB-0000-0009' };
 const period = (over: object = {}) => ({
@@ -54,7 +56,7 @@ const plans = (over: object = {}) => ({
   user: { id: 'u3', name: 'Nila Iyer', email: 'nila@cafe.test', billing: 'IN_APP', deleted: false },
   access: access('OFFLINE', true),
   lockedPages: [],
-  businesses: [{ ...REF, status: 'ACTIVE', notStarted: false, access: access('OFFLINE', true) }, { ...OTHER, status: 'ACTIVE', notStarted: true, access: access('FREE') }],
+  businesses: [{ ...REF, status: 'ACTIVE', notStarted: false, access: access('OFFLINE', true), paid: FOR_LIFE }, { ...OTHER, status: 'ACTIVE', notStarted: true, access: access('FREE'), paid: NOTHING }],
   periods: [period()],
   payments: [payment()],
   ...over,
@@ -102,11 +104,11 @@ afterEach(() => vi.unstubAllGlobals());
 const sent = (method: string, path: string) => calls.filter((c) => c.method === method && c.path === path);
 
 const EVERYTHING: AdminCapability[] = ['businesses', 'users', 'keys', 'subscriptions'];
-function show(ui: React.ReactElement, permissions: AdminCapability[] = EVERYTHING) {
+function show(ui: React.ReactElement, permissions: AdminCapability[] = EVERYTHING, client = makeClient()) {
   const me = {
     userId: 'me', name: 'Me', email: null, grantedAt: '2026-11-30T10:00:00.000Z', role: { id: 'r', key: 'k', name: 'Role', color: '#5b45da', isSuperAdmin: false }, permissions,
   } as PlatformMe;
-  return renderWithProviders(<ShellContext.Provider value={{ me, openPalette: vi.fn(), signOut: async () => {} }}>{ui}</ShellContext.Provider>);
+  return renderWithProviders(<ShellContext.Provider value={{ me, openPalette: vi.fn(), signOut: async () => {} }}>{ui}</ShellContext.Provider>, { client });
 }
 const card = async (name: string) => (await screen.findByRole('heading', { level: 2, name })).closest('[data-section]') as HTMLElement;
 
@@ -248,6 +250,20 @@ describe("a business's activation key", () => {
     await waitFor(() => expect(sent('POST', `${A1}/status`)[0]?.body).toEqual({ change: 'SUSPEND', reason: 'Unpaid dues' }));
   });
 
+  it('every page that shows it asks again after the switch', async () => {
+    answers[`POST ${A1}/status`] = () => jsonOk(appSummary({ status: 'SUSPENDED' }));
+    const client = makeClient();
+    client.setDefaultOptions({ queries: { gcTime: 60_000, staleTime: 60_000 } });
+    const shown = [['businesses', 'detail', 'a1'], ['users', 'detail', 'u3'], ['keys', 'detail', 'k1'], ['installs', 'list', {}], ['account-subscription', 'u3', 'a1'], ['restaurants', 'detail', 'a1'], ['live', {}]];
+    for (const key of shown) client.setQueryData(key, key[0] === 'businesses' ? appDetail({ status: 'SUSPENDED' }) : {});
+    const user = userEvent.setup();
+    show(<BusinessPage />, EVERYTHING, client);
+    answers[`GET ${A1}`] = () => jsonOk(appDetail());
+    await user.click(await screen.findByRole('button', { name: 'Activate key' }));
+    await screen.findByRole('button', { name: 'Deactivate key' });
+    for (const key of shown.slice(1)) expect(client.getQueryState(key)?.isInvalidated, String(key[0])).toBe(true);
+  });
+
   it('shows as deactivated while the business is suspended: not shared, and activated again by the same switch', async () => {
     answers[`GET ${A1}`] = () => jsonOk(appDetail({ status: 'SUSPENDED' }));
     answers[`POST ${A1}/status`] = () => jsonOk(appSummary());
@@ -267,6 +283,8 @@ describe("a business's activation key", () => {
     show(<BusinessPage />);
     expect(await screen.findByText(/Its key moved to/)).toHaveTextContent('Nila Express');
     expect(screen.getByRole('link', { name: 'Nila Express' })).toHaveAttribute('href', '/businesses/a9');
+    // The owner may have moved it: then the other one is the shop in use, and the key belongs there.
+    expect(screen.getByText(/set this business up again on a new phone/)).toHaveTextContent('leave the key where it is');
     await user.click(screen.getByRole('button', { name: 'Bring back' }));
     const dialog = await screen.findByRole('dialog');
     expect(sent('POST', `${A1}/key/bring-back`)).toHaveLength(0);
@@ -275,6 +293,43 @@ describe("a business's activation key", () => {
     await user.click(within(dialog).getByRole('button', { name: 'Bring back' }));
     await waitFor(() => expect(sent('POST', `${A1}/key/bring-back`)).toHaveLength(1));
     expect(await screen.findByRole('img', { name: /QR code/ })).toBeInTheDocument();
+  });
+
+  it('with a new key since, only what was paid for it comes back', async () => {
+    const moved = { keyMovedTo: { id: 'a9', name: 'Nila Express', at: '2026-12-12T09:00:00.000Z' } };
+    answers[`GET ${A1}`] = () => jsonOk(appDetail(moved));
+    answers[`POST ${A1}/key/bring-back`] = () => jsonOk(appDetail());
+    const user = userEvent.setup();
+    show(<BusinessPage />);
+    const paid = await card('Paid before its key moved');
+    expect(paid).toHaveTextContent('12 Dec 2026');
+    expect(within(paid).getByRole('link', { name: 'Nila Express' })).toHaveAttribute('href', '/businesses/a9');
+    expect(await card('This key')).toHaveTextContent('EIK-008J');
+    await user.click(within(paid).getByRole('button', { name: 'Bring back' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Bring the payment back?' });
+    expect(dialog).toHaveTextContent('Both keep the key they have.');
+    answers[`GET ${A1}`] = () => jsonOk(appDetail());
+    await user.click(within(dialog).getByRole('button', { name: 'Bring back' }));
+    await waitFor(() => expect(sent('POST', `${A1}/key/bring-back`)).toHaveLength(1));
+    expect(await screen.findByText('The payment is back')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Paid before its key moved' })).toBeNull());
+  });
+
+  it('a role that may not make keys sees where a payment went, and moves nothing', async () => {
+    answers[`GET ${A1}`] = () => jsonOk(appDetail({ key: keySummary(), keyMovedTo: { id: 'a9', name: 'Nila Express', at: null } }));
+    show(<BusinessPage />, ['businesses']);
+    expect(await card('Paid before its key moved')).toHaveTextContent('Nila Express');
+    expect(screen.queryByRole('button', { name: 'Bring back' })).toBeNull();
+  });
+
+  it('one that was stopped says so, not that a phone uses it', async () => {
+    answers[`GET ${A1}`] = () => jsonOk(appDetail({ key: null, activationKey: { id: 'k1', shortName: 'EIK-008J', status: 'REVOKED' }, earlierKeys: [keySummary({ status: 'REVOKED', revokedAt: '2026-12-12T09:00:00.000Z', revokedReason: 'Payment refunded' })] }));
+    show(<BusinessPage />);
+    const none = await card('Activation key');
+    expect(none).toHaveTextContent('Its key was stopped');
+    expect(none).toHaveTextContent('EIK-008J');
+    expect(none).not.toHaveTextContent('Its phone uses the key');
+    expect(within(none).getByRole('button', { name: 'Make a key' })).toBeInTheDocument();
   });
 
   it('a business without one gets one with a reason', async () => {
@@ -301,6 +356,7 @@ describe("a business's activation key", () => {
 
 describe('a deactivated key, wherever it shows', () => {
   const HELD = { id: 'a1', name: 'Cafe Nila', businessKey: 'EB-7K2M-9QXA', held: true, started: true };
+  const OWNER = { id: 'u3', name: 'Nila Iyer', email: 'nila@cafe.test' };
 
   it("its own page says so, leads to its business and does not share it", async () => {
     pathname = '/keys/k1';
@@ -316,10 +372,23 @@ describe('a deactivated key, wherever it shows', () => {
 
   it('a key that waits for a business says so, and is shared', async () => {
     params = { id: 'k1' };
-    answers['GET /v1/platform/activation-keys/k1'] = () => jsonOk(shownKey({ business: null }));
+    answers['GET /v1/platform/activation-keys/k1'] = () => jsonOk(shownKey({ business: null, user: OWNER }));
     show(<KeyPage />);
     expect(await card('This key')).toHaveTextContent('waits for its owner’s next business');
     expect(screen.getByRole('img', { name: /QR code/ })).toBeInTheDocument();
+  });
+
+  it('a revoked key waits for nothing, and one with no owner for whoever uses it first', async () => {
+    params = { id: 'k1' };
+    const at = (over: object) => {
+      answers['GET /v1/platform/activation-keys/k1'] = () => jsonOk(shownKey({ business: null, ...over }));
+      return show(<KeyPage />);
+    };
+    const revoked = at({ user: OWNER, status: 'REVOKED', revokedAt: '2026-12-12T09:00:00.000Z', revokedReason: 'Shared by mistake' });
+    expect(await card('This key')).not.toHaveTextContent('waits');
+    revoked.unmount();
+    at({ user: null });
+    expect(await card('This key')).toHaveTextContent('None yet: the first store set up with it takes it');
   });
 
   it('the installs that use it show it', () => {
@@ -343,7 +412,7 @@ describe("a business's subscription", () => {
   });
 
   it('is its own, and a plan given there is for it', async () => {
-    answers['GET /v1/platform/subscriptions/u3'] = () => jsonOk(plans({ access: access('FREE'), lockedPages: ['REPORTS'], businesses: [{ ...OTHER, status: 'ACTIVE', notStarted: false, access: access('FREE') }, { ...REF, status: 'ACTIVE', notStarted: false, access: access('FREE') }], periods: [], payments: [] }));
+    answers['GET /v1/platform/subscriptions/u3'] = () => jsonOk(plans({ access: access('FREE'), lockedPages: ['REPORTS'], businesses: [{ ...OTHER, status: 'ACTIVE', notStarted: false, access: access('FREE'), paid: NOTHING }, { ...REF, status: 'ACTIVE', notStarted: false, access: access('FREE'), paid: NOTHING }], periods: [], payments: [] }));
     answers['POST /v1/platform/subscriptions/u3/give'] = () => jsonOk(plans());
     const user = userEvent.setup();
     show(<BusinessPage />);
@@ -358,6 +427,24 @@ describe("a business's subscription", () => {
     await user.type(within(dialog).getByLabelText(/^Note/), 'Paid in cash');
     await user.click(await within(dialog).findByRole('button', { name: 'Give plan' }));
     await waitFor(() => expect(sent('POST', '/v1/platform/subscriptions/u3/give')[0]?.body).toEqual({ planId: 'pl1', period: 'LIFETIME', amountMinor: 0, note: 'Paid in cash', businessId: 'a1' }));
+  });
+
+  it('while it is suspended it is allowed nothing, and what was paid for it is still said', async () => {
+    const suspended = { ...REF, status: 'SUSPENDED', notStarted: false, access: access('FREE'), paid: { lifetime: true, cloudUntil: '2027-06-30T06:30:00.000Z' } };
+    answers[`GET /v1/platform/businesses/a1`] = () => jsonOk(appDetail({ status: 'SUSPENDED' }));
+    answers['GET /v1/platform/subscriptions/u3'] = () => jsonOk(plans({ access: access('FREE'), lockedPages: ['REPORTS'], businesses: [suspended, { ...OTHER, status: 'ACTIVE', notStarted: false, access: access('FREE'), paid: NOTHING }] }));
+    const user = userEvent.setup();
+    const page = show(<BusinessPage />);
+    const now = await card('Plan now');
+    for (const text of ['Free', 'while it is suspended', 'Yes, for life', '30 Jun 2027']) expect(now, text).toHaveTextContent(text);
+    // It has it for life already: the server would refuse a second one.
+    await user.click(within(now).getByRole('button', { name: 'Give a plan' }));
+    expect(await screen.findByText('This business already has it for life')).toBeInTheDocument();
+    page.unmount();
+
+    show(<AccountPlan userId="u3" />);
+    const row = (await screen.findAllByRole('link', { name: /Cafe Nila/ }))[0]!.closest('tr')!;
+    for (const text of ['Suspended', 'Yes, for life', '30 Jun 2027']) expect(row, text).toHaveTextContent(text);
   });
 
   it('a role without Subscriptions reads the plan only', async () => {
@@ -511,6 +598,7 @@ describe('plans and payments name the business', () => {
   });
 
   it('the activity log words the new actions', () => {
+    expect(actionText('payment.move')).toBe('Moved a payment between businesses');
     expect(['business.create', 'key.create', 'key.replace', 'key.move', 'user.add'].map(actionText)).toEqual(['Created a business', 'Made an activation key', 'Replaced an activation key', 'Moved an activation key between businesses', 'Added a user']);
   });
 });

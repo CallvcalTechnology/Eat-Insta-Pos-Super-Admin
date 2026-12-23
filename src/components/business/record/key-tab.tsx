@@ -33,6 +33,7 @@ export function KeyTab({ business: b, onAsk }: { business: BusinessDetail; onAsk
         <>
           <Share business={b} ownKey={b.key} />
           <ThisKey business={b} ownKey={b.key} onReplace={ask} onDeactivate={() => onAsk({ change: 'SUSPEND', business: b, ofKey: true })} />
+          {b.keyMovedTo ? <PaidBefore business={b} moved={b.keyMovedTo} mayMove={mayKeys} /> : null}
         </>
       ) : (
         <NoKey business={b} onMake={ask} />
@@ -113,9 +114,72 @@ function ThisKey({
   );
 }
 
-function NoKey({ business: b, onMake }: { business: BusinessDetail; onMake: (() => void) | null }) {
+type Moved = NonNullable<BusinessDetail['keyMovedTo']>;
+
+/** "Nila Express on 12 Dec 2026": the business its key went to. */
+function MovedTo({ moved }: { moved: Moved }) {
+  return (
+    <>
+      <RecordLink href={`/businesses/${moved.id}`}>{businessName(moved)}</RecordLink>
+      {moved.at ? ` on ${formatDate(moved.at)}` : ''}
+    </>
+  );
+}
+
+/** Brings the key back, or only what was paid, once our admin has read what that does (`children`). */
+function BringBack({ business: b, what, children }: { business: BusinessDetail; what: 'key' | 'payment'; children: React.ReactNode }) {
   const [asking, setAsking] = React.useState(false);
-  const back = useBringKeyBack(b.id);
+  const back = useBringKeyBack(b.id, what);
+  return (
+    <>
+      <Button variant="primary" onClick={() => setAsking(true)}>
+        <Undo2 /> Bring back
+      </Button>
+      <ConfirmDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title={`Bring the ${what} back?`}
+        description={<div className="space-y-2">{children}</div>}
+        confirmLabel="Bring back"
+        loading={back.isPending}
+        onConfirm={() => back.mutate(undefined, { onSuccess: () => setAsking(false) })}
+      />
+    </>
+  );
+}
+
+/** It has a new key since its old one moved: what was paid for it until then is still with the other business. */
+function PaidBefore({ business: b, moved, mayMove }: { business: BusinessDetail; moved: Moved; mayMove: boolean }) {
+  return (
+    <SectionCard
+      title="Paid before its key moved"
+      actions={
+        mayMove ? (
+          <BringBack business={b} what="payment">
+            <p>What was paid for {businessName(b)} before its key moved comes back to it. Both keep the key they have.</p>
+            <p>{businessName(moved)} is left with what was paid for it since.</p>
+          </BringBack>
+        ) : null
+      }
+    >
+      <p className="text-sm text-fg">
+        Its earlier key moved to <MovedTo moved={moved} />, and what was paid for this business is still there.
+      </p>
+    </SectionCard>
+  );
+}
+
+/** Why a business has no key, for one whose key did not move to another. */
+function noKeyText(b: BusinessDetail): { title: string; description: string } {
+  const last = b.activationKey;
+  if (!last) return { title: 'No key of its own', description: 'Make one to share with its owner.' };
+  if (last.status === 'REVOKED') {
+    return { title: 'Its key was stopped', description: `The key ${last.shortName} no longer works, so nothing reaches us from its phones. Billing on them goes on. A new key opens it again.` };
+  }
+  return { title: 'No key of its own', description: `Its phone uses the key ${last.shortName}. With a key of its own it can be deactivated without touching any other business.` };
+}
+
+function NoKey({ business: b, onMake }: { business: BusinessDetail; onMake: (() => void) | null }) {
   const moved = b.keyMovedTo;
   const make = onMake ? (
     <Button onClick={onMake}>
@@ -125,19 +189,10 @@ function NoKey({ business: b, onMake }: { business: BusinessDetail; onMake: (() 
   if (!moved) {
     return (
       <SectionCard title="Activation key" flush>
-        <EmptyState
-          title="No key of its own"
-          description={
-            b.activationKey
-              ? `Its phone uses the key ${b.activationKey.shortName}. With a key of its own it can be deactivated without touching any other business.`
-              : 'Make one to share with its owner.'
-          }
-          action={make}
-        />
+        <EmptyState {...noKeyText(b)} action={make} />
       </SectionCard>
     );
   }
-  const other = <RecordLink href={`/businesses/${moved.id}`}>{businessName(moved)}</RecordLink>;
   return (
     <SectionCard
       title="Activation key"
@@ -145,34 +200,20 @@ function NoKey({ business: b, onMake }: { business: BusinessDetail; onMake: (() 
         onMake ? (
           <>
             {make}
-            <Button variant="primary" onClick={() => setAsking(true)}>
-              <Undo2 /> Bring back
-            </Button>
+            <BringBack business={b} what="key">
+              <p>The key comes back to {businessName(b)}, with what was paid for it before it moved.</p>
+              <p>{businessName(moved)} is left without a key of its own. Its phone keeps billing; make a key for it if it is in use.</p>
+            </BringBack>
           </>
         ) : null
       }
     >
       <p className="text-sm text-fg">
-        Its key moved to {other}
-        {moved.at ? ` on ${formatDate(moved.at)}` : ''}, with what was paid for this business.
+        Its key moved to <MovedTo moved={moved} />, with what was paid for this business.
       </p>
       <p className="mt-1.5 text-sm text-fg-muted">
-        That happens when a phone sets up another store with the key and this one has not been seen for a while. If this one is in use after all, bring the key back.
+        If the owner set this business up again on a new phone, that one is the shop in use now: leave the key where it is. It also moves when another store was set up with it and this one was not seen for a week. If this one is in use after all, bring the key back.
       </p>
-      <ConfirmDialog
-        open={asking}
-        onOpenChange={setAsking}
-        title="Bring the key back?"
-        description={
-          <div className="space-y-2">
-            <p>The key comes back to {businessName(b)}, with what was paid for it before it moved.</p>
-            <p>{businessName(moved)} is left without a key of its own. Its phone keeps billing; make a key for it if it is in use.</p>
-          </div>
-        }
-        confirmLabel="Bring back"
-        loading={back.isPending}
-        onConfirm={() => back.mutate(undefined, { onSuccess: () => setAsking(false) })}
-      />
     </SectionCard>
   );
 }

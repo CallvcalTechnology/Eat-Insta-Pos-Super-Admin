@@ -20,6 +20,7 @@ import { RowMenu, RowMenuItem } from "@/components/ui/menu";
 import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
 import type { AccountSubscription, PeriodView } from "@/lib/api/types";
+import { isHeld } from "@/lib/business";
 import { formErrors, describeError } from "@/lib/describe-error";
 import { displayText, formatDate, formatDateTime } from "@/lib/format";
 import { useAccountSubscription, usePeriodChange } from "@/lib/hooks/subscriptions";
@@ -63,7 +64,7 @@ export function AccountPlan({ userId, businessId }: { userId: string; businessId
   );
   return (
     <>
-      {wholeAccount && s.businesses.length > 0 ? <PlansByBusiness account={s} actions={give} /> : <PlanNow account={s} actions={give} />}
+      {wholeAccount && s.businesses.length > 0 ? <PlansByBusiness account={s} actions={give} /> : <PlanNow account={s} businessId={businessId} actions={give} />}
 
       <SectionCard title="Periods" flush>
         {s.periods.length === 0 ? (
@@ -154,17 +155,23 @@ const PAGE_LABELS: Record<string, string> = {
 };
 const pageLabel = (key: string) => PAGE_LABELS[key] ?? key;
 
-function PlanNow({ account: s, actions }: { account: AccountSubscription; actions: React.ReactNode }) {
+function PlanNow({ account: s, businessId, actions }: { account: AccountSubscription; businessId?: string; actions: React.ReactNode }) {
+  const business = s.businesses.find((b) => b.id === businessId);
+  const paid = business?.paid ?? { lifetime: s.access.offlineForLife, cloudUntil: s.access.cloudUntil };
   return (
     <SectionCard title="Plan now" actions={actions}>
       <Facts
         rows={[
-          { label: "What the app allows", value: <TierBadge tier={s.access.tier} /> },
-          { label: "One-time plan", value: FOR_LIFE(s.access.offlineForLife) },
+          {
+            label: "What the app allows",
+            value: <TierBadge tier={s.access.tier} />,
+            hint: business && isHeld(business) ? `while it is ${unusualState(business)!.toLowerCase()}; what was paid for it counts again when it is open` : undefined,
+          },
+          { label: "One-time plan", value: FOR_LIFE(paid.lifetime) },
           ...(s.lockedPages
             ? [{ label: "Locked pages in the app", value: s.lockedPages.length === 0 ? "None" : s.lockedPages.map(pageLabel).join(", ") }]
             : []),
-          { label: "Monthly / yearly paid until", value: s.access.cloudUntil ? formatDate(s.access.cloudUntil) : "—" },
+          { label: "Monthly / yearly paid until", value: paid.cloudUntil ? formatDate(paid.cloudUntil) : "—" },
           { label: "Billing", value: s.user.billing === "MANUAL" ? BY_HAND : "In the app" },
         ]}
       />
@@ -197,8 +204,8 @@ function PlansByBusiness({ account: s, actions }: { account: AccountSubscription
                   {unusualState(b) ? <BusinessStatusBadge status={b.status} notStarted={b.notStarted} /> : null}
                 </span>
               </TD>
-              <TD className="hidden md:table-cell">{FOR_LIFE(b.access.offlineForLife)}</TD>
-              <TD className="hidden whitespace-nowrap lg:table-cell">{b.access.cloudUntil ? formatDate(b.access.cloudUntil) : "—"}</TD>
+              <TD className="hidden md:table-cell">{FOR_LIFE(b.paid.lifetime)}</TD>
+              <TD className="hidden whitespace-nowrap lg:table-cell">{b.paid.cloudUntil ? formatDate(b.paid.cloudUntil) : "—"}</TD>
             </TR>
           ))}
         </tbody>
@@ -284,7 +291,7 @@ function RevokeDialog({ period, onClose }: { period: PeriodView; onClose: () => 
           }}
         >
           <p className="mb-4 text-sm text-fg-muted">
-            It stops counting at once; the app sees it at its next check. The money is not returned: refund the payment separately. When payment is Required and nothing else is paid, the account&apos;s key is withdrawn too.
+            It stops counting at once; the app sees it at its next check. The money is not returned: refund the payment separately. When payment is Required and nothing else was paid for the same business, that business&apos;s key is withdrawn too. The owner&apos;s other businesses go on.
           </p>
           <Field label="Why" htmlFor="revoke-reason" required error={error} hint="A few words a colleague can read later.">
             <Textarea id="revoke-reason" autoFocus value={reason} maxLength={300} onChange={(e) => setReason(e.target.value)} />

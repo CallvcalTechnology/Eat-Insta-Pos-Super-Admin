@@ -25,6 +25,7 @@ const ACTIONS: Record<string, string> = {
   'key.revoke': 'Revoked an activation key',
   'key.replace': 'Replaced an activation key',
   'key.move': 'Moved an activation key between businesses',
+  'payment.move': 'Moved a payment between businesses',
   'install.erase': 'Erased an install’s personal data',
   'store.erase': 'Erased a store’s sales data',
   'store.device.revoke': 'Revoked a phone’s sales token',

@@ -79,6 +79,11 @@ function KeyView() {
   );
 }
 
+function noBusiness(k: KeyDetail): string {
+  if (k.status === 'REVOKED') return '—';
+  return k.user ? 'None yet: it waits for its owner’s next business' : 'None yet: the first store set up with it takes it';
+}
+
 function KeyFacts({ keyDetail: k }: { keyDetail: KeyDetail }) {
   return (
     <SectionCard title="This key">
@@ -88,7 +93,7 @@ function KeyFacts({ keyDetail: k }: { keyDetail: KeyDetail }) {
           ...(k.status === 'REVOKED'
             ? [{ label: 'Revoked on', value: `${formatDateTime(k.revokedAt)}${k.revokedReason ? ` · ${displayText(k.revokedReason)}` : ''}` }]
             : []),
-          { label: 'Business', value: k.business ? <BusinessRefCell business={k.business} tab="key" /> : 'None yet: it waits for its owner’s next business' },
+          { label: 'Business', value: k.business ? <BusinessRefCell business={k.business} tab="key" /> : noBusiness(k) },
           { label: 'For', value: displayText(k.label) },
           { label: "Owner's phone", value: formatPhone(k.phone) },
           { label: 'Note', value: displayText(k.note) },
