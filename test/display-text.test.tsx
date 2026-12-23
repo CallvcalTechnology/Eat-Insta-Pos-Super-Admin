@@ -29,7 +29,7 @@ const CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
 const install: InstallSummary = {
   id: 'i1',
   appInstallId: '6f1c2e3a-4b5d-4e6f-8a7b-9c0d1e2f3a4b',
-  key: { id: 'k1', shortName: 'EIK-008J', status: 'ACTIVE' },
+  key: { id: 'k1', shortName: 'EIK-008J', status: 'ACTIVE', deactivated: false },
   restaurantId: null,
   restaurantName: PROBE,
   ownerPhone: '+919999900001',

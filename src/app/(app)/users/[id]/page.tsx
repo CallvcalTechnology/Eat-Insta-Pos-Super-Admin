@@ -10,7 +10,6 @@ import { useParams, useSearchParams } from "next/navigation";
 import {
   Ban,
   Building2,
-  KeyRound,
   LogOut,
   MonitorSmartphone,
   Pencil,
@@ -19,16 +18,14 @@ import {
   Trash2,
   UserCog,
 } from "lucide-react";
-import { KeyShareCard } from "@/components/keys/key-share-card";
-import { KeyStatusBadge } from "@/components/status/badges";
-import { Textarea } from "@/components/ui/input";
 import { ActivityList } from "@/components/admin/activity-list";
-import { BusinessStatusBadge, KindBadge } from "@/components/business/cells";
 import { DeviceCell } from "@/components/installs/device";
 import { DetailPage, Facts, SectionCard } from "@/components/frame/detail-page";
 import { MetricBand, MetricCard } from "@/components/frame/metric-card";
 import { RecordLink } from "@/components/shell/record-link";
 import { useShell } from "@/components/shell/shell-context";
+import { PlanFacts } from "@/components/subscriptions/plan-text";
+import { BusinessesTab } from "@/components/users/businesses-tab";
 import { AccountStatusBadge, signInText } from "@/components/users/cells";
 import {
   UserStatusDialog,
@@ -42,19 +39,17 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { EmptyState, LoadingState } from "@/components/ui/states";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
-import type { KeyDetail, UserDetail } from "@/lib/api/types";
+import type { UserDetail } from "@/lib/api/types";
 import { businessName } from "@/lib/business";
 import {
   deviceText,
   displayText,
   formatCount,
-  formatDate,
   formatDateTime,
   relativeTime,
 } from "@/lib/format";
 import {
   useRenameUser,
-  useReplaceKey,
   useSetBilling,
   useSetUserEmail,
   useUser,
@@ -70,9 +65,8 @@ import { useListState } from "@/lib/hooks/list-state";
 
 const TABS = [
   { id: "overview", label: "Overview" },
-  { id: "key", label: "Activation key" },
-  { id: "plan", label: "Subscription" },
   { id: "businesses", label: "Businesses" },
+  { id: "plan", label: "Subscription" },
   { id: "devices", label: "Devices" },
   { id: "sessions", label: "Sessions" },
   { id: "events", label: "In the app" },
@@ -89,7 +83,9 @@ export default function UserPage() {
 
 function UserView() {
   const { id } = useParams<{ id: string }>();
-  const wanted = useSearchParams().get("tab");
+  const asked = useSearchParams().get("tab");
+  // Keys are per business now (pos-backend D81): an old link to the key opens the businesses.
+  const wanted = asked === "key" ? "businesses" : asked;
   const tab = TABS.find((t) => t.id === wanted)?.id ?? "overview";
   const query = useUser(id);
   const u = query.data;
@@ -168,10 +164,9 @@ function UserView() {
       {u ? (
         <>
           {tab === "overview" ? <Overview user={u} /> : null}
-          {tab === "key" ? <AccountKey user={u} /> : null}
           {tab === "plan" ? mayPlans ? <AccountPlan userId={u.id} /> : <Subscription user={u} /> : null}
           {tab === "events" && mayEvents ? <UserEvents userId={u.id} /> : null}
-          {tab === "businesses" ? <Businesses user={u} /> : null}
+          {tab === "businesses" ? <BusinessesTab user={u} /> : null}
           {tab === "devices" ? <Devices user={u} /> : null}
           {tab === "sessions" ? <Sessions user={u} /> : null}
           {tab === "activity" ? (
@@ -355,61 +350,6 @@ function Overview({ user: u }: { user: UserDetail }) {
   );
 }
 
-/** O3 §6.6: the account's key, to share again, and Replace key when it leaked or was lost. */
-function AccountKey({ user: u }: { user: UserDetail }) {
-  const [replacing, setReplacing] = React.useState(false);
-  const key = u.key;
-  if (!key) {
-    return (
-      <SectionCard title="Activation key">
-        <EmptyState
-          title="No key"
-          description="Accounts get their key when they are added, or on their first Google start in the app."
-        />
-      </SectionCard>
-    );
-  }
-  return (
-    <>
-      <SectionCard
-        title="Activation key"
-        actions={
-          u.status === "DELETED" ? null : (
-            <Button onClick={() => setReplacing(true)}>
-              <KeyRound /> Replace key
-            </Button>
-          )
-        }
-      >
-        <Facts
-          rows={[
-            {
-              label: "Key",
-              value: <span className="font-mono">{key.shortName}</span>,
-            },
-            { label: "Status", value: <KeyStatusBadge status={key.status} /> },
-            { label: "Installs", value: formatCount(key.installCount) },
-            { label: "Made", value: formatDateTime(key.createdAt) },
-          ]}
-        />
-      </SectionCard>
-      {key.token ? (
-        <KeyShareCard keyDetail={key as KeyDetail} />
-      ) : (
-        <SectionCard title="Share">
-          <EmptyState
-            title="Key text is hidden"
-            description="Your admin role does not include Activation keys."
-          />
-        </SectionCard>
-      )}
-      {replacing ? (
-        <ReplaceKeyDialog user={u} onClose={() => setReplacing(false)} />
-      ) : null}
-    </>
-  );
-}
-
 /** What this person did in the app and around plans (activity events, D62). */
 function UserEvents({ userId }: { userId: string }) {
   const list = useListState();
@@ -434,16 +374,6 @@ function UserEvents({ userId }: { userId: string }) {
   );
 }
 
-const PLAN_STATUS: Record<
-  UserDetail["subscription"]["status"],
-  { label: string; tone: "success" | "warning" | "neutral" | "info" }
-> = {
-  ACTIVE: { label: "Active", tone: "success" },
-  EXPIRED: { label: "Expired", tone: "warning" },
-  NONE: { label: "No plan", tone: "neutral" },
-  MANUAL: { label: "Manual billing", tone: "info" },
-};
-
 const PAYMENT_STATUS: Record<
   string,
   { label: string; tone: "success" | "warning" | "neutral" }
@@ -454,26 +384,11 @@ const PAYMENT_STATUS: Record<
   REFUNDED: { label: "Refunded", tone: "warning" },
 };
 
+/** For a role without Subscriptions: what they hold and paid, to read. */
 function Subscription({ user: u }: { user: UserDetail }) {
-  const s = u.subscription;
-  const state = PLAN_STATUS[s.status];
   return (
     <>
-      <SectionCard title="Subscription">
-        <Facts
-          rows={[
-            {
-              label: "Status",
-              value: <Badge tone={state.tone}>{state.label}</Badge>,
-            },
-            { label: "Plan", value: displayText(s.planName) },
-            {
-              label: "Paid until",
-              value: s.endsAt ? formatDate(s.endsAt) : "—",
-            },
-          ]}
-        />
-      </SectionCard>
+      <PlanFacts plan={u.subscription} />
       <SectionCard title="Payments" flush>
         {u.payments.length === 0 ? (
           <EmptyState
@@ -593,144 +508,6 @@ function EmailDialog({
         </form>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function ReplaceKeyDialog({
-  user,
-  onClose,
-}: {
-  user: UserDetail;
-  onClose: () => void;
-}) {
-  const replace = useReplaceKey();
-  const [reason, setReason] = React.useState("");
-  const [error, setError] = React.useState<string | undefined>();
-  const ready = reason.trim().length >= 3;
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent
-        size="sm"
-        eyebrow={displayText(user.name)}
-        title="Replace key"
-      >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!ready) return;
-            replace.mutate(
-              { id: user.id, reason: reason.trim() },
-              {
-                onSuccess: onClose,
-                onError: (err) =>
-                  setError(
-                    formErrors(err, "Could not replace the key.").fields
-                      .reason ??
-                      formErrors(err, "Could not replace the key.").message,
-                  ),
-              },
-            );
-          }}
-        >
-          <p className="mb-4 text-sm text-fg-muted">
-            {`The key ${user.key?.shortName ?? ""} stops working on every phone. Share the new key with them; on a phone that continues with Google it arrives by itself.`}
-          </p>
-          <Field
-            label="Why"
-            htmlFor="replace-reason"
-            required
-            error={error}
-            hint="A few words a colleague can read later."
-          >
-            <Textarea
-              id="replace-reason"
-              autoFocus
-              value={reason}
-              maxLength={500}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </Field>
-          <div className="mt-5 flex justify-end gap-2">
-            <Button
-              type="button"
-              onClick={onClose}
-              disabled={replace.isPending}
-            >
-              Cancel
-            </Button>
-            <Button
-              type="submit"
-              variant="danger"
-              disabled={!ready}
-              loading={replace.isPending}
-            >
-              Replace key
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-const MEMBERSHIP: Record<
-  string,
-  { label: string; tone: "success" | "warning" | "neutral" }
-> = {
-  ACTIVE: { label: "Active", tone: "success" },
-  SUSPENDED: { label: "Blocked here", tone: "warning" },
-  LEFT: { label: "Removed", tone: "neutral" },
-};
-
-function Businesses({ user: u }: { user: UserDetail }) {
-  return (
-    <SectionCard title="Businesses" flush>
-      {u.businessList.length === 0 ? (
-        <EmptyState
-          title="No businesses"
-          description="A business appears here once they set one up in the app or join one on the web."
-        />
-      ) : (
-        <Table>
-          <THead>
-            <tr>
-              <TH>Business</TH>
-              <TH className="hidden md:table-cell">Made in</TH>
-              <TH>Role</TH>
-              <TH className="hidden lg:table-cell">Membership</TH>
-              <TH>Business status</TH>
-              <TH className="hidden md:table-cell">Since</TH>
-            </tr>
-          </THead>
-          <tbody>
-            {u.businessList.map((b) => {
-              const state = MEMBERSHIP[b.membership];
-              return (
-                <TR key={b.id}>
-                  <TD className="max-w-64">
-                    <RecordLink href={`/businesses/${b.id}`} className="block truncate font-semibold">
-                      {businessName(b)}
-                    </RecordLink>
-                    {b.businessKey ? <span className="font-mono text-[10.5px] text-fg-subtle">{b.businessKey}</span> : null}
-                  </TD>
-                  <TD className="hidden md:table-cell">
-                    <KindBadge kind={b.kind} />
-                  </TD>
-                  <TD>{b.roles.map((r) => displayText(r)).join(", ") || "—"}</TD>
-                  <TD className="hidden lg:table-cell">
-                    <Badge tone={state.tone}>{state.label}</Badge>
-                  </TD>
-                  <TD>
-                    <BusinessStatusBadge status={b.status} />
-                  </TD>
-                  <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted md:table-cell">{formatDate(b.since)}</TD>
-                </TR>
-              );
-            })}
-          </tbody>
-        </Table>
-      )}
-    </SectionCard>
   );
 }
 

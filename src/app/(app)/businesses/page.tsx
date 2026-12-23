@@ -5,22 +5,25 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Ban, ExternalLink, Power, RotateCcw, Trash2 } from 'lucide-react';
+import { Ban, ExternalLink, Plus, Power, RotateCcw, Trash2 } from 'lucide-react';
 import { ExportButton } from '@/components/admin/export-button';
 import { BusinessCell, BusinessStatusBadge, KindBadge, OwnerCell, TypeCell } from '@/components/business/cells';
+import { CreateBusinessDrawer } from '@/components/business/create-business-drawer';
 import { BusinessStatusDialog, type BusinessDialog } from '@/components/business/status-dialogs';
 import { ListPage } from '@/components/frame/list-page';
+import { useShell } from '@/components/shell/shell-context';
+import { Button } from '@/components/ui/button';
 import { RowMenu, RowMenuItem, RowMenuSeparator } from '@/components/ui/menu';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { plural, rupeesWhole } from '@/lib/analytics/format';
 import { platformApi } from '@/lib/api/endpoints';
-import type { BusinessKind, BusinessStatus } from '@/lib/api/types';
+import type { BusinessKind, BusinessStatusFilter } from '@/lib/api/types';
 import { businessName, KIND_LABEL } from '@/lib/business';
 import { formatCount, formatDate, relativeTime } from '@/lib/format';
 import { useBusinesses, useBusinessStatus, useBusinessTypes } from '@/lib/hooks/business-management';
 import { useListState } from '@/lib/hooks/list-state';
 
-type StatusFilter = 'all' | Exclude<BusinessStatus, 'CLOSED'>;
+type StatusFilter = 'all' | Exclude<BusinessStatusFilter, 'CLOSED'>;
 type YesNo = 'all' | 'yes' | 'no';
 const yes = (v: YesNo): boolean | undefined => (v === 'all' ? undefined : v === 'yes');
 
@@ -33,6 +36,10 @@ export default function BusinessesPage() {
   const [verified, setVerified] = React.useState<YesNo>('all');
   const [backup, setBackup] = React.useState<YesNo>('all');
   const [dialog, setDialog] = React.useState<BusinessDialog | null>(null);
+  const [creating, setCreating] = React.useState(false);
+  // It makes a key, and finds or adds its owner: the server asks for both.
+  const permissions = useShell()?.me.permissions;
+  const mayCreate = !permissions || (permissions.includes('keys') && permissions.includes('users'));
   const change = useBusinessStatus();
   const categories = useBusinessTypes().data?.categories ?? [];
 
@@ -64,6 +71,7 @@ export default function BusinessesPage() {
               { value: 'all', label: 'All' },
               { value: 'TRIAL', label: 'Trial' },
               { value: 'ACTIVE', label: 'Active' },
+              { value: 'NOT_STARTED', label: 'Not started' },
               { value: 'SUSPENDED', label: 'Suspended' },
             ],
           },
@@ -109,32 +117,40 @@ export default function BusinessesPage() {
           },
         ]}
         actions={
-          <ExportButton
-            name="businesses.csv"
-            limit={200}
-            load={(limit) => platformApi.businesses.list({ ...filters, limit })}
-            toRow={(b) => ({
-              Business: businessName(b),
-              'Made in': KIND_LABEL[b.kind],
-              Status: b.status,
-              'Business Key': b.businessKey,
-              'Activation key': b.activationKey?.shortName,
-              Owner: b.owner?.name,
-              Email: b.owner?.email,
-              Phone: b.contactPhone,
-              Type: b.type ? `${b.type.category} / ${b.type.type}` : '',
-              Place: b.place,
-              Devices: b.devices,
-              Members: b.members,
-              Outlets: b.outlets,
-              'Sales upload': b.salesUpload,
-              'Bills 30d': b.last30.bills,
-              'Net 30d (paise)': b.last30.netMinor,
-              'Last backup': b.lastBackupAt,
-              'Last active': b.lastActiveAt,
-              Created: b.createdAt,
-            })}
-          />
+          <>
+            {mayCreate ? (
+              <Button variant="primary" onClick={() => setCreating(true)}>
+                <Plus /> Create business
+              </Button>
+            ) : null}
+            <ExportButton
+              name="businesses.csv"
+              limit={200}
+              load={(limit) => platformApi.businesses.list({ ...filters, limit })}
+              toRow={(b) => ({
+                Business: businessName(b),
+                'Made in': KIND_LABEL[b.kind],
+                Status: b.notStarted && b.status === 'ACTIVE' ? 'NOT_STARTED' : b.status,
+                'Business Key': b.businessKey,
+                'Activation key': b.activationKey?.shortName,
+                Owner: b.owner?.name,
+                Email: b.owner?.email,
+                'Owner verified': b.ownerVerified ? 'Yes' : 'No',
+                Phone: b.contactPhone,
+                Type: b.type ? `${b.type.category} / ${b.type.type}` : '',
+                Place: b.place,
+                Devices: b.devices,
+                Members: b.members,
+                Outlets: b.outlets,
+                'Sales upload': b.salesUpload,
+                'Bills 30d': b.last30.bills,
+                'Net 30d (paise)': b.last30.netMinor,
+                'Last backup': b.lastBackupAt,
+                'Last active': b.lastActiveAt,
+                Created: b.createdAt,
+              })}
+            />
+          </>
         }
         query={query}
         skeleton={{ cols: [5, 4, 3, 2, 2, 2, 3, 2, 1] }}
@@ -142,7 +158,7 @@ export default function BusinessesPage() {
         empty={
           narrowed
             ? { title: 'No businesses match', description: 'Search by name, owner, email, phone, city, GSTIN, Business Key, activation key or ID.' }
-            : { title: 'No businesses yet', description: 'A business appears here when its phone first checks in, or when somebody signs up on the web.' }
+            : { title: 'No businesses yet', description: 'A business appears here when its phone first checks in, when somebody signs up on the web, or when you create one.' }
         }
         pagination={list.pagination(query.data?.total ?? 0)}
       >
@@ -193,7 +209,7 @@ export default function BusinessesPage() {
                   <KindBadge kind={b.kind} />
                 </TD>
                 <TD>
-                  <BusinessStatusBadge status={b.status} />
+                  <BusinessStatusBadge status={b.status} notStarted={b.notStarted} />
                 </TD>
                 <TD align="right" className="tabular hidden font-semibold 2xl:table-cell">
                   {b.members === null ? '—' : formatCount(b.members)}
@@ -244,6 +260,7 @@ export default function BusinessesPage() {
         </Table>
       </ListPage>
       {dialog ? <BusinessStatusDialog dialog={dialog} onClose={() => setDialog(null)} /> : null}
+      {creating ? <CreateBusinessDrawer onClose={() => setCreating(false)} onCreated={(id) => router.push(`/businesses/${id}?tab=key`)} /> : null}
     </>
   );
 }

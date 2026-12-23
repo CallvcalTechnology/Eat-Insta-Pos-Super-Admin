@@ -147,7 +147,7 @@ function InstallFacts({ install: i }: { install: InstallDetail }) {
                 <Link href={`/keys/${i.key.id}`} className="font-mono hover:text-primary hover:underline">
                   {i.key.shortName}
                 </Link>
-                <KeyStatusBadge status={i.key.status} />
+                <KeyStatusBadge status={i.key.status} deactivated={i.key.deactivated} />
               </span>
             ),
           },

@@ -169,15 +169,16 @@ describe('All Business', () => {
     }
   });
 
-  it('suspending an app business says its uploads stop and the phone can still bill', async () => {
+  it('suspending an app business says its key stops, what stops with it, and that the phone can still bill', async () => {
     answers['GET /v1/platform/businesses'] = () => jsonOk(paged([appSummary()]));
     const user = userEvent.setup();
     renderWithProviders(<BusinessesPage />);
     await user.click(await screen.findByRole('button', { name: 'Actions for Cafe Nila' }));
     await user.click(await screen.findByRole('menuitem', { name: /Suspend/ }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('Its sales upload and cloud backup stop until you reactivate it.');
-    expect(dialog).toHaveTextContent('The phone can still bill');
+    expect(dialog).toHaveTextContent('Its activation key is deactivated until you reactivate the business.');
+    expect(dialog).toHaveTextContent('Its sales upload, cloud backup and the AI assistant stop at once.');
+    expect(dialog).toHaveTextContent('Billing, the menu, staff and printing go on');
     expect(dialog).not.toHaveTextContent('Insights');
   });
 
@@ -320,11 +321,11 @@ describe("an app business's page", () => {
     renderWithProviders(<BusinessPage />);
     await screen.findByRole('heading', { level: 1, name: 'Cafe Nila' });
     const tabs = screen.getByRole('navigation', { name: 'Business' });
-    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Devices', 'Sales', 'Backups & PIN', 'Activity']);
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Activation key', 'Subscription', 'Devices', 'Sales', 'Backups & PIN', 'Activity']);
     const facts = card('This business');
-    for (const text of ['Nila Foods', '1 MG Road, Mysuru, Karnataka, 570001', '29ABCDE1234F1Z5', '12345678901234', 'EB-7K2M-9QXA', 'EIK-008J', 'Mysuru, Karnataka, India']) expect(facts, text).toHaveTextContent(text);
+    for (const text of ['Nila Foods', '1 MG Road, Mysuru, Karnataka, 570001', '29ABCDE1234F1Z5', '12345678901234', 'EB-7K2M-9QXA', 'EIK-008J', 'Yearly', 'Mysuru, Karnataka, India']) expect(facts, text).toHaveTextContent(text);
     const owner = card('Owner');
-    for (const text of ['Nila Iyer', 'nila@cafe.test', 'Email code', 'Yearly']) expect(owner, text).toHaveTextContent(text);
+    for (const text of ['Nila Iyer', 'nila@cafe.test', 'Email code']) expect(owner, text).toHaveTextContent(text);
     expect(card('On the phone')).toHaveTextContent('Menu items42');
   });
 

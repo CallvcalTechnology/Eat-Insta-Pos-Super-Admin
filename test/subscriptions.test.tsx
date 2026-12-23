@@ -272,6 +272,7 @@ const key = (over: object = {}) => ({
   activeRestaurants: 0,
   lastCheckInAt: null,
   user: null,
+  business: null,
   ...over,
 });
 const account = (over: object = {}) => ({
@@ -292,11 +293,13 @@ const account = (over: object = {}) => ({
   billing: "MANUAL",
   claimed: false,
   keyShortName: "EIK-008J",
-  memberships: [],
+  keyCount: 1,
+  businessList: [],
   installList: [],
   sessions: [],
   activity: [],
-  key: key({ token: TOKEN }),
+  waitingKey: key({ token: TOKEN }),
+  waitingPlan: null,
   subscription: { planName: null, endsAt: null, status: "MANUAL" },
   payments: [],
   ...over,
@@ -353,7 +356,7 @@ describe("the user page's account, key and billing", () => {
     );
   });
 
-  it("the key tab shares the key, and replaces it only with a reason", async () => {
+  it("an old link to the key opens the businesses, which share the waiting key and replace it only with a reason", async () => {
     const user = userEvent.setup();
     search = new URLSearchParams("tab=key");
     answer = () => ok(account());
@@ -377,7 +380,7 @@ describe("the user page's account, key and billing", () => {
 
   it("without the keys permission the key text is hidden", async () => {
     search = new URLSearchParams("tab=key");
-    answer = () => ok(account({ key: key() }));
+    answer = () => ok(account({ waitingKey: key() }));
     renderWithProviders(<UserPage />);
     expect(await screen.findByText("Key text is hidden")).toBeInTheDocument();
     expect(screen.queryByRole("img", { name: /QR code/ })).toBeNull();

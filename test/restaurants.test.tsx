@@ -464,7 +464,7 @@ describe("an install's page", () => {
   const installDetail = (over: Partial<InstallDetail> = {}): InstallDetail => ({
     id: INSTALL,
     appInstallId: '6f1c2e3a-4b5d-4e6f-8a7b-9c0d1e2f3a4b',
-    key: { id: 'k1', shortName: 'EIK-008J', status: 'ACTIVE' },
+    key: { id: 'k1', shortName: 'EIK-008J', status: 'ACTIVE', deactivated: false },
     restaurantId: STORE,
     restaurantName: 'Eatinsta Test',
     ownerPhone: '+919999900001',

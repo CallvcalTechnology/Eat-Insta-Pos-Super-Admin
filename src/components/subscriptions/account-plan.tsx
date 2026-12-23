@@ -1,71 +1,69 @@
 "use client";
 
-// One account's plan, as our admin manages it (pos-backend D62): what the app is told now, every
-// period it paid for or was given, every payment, and the changes: give a plan by hand, move a
-// period's end, revoke it, restore it.
+// Plans as our admin manages them (pos-backend D62), for a whole account on the user's page or for one of
+// its businesses on that business's own (D81): what the app is told now, every period that was paid for
+// or given, every payment, and the changes: give a plan by hand, move a period's end, revoke it, restore it.
 
 import * as React from "react";
 import { Ban, CalendarClock, Gift, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
+import { BusinessRefCell, BusinessStatusBadge, unusualState } from "@/components/business/cells";
 import { Facts, SectionCard } from "@/components/frame/detail-page";
+import { SkeletonFacts, SkeletonTable } from "@/components/frame/skeletons";
 import { RecordLink } from "@/components/shell/record-link";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { RowMenu, RowMenuItem } from "@/components/ui/menu";
-import { Select } from "@/components/ui/select";
-import { EmptyState, ErrorState, LoadingState } from "@/components/ui/states";
+import { EmptyState, ErrorState } from "@/components/ui/states";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
-import type { AccountSubscription, PeriodView, PlanPeriod } from "@/lib/api/types";
+import type { AccountSubscription, PeriodView } from "@/lib/api/types";
 import { formErrors, describeError } from "@/lib/describe-error";
 import { displayText, formatDate, formatDateTime } from "@/lib/format";
-import { useAccountSubscription, useGivePlan, usePeriodChange, usePlans } from "@/lib/hooks/subscriptions";
+import { useAccountSubscription, usePeriodChange } from "@/lib/hooks/subscriptions";
 import { paymentAmount, periodLabel, providerLabel } from "@/lib/payments";
 import { PaymentStatusBadge, PeriodStateBadge, TierBadge, periodSpan } from "./cells";
+import { GivePlanDialog } from "./give-plan-dialog";
 
 type Change = { kind: "revoke" | "end"; period: PeriodView } | { kind: "give" } | null;
 
-export function AccountPlan({ userId }: { userId: string }) {
-  const query = useAccountSubscription(userId);
+const FOR_LIFE = (yes: boolean) => (yes ? "Yes, for life" : "No");
+const BY_HAND = "Manual (collected by Eatinsta): the app allows everything";
+
+/** Grey blocks where the plan and its periods go. */
+export function SkeletonPlan() {
+  return (
+    <div role="status" aria-label="Loading the plan…" className="space-y-4">
+      <SkeletonFacts rows={5} action="md" />
+      <Card className="overflow-hidden">
+        <SkeletonTable cols={[4, 4, 2, 2, 1]} rowHeight={44} rows={2} label="Loading periods…" />
+      </Card>
+    </div>
+  );
+}
+
+/** `businessId`: only what that business has; a plan given there is for it. */
+export function AccountPlan({ userId, businessId }: { userId: string; businessId?: string }) {
+  const query = useAccountSubscription(userId, businessId);
   const [change, setChange] = React.useState<Change>(null);
   const restore = usePeriodChange();
 
-  if (query.isLoading) return <LoadingState label="Loading the plan…" />;
+  if (query.isLoading) return <SkeletonPlan />;
   if (query.isError || !query.data) {
     return <ErrorState title="Could not load the plan" description={describeError(query.error)} onRetry={() => void query.refetch()} />;
   }
   const s = query.data;
+  const wholeAccount = businessId === undefined;
+  const give = s.user.deleted ? null : (
+    <Button variant="primary" onClick={() => setChange({ kind: "give" })}>
+      <Gift /> Give a plan
+    </Button>
+  );
   return (
     <>
-      <SectionCard
-        title="Plan now"
-        actions={
-          s.user.deleted ? null : (
-            <Button variant="primary" onClick={() => setChange({ kind: "give" })}>
-              <Gift /> Give a plan
-            </Button>
-          )
-        }
-      >
-        <Facts
-          rows={[
-            { label: "What the app allows", value: <TierBadge tier={s.access.tier} /> },
-            { label: "One-time plan", value: s.access.offlineForLife ? "Yes, for life" : "No" },
-            ...(s.lockedPages
-              ? [{ label: "Locked pages in the app", value: s.lockedPages.length === 0 ? "None" : s.lockedPages.map(pageLabel).join(", ") }]
-              : []),
-            {
-              label: "Monthly / yearly paid until",
-              value: s.access.cloudUntil ? formatDate(s.access.cloudUntil) : "—",
-            },
-            {
-              label: "Billing",
-              value: s.user.billing === "MANUAL" ? "Manual (collected by Eatinsta): the app allows everything" : "In the app",
-            },
-          ]}
-        />
-      </SectionCard>
+      {wholeAccount && s.businesses.length > 0 ? <PlansByBusiness account={s} actions={give} /> : <PlanNow account={s} actions={give} />}
 
       <SectionCard title="Periods" flush>
         {s.periods.length === 0 ? (
@@ -75,6 +73,7 @@ export function AccountPlan({ userId }: { userId: string }) {
             <THead>
               <tr>
                 <TH>Plan</TH>
+                {wholeAccount ? <TH>Business</TH> : null}
                 <TH>Dates</TH>
                 <TH>State</TH>
                 <TH className="hidden lg:table-cell">Paid via</TH>
@@ -85,6 +84,11 @@ export function AccountPlan({ userId }: { userId: string }) {
               {s.periods.map((p) => (
                 <TR key={p.id}>
                   <TD className="font-semibold">{displayText(p.planName)}</TD>
+                  {wholeAccount ? (
+                    <TD className="max-w-52">
+                      <BusinessRefCell business={p.business} tab="subscription" />
+                    </TD>
+                  ) : null}
                   <TD className="whitespace-nowrap text-[12px]">
                     {periodSpan(p)}
                     {p.originalEndsAt ? (
@@ -127,9 +131,9 @@ export function AccountPlan({ userId }: { userId: string }) {
         )}
       </SectionCard>
 
-      <PaymentsCard payments={s.payments} />
+      <PaymentsCard payments={s.payments} byBusiness={wholeAccount} />
 
-      {change?.kind === "give" ? <GiveDialog account={s} onClose={() => setChange(null)} /> : null}
+      {change?.kind === "give" ? <GivePlanDialog account={s} businessId={businessId} onClose={() => setChange(null)} /> : null}
       {change?.kind === "revoke" ? <RevokeDialog period={change.period} onClose={() => setChange(null)} /> : null}
       {change?.kind === "end" ? <EndDialog period={change.period} onClose={() => setChange(null)} /> : null}
     </>
@@ -150,7 +154,61 @@ const PAGE_LABELS: Record<string, string> = {
 };
 const pageLabel = (key: string) => PAGE_LABELS[key] ?? key;
 
-function PaymentsCard({ payments }: { payments: AccountSubscription["payments"] }) {
+function PlanNow({ account: s, actions }: { account: AccountSubscription; actions: React.ReactNode }) {
+  return (
+    <SectionCard title="Plan now" actions={actions}>
+      <Facts
+        rows={[
+          { label: "What the app allows", value: <TierBadge tier={s.access.tier} /> },
+          { label: "One-time plan", value: FOR_LIFE(s.access.offlineForLife) },
+          ...(s.lockedPages
+            ? [{ label: "Locked pages in the app", value: s.lockedPages.length === 0 ? "None" : s.lockedPages.map(pageLabel).join(", ") }]
+            : []),
+          { label: "Monthly / yearly paid until", value: s.access.cloudUntil ? formatDate(s.access.cloudUntil) : "—" },
+          { label: "Billing", value: s.user.billing === "MANUAL" ? BY_HAND : "In the app" },
+        ]}
+      />
+    </SectionCard>
+  );
+}
+
+/** Each business pays for itself (D81), so an account's plan is a line for each. */
+function PlansByBusiness({ account: s, actions }: { account: AccountSubscription; actions: React.ReactNode }) {
+  return (
+    <SectionCard title="Plan now" flush actions={actions}>
+      <Table>
+        <THead>
+          <tr>
+            <TH>Business</TH>
+            <TH>What the app allows</TH>
+            <TH className="hidden md:table-cell">One-time plan</TH>
+            <TH className="hidden lg:table-cell">Monthly / yearly paid until</TH>
+          </tr>
+        </THead>
+        <tbody>
+          {s.businesses.map((b) => (
+            <TR key={b.id}>
+              <TD className="max-w-64">
+                <BusinessRefCell business={b} tab="subscription" />
+              </TD>
+              <TD>
+                <span className="inline-flex flex-wrap items-center gap-2">
+                  <TierBadge tier={b.access.tier} />
+                  {unusualState(b) ? <BusinessStatusBadge status={b.status} notStarted={b.notStarted} /> : null}
+                </span>
+              </TD>
+              <TD className="hidden md:table-cell">{FOR_LIFE(b.access.offlineForLife)}</TD>
+              <TD className="hidden whitespace-nowrap lg:table-cell">{b.access.cloudUntil ? formatDate(b.access.cloudUntil) : "—"}</TD>
+            </TR>
+          ))}
+        </tbody>
+      </Table>
+      {s.user.billing === "MANUAL" ? <p className="border-t border-border px-5 py-3 text-[12.5px] text-fg-muted">Billing: {BY_HAND}.</p> : null}
+    </SectionCard>
+  );
+}
+
+function PaymentsCard({ payments, byBusiness }: { payments: AccountSubscription["payments"]; byBusiness: boolean }) {
   return (
     <SectionCard title="Payments" flush>
       {payments.length === 0 ? (
@@ -160,6 +218,7 @@ function PaymentsCard({ payments }: { payments: AccountSubscription["payments"] 
           <THead>
             <tr>
               <TH>Date</TH>
+              {byBusiness ? <TH className="hidden md:table-cell">Business</TH> : null}
               <TH>Plan</TH>
               <TH align="right">Amount</TH>
               <TH>Status</TH>
@@ -172,6 +231,11 @@ function PaymentsCard({ payments }: { payments: AccountSubscription["payments"] 
                 <TD className="whitespace-nowrap text-[12px] text-fg-muted">
                   <RecordLink href={`/payments/${p.id}`}>{formatDateTime(p.paidAt ?? p.createdAt)}</RecordLink>
                 </TD>
+                {byBusiness ? (
+                  <TD className="hidden max-w-52 md:table-cell">
+                    <BusinessRefCell business={p.business} tab="subscription" />
+                  </TD>
+                ) : null}
                 <TD>
                   {displayText(p.planName)} · {periodLabel(p.period)}
                   {p.adminNote ? <span className="block text-[12px] text-fg-muted">{displayText(p.adminNote)}</span> : null}
@@ -192,111 +256,6 @@ function PaymentsCard({ payments }: { payments: AccountSubscription["payments"] 
         </Table>
       )}
     </SectionCard>
-  );
-}
-
-const PERIODS: { value: PlanPeriod; label: string }[] = [
-  { value: "MONTH", label: "One month" },
-  { value: "YEAR", label: "One year" },
-  { value: "LIFETIME", label: "One-time (for life)" },
-];
-
-function rupeesToPaise(text: string): number | null {
-  const t = text.trim();
-  if (t === "") return 0;
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
-  return Math.round(Number(t) * 100);
-}
-
-function GiveDialog({ account, onClose }: { account: AccountSubscription; onClose: () => void }) {
-  const plans = usePlans(false);
-  const give = useGivePlan();
-  const [picked, setPicked] = React.useState("");
-  // While plans are paused (pos-backend D77) the one-time payment is usually all there is: picked for you.
-  const only = plans.data?.length === 1 ? plans.data[0] : undefined;
-  const planId = picked || only?.id || "";
-  const plan = plans.data?.find((p) => p.id === planId);
-  // The one-time payment is given for life only.
-  const periods = plan?.kind === "ONE_TIME" ? PERIODS.filter((p) => p.value === "LIFETIME") : PERIODS;
-  const [chosenPeriod, setPeriod] = React.useState<PlanPeriod>("MONTH");
-  const period = periods.some((p) => p.value === chosenPeriod) ? chosenPeriod : periods[0].value;
-  const [amount, setAmount] = React.useState("");
-  const [note, setNote] = React.useState("");
-  const [errors, setErrors] = React.useState<Record<string, string | undefined>>({});
-  const paise = rupeesToPaise(amount);
-  // The one-time (for life) period is bought once: an account that holds it cannot be given it again.
-  const periodBlocked = period === "LIFETIME" && account.access.offlineForLife;
-  const ready = planId !== "" && paise !== null && note.trim().length >= 3 && !periodBlocked;
-
-  return (
-    <Dialog open onOpenChange={(o) => !o && onClose()}>
-      <DialogContent size="sm" eyebrow={displayText(account.user.name)} title="Give a plan">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!ready) return;
-            give.mutate(
-              { userId: account.user.id, body: { planId, period, amountMinor: paise!, note: note.trim() } },
-              {
-                onSuccess: onClose,
-                onError: (err) => {
-                  const f = formErrors(err, "Could not give the plan.");
-                  setErrors({ ...f.fields, form: f.message ?? undefined });
-                },
-              },
-            );
-          }}
-        >
-          <p className="mb-4 text-sm text-fg-muted">
-            For a plan paid outside the app (cash, bank transfer) or given free. A monthly or yearly period starts when the one running now ends.
-          </p>
-          <div className="grid gap-4">
-            <Field label="Plan" htmlFor="give-plan" required error={errors.planId}>
-              <Select
-                id="give-plan"
-                value={planId}
-                onValueChange={setPicked}
-                placeholder={plans.isLoading ? "Loading…" : plans.data?.length === 0 ? "Create the one-time payment in Settings first" : "Pick a plan"}
-                options={(plans.data ?? []).map((p) => ({ value: p.id, label: p.name }))}
-              />
-            </Field>
-            <Field
-              label="Length"
-              htmlFor="give-period"
-              required
-              error={errors.period ?? (periodBlocked ? "This account already holds it for life" : undefined)}
-            >
-              <Select
-                id="give-period"
-                value={period}
-                onValueChange={(v) => setPeriod(v as PlanPeriod)}
-                options={periods.map((p) => ({ ...p, disabled: p.value === "LIFETIME" && account.access.offlineForLife }))}
-              />
-            </Field>
-            <Field
-              label="Amount collected (₹, GST included)"
-              htmlFor="give-amount"
-              error={errors.amountMinor ?? (paise === null ? "Rupees, like 499 or 499.50" : undefined)}
-              hint="Leave empty or 0 for a free plan."
-            >
-              <Input id="give-amount" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" />
-            </Field>
-            <Field label="Note" htmlFor="give-note" required error={errors.note} hint="How it was paid, or why it is free. Kept with the payment.">
-              <Textarea id="give-note" value={note} maxLength={300} onChange={(e) => setNote(e.target.value)} />
-            </Field>
-          </div>
-          {errors.form ? <p className="mt-3 text-sm text-danger">{errors.form}</p> : null}
-          <div className="mt-5 flex justify-end gap-2">
-            <Button type="button" onClick={onClose} disabled={give.isPending}>
-              Cancel
-            </Button>
-            <Button type="submit" variant="primary" disabled={!ready} loading={give.isPending}>
-              Give plan
-            </Button>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
   );
 }
 

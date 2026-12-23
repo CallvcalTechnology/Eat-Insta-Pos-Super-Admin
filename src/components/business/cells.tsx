@@ -4,16 +4,28 @@
 import { Building2 } from 'lucide-react';
 import { RecordLink } from '@/components/shell/record-link';
 import { Badge } from '@/components/ui/badge';
-import type { BusinessKind, BusinessStatus, BusinessSummary } from '@/lib/api/types';
+import type { BusinessKind, BusinessRef, BusinessStatus, BusinessStatusFilter, BusinessSummary } from '@/lib/api/types';
 import { businessName, KIND_LABEL } from '@/lib/business';
 import { displayText, formatPhone } from '@/lib/format';
 
-export function BusinessStatusBadge({ status }: { status: BusinessStatus }) {
-  if (status === 'ACTIVE') return <Badge tone="success">Active</Badge>;
-  if (status === 'TRIAL') return <Badge tone="info">Trial</Badge>;
-  if (status === 'SUSPENDED') return <Badge tone="warning">Suspended</Badge>;
-  return <Badge tone="neutral">Closed</Badge>;
+const STATE: Record<BusinessStatusFilter, { label: string; tone: 'success' | 'info' | 'warning' | 'neutral' }> = {
+  ACTIVE: { label: 'Active', tone: 'success' },
+  NOT_STARTED: { label: 'Not started', tone: 'neutral' },
+  TRIAL: { label: 'Trial', tone: 'info' },
+  SUSPENDED: { label: 'Suspended', tone: 'warning' },
+  CLOSED: { label: 'Closed', tone: 'neutral' },
+};
+const stateOf = (status: BusinessStatus, notStarted: boolean) => STATE[status === 'ACTIVE' && notStarted ? 'NOT_STARTED' : status];
+
+/** `notStarted`: our admin made it and no phone has used its key yet. */
+export function BusinessStatusBadge({ status, notStarted = false }: { status: BusinessStatus; notStarted?: boolean }) {
+  const { label, tone } = stateOf(status, notStarted);
+  return <Badge tone={tone}>{label}</Badge>;
 }
+
+/** Its state in a word, or null while it is simply active. */
+export const unusualState = (b: Pick<BusinessSummary, 'status' | 'notStarted'>): string | null =>
+  b.status === 'ACTIVE' && !b.notStarted ? null : stateOf(b.status, b.notStarted).label;
 
 export function KindBadge({ kind }: { kind: BusinessKind }) {
   return (
@@ -40,8 +52,21 @@ export function BusinessCell({ business: b }: { business: Pick<BusinessSummary, 
   );
 }
 
-/** The owner, or for an app business nobody has verified yet, its key and number to reach them by. One whose details were erased has none. */
-export function OwnerCell({ business: b }: { business: Pick<BusinessSummary, 'kind' | 'owner' | 'activationKey' | 'contactPhone' | 'detailsErasedAt'> }) {
+/** A business named in another record's table, opening on the tab that matters there. Null: a payment for the one they set up next. */
+export function BusinessRefCell({ business: b, tab }: { business: (Omit<BusinessRef, 'businessKey'> & { businessKey: string | null }) | null; tab?: string }) {
+  if (!b) return <span className="whitespace-nowrap text-fg-muted">Their next business</span>;
+  return (
+    <>
+      <RecordLink href={`/businesses/${b.id}${tab ? `?tab=${tab}` : ''}`} className="block truncate font-semibold">
+        {businessName(b)}
+      </RecordLink>
+      {b.businessKey ? <span className="font-mono text-[10.5px] text-fg-subtle">{b.businessKey}</span> : null}
+    </>
+  );
+}
+
+/** The owner, "Not verified" until they sign in on it; for an app business without one, its key and number to reach them by. One whose details were erased has none. */
+export function OwnerCell({ business: b }: { business: Pick<BusinessSummary, 'kind' | 'owner' | 'ownerVerified' | 'activationKey' | 'contactPhone' | 'detailsErasedAt'> }) {
   if (!b.owner && b.kind === 'WEB') return <span className="text-fg-muted">No owner</span>;
   if (!b.owner && b.detailsErasedAt) return <span className="text-fg-muted">Details erased</span>;
   if (!b.owner) {
@@ -55,9 +80,17 @@ export function OwnerCell({ business: b }: { business: Pick<BusinessSummary, 'ki
   }
   return (
     <div className="min-w-0">
-      <RecordLink href={`/users/${b.owner.userId}`} className="block truncate font-semibold">
-        {displayText(b.owner.name)}
-      </RecordLink>
+      <div className="flex items-center gap-1.5">
+        <RecordLink href={`/users/${b.owner.userId}`} className="truncate font-semibold">
+          {displayText(b.owner.name)}
+        </RecordLink>
+        {b.ownerVerified ? null : (
+          // Inside the name's own line, so the row stays as tall as the others.
+          <Badge tone="neutral" className="-my-1 shrink-0">
+            Not verified
+          </Badge>
+        )}
+      </div>
       {b.owner.email ? <p className="truncate text-[10.5px] text-fg-muted">{displayText(b.owner.email)}</p> : null}
       {b.owner.phone ? <p className="truncate text-[10.5px] text-fg-muted">{formatPhone(b.owner.phone)}</p> : null}
     </div>

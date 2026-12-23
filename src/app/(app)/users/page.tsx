@@ -308,7 +308,7 @@ export default function UsersPage() {
       {adding ? (
         <AddUserDrawer
           onClose={() => setAdding(false)}
-          onAdded={(u) => router.push(`/users/${u.id}?tab=key`)}
+          onAdded={(u) => router.push(`/users/${u.id}?tab=businesses`)}
         />
       ) : null}
     </>

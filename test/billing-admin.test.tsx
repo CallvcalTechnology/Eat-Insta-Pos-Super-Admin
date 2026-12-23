@@ -42,6 +42,7 @@ beforeEach(() => {
   );
 });
 
+const SHOP = { id: "b1", name: "Asha Sweets", businessKey: "EB-0000-0001" };
 const period = (over: object = {}) => ({
   id: "per1",
   paymentId: "p1",
@@ -54,6 +55,7 @@ const period = (over: object = {}) => ({
   revokedReason: null,
   originalEndsAt: null,
   state: "RUNNING",
+  business: SHOP,
   ...over,
 });
 
@@ -81,6 +83,7 @@ const payment = (over: object = {}) => ({
   adminNote: null,
   playReport: null,
   user: { id: "u1", name: "Asha Rao", email: "asha@example.com", billing: "IN_APP" },
+  business: SHOP,
   paidPeriod: period(),
   can: { recheck: false, refund: true, refundableMinor: 49_900 },
   ...over,
@@ -114,9 +117,11 @@ describe("one payment", () => {
   });
 });
 
+const ACCESS = { tier: "CLOUD", offlineForLife: false, cloudUntil: "2027-01-01T06:30:00.000Z" };
 const account = (over: object = {}) => ({
   user: { id: "u1", name: "Asha Rao", email: "asha@example.com", billing: "IN_APP", deleted: false },
-  access: { tier: "CLOUD", offlineForLife: false, cloudUntil: "2027-01-01T06:30:00.000Z" },
+  access: ACCESS,
+  businesses: [{ ...SHOP, status: "ACTIVE", notStarted: false, access: ACCESS }],
   periods: [period()],
   payments: [{ ...payment(), adminNote: null, recordedByName: null }],
   ...over,
@@ -139,7 +144,8 @@ describe("an account's plan", () => {
     await waitFor(() => expect(calls.find((c) => c.method === "POST")).toBeDefined());
     const sent = calls.find((c) => c.method === "POST")!;
     expect(sent.path).toBe("/v1/platform/subscriptions/u1/give");
-    expect(sent.body).toEqual({ planId: "pl1", period: "YEAR", amountMinor: 499_000, note: "Paid by bank transfer" });
+    // Their only business is chosen for you.
+    expect(sent.body).toEqual({ businessId: SHOP.id, planId: "pl1", period: "YEAR", amountMinor: 499_000, note: "Paid by bank transfer" });
   });
 
   it("revokes a period with a reason", async () => {

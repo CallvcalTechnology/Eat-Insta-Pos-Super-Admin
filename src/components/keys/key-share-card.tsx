@@ -13,6 +13,7 @@
 import * as React from 'react';
 import { Copy, Download, MessageCircle } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { SectionCard } from '@/components/frame/detail-page';
 import { KeyQr, downloadQr, drawQr } from '@/components/keys/key-qr';
 import { shareMessage, whatsAppLink } from '@/lib/share-message';
@@ -69,6 +70,22 @@ export function KeyShareCard({ keyDetail }: { keyDetail: KeyDetail }) {
               : 'No phone on this key: WhatsApp asks whom to send it to.'}{' '}
             Show the QR on this screen to scan it in person.
           </p>
+        </div>
+      </div>
+    </SectionCard>
+  );
+}
+
+/** Grey blocks where the QR, the message and its buttons go. */
+export function SkeletonKeyShare() {
+  return (
+    <SectionCard title="Share this key">
+      <div className="grid gap-6 md:grid-cols-[13.5rem_1fr]">
+        <Skeleton className="aspect-square w-full max-w-[13.5rem]" />
+        <div className="min-w-0 space-y-3">
+          <Skeleton className="h-[142px] w-full" />
+          <Skeleton className="h-8 w-[26rem] max-w-full" />
+          <Skeleton className="h-3.5 w-[22rem] max-w-full" />
         </div>
       </div>
     </SectionCard>

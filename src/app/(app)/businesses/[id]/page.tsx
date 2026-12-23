@@ -1,22 +1,27 @@
 'use client';
 
 // One business (Callvcal's TenantDetailPage), made in the app or on the web: what we know about it, its
-// owner, devices, sales, backups, people and outlets, and what admins did to it. Each kind shows the tabs
+// owner, activation key, plan, devices, sales, backups, people and outlets, and what admins did to it. Each kind shows the tabs
 // it has something for. The open tab is in the address, so a refresh or a shared link reopens it.
 
 import * as React from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { Ban, Power, RotateCcw, Trash2 } from 'lucide-react';
+import { unusualState } from '@/components/business/cells';
 import { MembersTable } from '@/components/business/members-table';
 import { ActivityTab } from '@/components/business/record/activity-tab';
 import { BackupsTab } from '@/components/business/record/backups-tab';
 import { DevicesTab } from '@/components/business/record/devices-tab';
+import { KeyTab } from '@/components/business/record/key-tab';
 import { OutletsTab } from '@/components/business/record/outlets-tab';
 import { OverviewTab } from '@/components/business/record/overview-tab';
 import { SalesTab } from '@/components/business/record/sales-tab';
+import { SubscriptionTab } from '@/components/business/record/subscription-tab';
 import { BusinessStatusDialog, type BusinessDialog } from '@/components/business/status-dialogs';
 import { DetailPage } from '@/components/frame/detail-page';
 import { SkeletonFacts, SkeletonMetrics } from '@/components/frame/skeletons';
+import { SkeletonKeyShare } from '@/components/keys/key-share-card';
+import { SkeletonPlan } from '@/components/subscriptions/account-plan';
 import { Button } from '@/components/ui/button';
 import { LoadingState } from '@/components/ui/states';
 import type { BusinessDetail, BusinessKind } from '@/lib/api/types';
@@ -26,6 +31,8 @@ import { useBusiness, useBusinessStatus } from '@/lib/hooks/business-management'
 
 const TABS = [
   { id: 'overview', label: 'Overview', kinds: ['APP', 'WEB'] },
+  { id: 'key', label: 'Activation key', kinds: ['APP'] },
+  { id: 'subscription', label: 'Subscription', kinds: ['APP'] },
   { id: 'devices', label: 'Devices', kinds: ['APP'] },
   { id: 'sales', label: 'Sales', kinds: ['APP'] },
   { id: 'backups', label: 'Backups & PIN', kinds: ['APP'] },
@@ -53,7 +60,7 @@ function BusinessView() {
   const [dialog, setDialog] = React.useState<BusinessDialog | null>(null);
   const tabs = b ? tabsOf(b.kind) : [];
   const tab = tabs.find((t) => t.id === wanted)?.id ?? 'overview';
-  const under = b ? [b.owner ? displayText(b.owner.name) : null, b.place ? displayText(b.place) : null, b.name.trim() ? b.businessKey : null].filter(Boolean).join(' · ') : '';
+  const under = b ? [unusualState(b), b.owner ? displayText(b.owner.name) : null, b.place ? displayText(b.place) : null, b.name.trim() ? b.businessKey : null].filter(Boolean).join(' · ') : '';
 
   return (
     <DetailPage
@@ -63,10 +70,19 @@ function BusinessView() {
       query={query}
       loadingLabel="Loading the business…"
       skeleton={
-        <>
-          <SkeletonMetrics />
-          <SkeletonFacts rows={14} />
-        </>
+        wanted === 'key' ? (
+          <>
+            <SkeletonKeyShare />
+            <SkeletonFacts rows={6} action="sm" />
+          </>
+        ) : wanted === 'subscription' ? (
+          <SkeletonPlan />
+        ) : (
+          <>
+            <SkeletonMetrics />
+            <SkeletonFacts rows={14} />
+          </>
+        )
       }
       tabs={{
         label: 'Business',
@@ -77,6 +93,8 @@ function BusinessView() {
       {b ? (
         <>
           {tab === 'overview' ? <OverviewTab business={b} /> : null}
+          {tab === 'key' ? <KeyTab business={b} onAsk={setDialog} /> : null}
+          {tab === 'subscription' ? <SubscriptionTab business={b} /> : null}
           {tab === 'devices' && b.app ? <DevicesTab devices={b.app.deviceList} total={b.devices ?? 0} /> : null}
           {tab === 'sales' ? <SalesTab business={b} /> : null}
           {tab === 'backups' && b.app ? <BackupsTab id={b.id} app={b.app} hasOwner={b.owner !== null} /> : null}

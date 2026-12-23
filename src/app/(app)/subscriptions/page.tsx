@@ -9,11 +9,17 @@ import { RecordLink } from "@/components/shell/record-link";
 import { TierBadge } from "@/components/subscriptions/cells";
 import { Badge } from "@/components/ui/badge";
 import { Table, TD, TH, THead, TR } from "@/components/ui/table";
-import { rupees } from "@/lib/analytics/format";
-import type { SubscriptionStatusFilter } from "@/lib/api/types";
+import { plural, rupees } from "@/lib/analytics/format";
+import type { SubscriptionRow, SubscriptionStatusFilter } from "@/lib/api/types";
 import { displayText, formatCount, formatDate, relativeTime } from "@/lib/format";
 import { useListState } from "@/lib/hooks/list-state";
 import { useSubscriptions } from "@/lib/hooks/subscriptions";
+
+/** Billed by hand, an account is allowed everything: nothing to count. */
+function covered(s: SubscriptionRow): string | null {
+  if (s.user.billing === "MANUAL") return null;
+  return s.businesses === 0 ? "No business yet" : `${formatCount(s.coveredBusinesses)} of ${plural(s.businesses, "business", "businesses")}`;
+}
 
 export default function SubscriptionsPage() {
   const list = useListState();
@@ -82,6 +88,7 @@ export default function SubscriptionsPage() {
                 <TD>
                   <TierBadge tier={s.tier} />
                   {s.lifetime && s.tier === "CLOUD" ? <span className="block text-[12px] text-fg-muted">and one-time</span> : null}
+                  {covered(s) ? <span className="block text-[12px] text-fg-muted">{covered(s)}</span> : null}
                   {s.user.billing === "MANUAL" ? <Badge tone="info">Manual billing</Badge> : null}
                 </TD>
                 <TD className="whitespace-nowrap text-[12px]">

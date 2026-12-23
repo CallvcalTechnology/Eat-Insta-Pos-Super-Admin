@@ -70,6 +70,7 @@ const summary = (over: Partial<KeySummary> = {}): KeySummary => ({
   activeRestaurants: 1,
   lastCheckInAt: null,
   user: null,
+  business: null,
   ...over,
 });
 const detail = (over: Partial<KeyDetail> = {}): KeyDetail => ({ ...summary(), token: TOKEN, ...over });
@@ -185,7 +186,7 @@ describe('adding a user makes their key (O3)', () => {
     expect(push).not.toHaveBeenCalled();
   });
 
-  it("an added user opens on their key; the key's page shows the QR and the message", async () => {
+  it("an added user opens on their businesses, where the key waits; the key's page shows the QR and the message", async () => {
     const user = userEvent.setup();
     const made = detail({ id: 'k0000000-0000-7000-8000-00000000000a', label: 'W2 Test', note: 'Pilot' });
     const account = { id: 'u0000000-0000-7000-8000-00000000000a', name: 'W2 Test' };
@@ -200,7 +201,7 @@ describe('adding a user makes their key (O3)', () => {
     await user.type(within(drawer).getByLabelText(/^Note/), 'Pilot');
     await user.click(within(drawer).getByRole('button', { name: 'Add user' }));
 
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/users/${account.id}?tab=key`));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/users/${account.id}?tab=businesses`));
     expect(calls.find((c) => c.method === 'POST')!.body).toEqual({ name: 'W2 Test', email: 'owner@example.com', phone: '9999900001', note: 'Pilot' });
     unmount();
 

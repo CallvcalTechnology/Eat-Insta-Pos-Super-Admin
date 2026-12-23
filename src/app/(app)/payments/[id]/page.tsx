@@ -8,6 +8,7 @@
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { RefreshCw, Undo2 } from "lucide-react";
+import { BusinessRefCell } from "@/components/business/cells";
 import { DetailPage, Facts, SectionCard } from "@/components/frame/detail-page";
 import { RecordLink } from "@/components/shell/record-link";
 import { useShell } from "@/components/shell/shell-context";
@@ -72,6 +73,7 @@ export default function PaymentPage() {
                   ),
                   hint: displayText(p.user.email),
                 },
+                { label: "Business", value: <BusinessRefCell business={p.business} tab="subscription" /> },
                 { label: "Plan", value: `${displayText(p.planName)} · ${periodLabel(p.period)}` },
                 {
                   label: "Amount",

@@ -5,6 +5,7 @@ import { MetricBand } from '@/components/frame/metric-card';
 import { Card, CardBody, CardToolbar } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
+import { cn } from '@/lib/utils';
 
 const bar = (seed: number) => ({ width: `${58 + ((seed * 23) % 34)}%` });
 
@@ -86,12 +87,13 @@ export function SkeletonMetrics({ count = 4 }: { count?: 3 | 4 }) {
   );
 }
 
-/** A titled card of label and value rows, as SectionCard and Facts draw them. */
-export function SkeletonFacts({ rows }: { rows: number }) {
+/** A titled card of label and value rows, as SectionCard and Facts draw them. `action`: the size of the buttons in its title row. */
+export function SkeletonFacts({ rows, action }: { rows: number; action?: 'sm' | 'md' }) {
   return (
     <Card className="overflow-hidden">
       <CardToolbar>
         <Skeleton className="h-[21px] w-32" />
+        {action ? <Skeleton className={cn('ml-auto w-28 rounded-[10px]', action === 'sm' ? 'h-8' : 'h-9')} /> : null}
       </CardToolbar>
       <CardBody>
         <div className="grid gap-x-6 gap-y-3 sm:grid-cols-[13rem_1fr]">

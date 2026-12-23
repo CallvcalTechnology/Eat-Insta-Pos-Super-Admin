@@ -6,6 +6,7 @@
 // |--------------------------|-----------------------------------------|
 // | Active key               | Active (success)                        |
 // | Revoked key              | Revoked (danger)                        |
+// | Its business is suspended or closed | Deactivated (warning)        |
 // | Verified                 | Verified · Google / Verified · phone (success) |
 // | Not verified             | Not verified (neutral)                  |
 // | Clock skew over 600 s    | Clock off <n> d/h/min (warning)         |
@@ -58,8 +59,10 @@ import type {
   Verification,
 } from '@/lib/api/types';
 
-export function KeyStatusBadge({ status }: { status: KeyStatus }) {
-  return status === 'REVOKED' ? <Badge tone="danger">Revoked</Badge> : <Badge tone="success">Active</Badge>;
+/** `deactivated`: the key's business is suspended or closed; reactivating that activates the key again. */
+export function KeyStatusBadge({ status, deactivated = false }: { status: KeyStatus; deactivated?: boolean }) {
+  if (status === 'REVOKED') return <Badge tone="danger">Revoked</Badge>;
+  return deactivated ? <Badge tone="warning">Deactivated</Badge> : <Badge tone="success">Active</Badge>;
 }
 
 export function VerificationBadge({ verification }: { verification: Verification }) {

@@ -7,6 +7,7 @@ import * as React from 'react';
 import { useParams } from 'next/navigation';
 import { Ban } from 'lucide-react';
 import { DetailPage, Facts, SectionCard } from '@/components/frame/detail-page';
+import { BusinessRefCell } from '@/components/business/cells';
 import { KeyShareCard } from '@/components/keys/key-share-card';
 import { RevokeKeyDialog } from '@/components/keys/revoke-key-dialog';
 import { KeyStatusBadge, RestaurantsBadge } from '@/components/status/badges';
@@ -55,14 +56,18 @@ function KeyView() {
     >
       {key ? (
         <>
-          {key.status === 'ACTIVE' ? (
+          {key.status === 'ACTIVE' && !key.business?.held ? (
             <KeyShareCard keyDetail={key} />
           ) : (
             <SectionCard title="Share this key" flush>
-              <EmptyState
-                title="A revoked key is not shared"
-                description="It cannot sign up a new install. Make a new key for this store if it needs one."
-              />
+              {key.status === 'ACTIVE' ? (
+                <EmptyState title="A deactivated key is not shared" description="No phone can be set up with it until its business is open again." />
+              ) : (
+                <EmptyState
+                  title="A revoked key is not shared"
+                  description="It cannot sign up a new install. Make a new key for this store if it needs one."
+                />
+              )}
             </SectionCard>
           )}
           <KeyFacts keyDetail={key} />
@@ -79,10 +84,11 @@ function KeyFacts({ keyDetail: k }: { keyDetail: KeyDetail }) {
     <SectionCard title="This key">
       <Facts
         rows={[
-          { label: 'Status', value: <KeyStatusBadge status={k.status} /> },
+          { label: 'Status', value: <KeyStatusBadge status={k.status} deactivated={k.business?.held} /> },
           ...(k.status === 'REVOKED'
             ? [{ label: 'Revoked on', value: `${formatDateTime(k.revokedAt)}${k.revokedReason ? ` · ${displayText(k.revokedReason)}` : ''}` }]
             : []),
+          { label: 'Business', value: k.business ? <BusinessRefCell business={k.business} tab="key" /> : 'None yet: it waits for its owner’s next business' },
           { label: 'For', value: displayText(k.label) },
           { label: "Owner's phone", value: formatPhone(k.phone) },
           { label: 'Note', value: displayText(k.note) },

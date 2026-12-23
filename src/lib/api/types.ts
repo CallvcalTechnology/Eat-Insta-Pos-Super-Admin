@@ -457,6 +457,8 @@ export interface SystemHealth {
 // ── businesses (pos-backend business-list.read.ts, business-detail.read.ts) ──
 
 export type BusinessStatus = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
+/** NOT_STARTED: an active one our admin made that no phone has started; ACTIVE leaves those out. */
+export type BusinessStatusFilter = BusinessStatus | 'NOT_STARTED';
 /** Made in the Eatinsta IQ app, or on the web. */
 export type BusinessKind = 'APP' | 'WEB';
 
@@ -470,14 +472,14 @@ export interface BusinessSummary {
   statusChangedAt: string | null;
   statusChangedBy: string | null;
   createdAt: string;
-  /** Null for an app business nobody has verified yet. */
+  /** App: whoever signed in on it, or until then the user of its key (`ownerVerified`). */
   owner: { userId: string; name: string; email: string | null; phone: string | null } | null;
   contactPhone: string | null;
   type: { category: string; type: string } | null;
   place: string | null;
   /** App: "EB-XXXX-XXXX". */
   businessKey: string | null;
-  /** App: the key its latest phone checked in with. */
+  /** App: its own key (pos-backend D81), else the one its latest phone checked in with. */
   activationKey: { id: string; shortName: string; status: KeyStatus } | null;
   /** App: the devices that checked in with it. */
   devices: number | null;
@@ -490,6 +492,10 @@ export interface BusinessSummary {
   last30: { bills: number; netMinor: number };
   lastActiveAt: string | null;
   detailsErasedAt: string | null;
+  /** App: our admin made it, and no phone has used its key yet. */
+  notStarted: boolean;
+  /** Its owner has signed in on it; always so on the web. */
+  ownerVerified: boolean;
 }
 
 export interface BusinessDevice {
@@ -560,11 +566,30 @@ export interface WebBusinessPart {
 
 export interface AccountPlanView {
   planName: string | null;
+  /** Null with status ACTIVE: for life. */
   endsAt: string | null;
   status: 'ACTIVE' | 'EXPIRED' | 'NONE' | 'MANUAL';
 }
 
+/** Create business (pos-backend D81): an app business for a user we have or a new owner, with its key. */
+export interface BusinessCreate {
+  owner: { userId: string } | { name: string; email: string };
+  name: string;
+  /** A sub-type's code (BusinessTypeRow.code). */
+  type?: string;
+  phone?: string;
+  note?: string;
+}
+
 export interface BusinessDetail extends BusinessSummary {
+  /** App: its ACTIVE key; `token` only for admins who may see keys. Deactivated while the business is suspended or closed. */
+  key: ShownKey | null;
+  /** App: the keys it had before, newest first. */
+  earlierKeys: KeySummary[];
+  /** App: the business its key and payments moved to, while it has no other key. */
+  keyMovedTo: { id: string; name: string; at: string | null } | null;
+  /** App: its own plan; null without an owner. */
+  subscription: AccountPlanView | null;
   ownerAccount: { signsInWith: SignInProvider[]; signupPlace: IpPlace | null; lastLoginAt: string | null; createdAt: string; plan: AccountPlanView } | null;
   activity: AuditEntry[];
   app: AppBusinessPart | null;
@@ -574,7 +599,7 @@ export interface BusinessDetail extends BusinessSummary {
 export interface BusinessQuery {
   q?: string;
   /** Left out: every business that is not closed. */
-  status?: BusinessStatus;
+  status?: BusinessStatusFilter;
   categoryId?: string;
   kind?: BusinessKind;
   verified?: boolean;
@@ -635,7 +660,8 @@ export interface BusinessTypeRow {
 }
 
 export interface BusinessCategory extends BusinessTypeRow {
-  types: BusinessTypeRow[];
+  /** `inApp`: the app has it too, so an app business can be one. */
+  types: Array<BusinessTypeRow & { inApp: boolean }>;
 }
 
 export interface BusinessTypeSave {
@@ -674,11 +700,15 @@ export interface UserSummary {
   /** Someone has signed in to it. An account we added is not, until its owner's first Google sign-in. */
   claimed: boolean;
   keyShortName: string | null;
+  /** Their ACTIVE keys: one for each app business, and one that may wait for their next. */
+  keyCount: number;
 }
 
 export interface UserDetail extends UserSummary {
-  /** The ACTIVE key; `token` only for admins who may see keys. */
-  key: (Omit<KeyDetail, 'token'> & { token?: string }) | null;
+  /** The key that waits for their next business, and what was paid for that one already. */
+  waitingKey: ShownKey | null;
+  waitingPlan: AccountPlanView | null;
+  /** The plan that lasts longest, whichever business it is for. */
   subscription: AccountPlanView;
   payments: Payment[];
   /** Every business of theirs, those they left included. */
@@ -688,6 +718,10 @@ export interface UserDetail extends UserSummary {
     kind: BusinessKind;
     status: BusinessStatus;
     businessKey: string | null;
+    /** App only, as the three below: made by our admin and not started, its key, its plan. */
+    notStarted: boolean;
+    key: { id: string; shortName: string } | null;
+    plan: AccountPlanView | null;
     roles: string[];
     membership: 'ACTIVE' | 'SUSPENDED' | 'LEFT';
     since: string;
@@ -774,12 +808,16 @@ export interface KeySummary {
   lastCheckInAt: string | null;
   /** The account the key belongs to (O3); null for a key made before O3 that has none yet. */
   user: { id: string; name: string; email: string | null } | null;
+  /** The business it is for (pos-backend D81); null while it waits for its user's next one. `held`: suspended or closed, so the key is deactivated. */
+  business: { id: string; name: string; businessKey: string; held: boolean; started: boolean } | null;
 }
 
 export interface KeyDetail extends KeySummary {
   /** The canonical key text, "EIK1" + 138 symbols. */
   token: string;
 }
+/** A key on a business's or a user's page: its text only for admins who may see keys. */
+export type ShownKey = Omit<KeyDetail, 'token'> & { token?: string };
 
 /** Add user (O3): the person, and the store's contact number for the WhatsApp link. */
 export interface UserAdd {
@@ -873,8 +911,17 @@ export interface PlayReport {
   refundReportedMinor: number | null;
 }
 
+/** The app business a payment or a plan is for (pos-backend D81). */
+export interface BusinessRef {
+  id: string;
+  name: string;
+  businessKey: string;
+}
+
 export interface PaymentRow extends Payment {
   user: { id: string; name: string; email: string | null };
+  /** Null: for their next business. */
+  business: BusinessRef | null;
 }
 
 export interface PaymentQuery {
@@ -1041,7 +1088,8 @@ export interface KeyRevoke {
 export interface InstallSummary {
   id: string;
   appInstallId: string;
-  key: { id: string; shortName: string; status: KeyStatus };
+  /** `deactivated`: its business is suspended or closed. */
+  key: { id: string; shortName: string; status: KeyStatus; deactivated: boolean };
   restaurantId: string | null;
   restaurantName: string | null;
   ownerPhone: string | null;
@@ -1822,6 +1870,9 @@ export interface SubscriptionRow {
   lifetime: boolean;
   cloudUntil: string | null;
   tier: PlanTier;
+  /** Their app businesses that are not closed, and how many of those a plan covers now. */
+  businesses: number;
+  coveredBusinesses: number;
   latestPlan: string | null;
   paidMinor: number;
   refundedMinor: number;
@@ -1831,17 +1882,31 @@ export interface SubscriptionRow {
 
 export type SubscriptionStatusFilter = 'CLOUD' | 'EXPIRING' | 'LIFETIME' | 'LAPSED';
 
+/** What the app is told it may open. */
+export interface PlanAccess {
+  tier: PlanTier;
+  offlineForLife: boolean;
+  cloudUntil: string | null;
+  unpaidLocks?: LockablePage[];
+}
+
+/** An account's plans, or those of one of its businesses (`?business=`). */
 export interface AccountSubscription {
   user: { id: string; name: string; email: string | null; billing: BillingMode; deleted: boolean };
-  /** What the app is told now. */
-  access: { tier: PlanTier; offlineForLife: boolean; cloudUntil: string | null; unpaidLocks?: LockablePage[] };
-  /** The pages locked for this account now: the unpaid locks while it is Free, else none (D74). */
+  /** What that business is allowed now; for the whole account, the most any of them is. */
+  access: PlanAccess;
+  /** Every app business of theirs, the one used last first. */
+  businesses: (BusinessRef & { status: BusinessStatus; notStarted: boolean; access: PlanAccess })[];
+  /** The pages locked now: the unpaid locks while it is Free, else none (D74). */
   lockedPages?: LockablePage[];
-  periods: PeriodView[];
+  /** `business` null: for their next one. */
+  periods: (PeriodView & { business: BusinessRef | null })[];
   payments: (PaymentRow & { adminNote: string | null; recordedByName: string | null })[];
 }
 
 export interface GivePlanInput {
+  /** One of their businesses; null for their next one. */
+  businessId: string | null;
   planId: string;
   period: PlanPeriod;
   amountMinor: number;

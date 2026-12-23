@@ -11,6 +11,7 @@ import type {
   BillingMode,
   UserAdd,
   BusinessChange,
+  BusinessCreate,
   BusinessDetail,
   BusinessQuery,
   BusinessTypeSave,
@@ -88,6 +89,18 @@ export function useActiveBusinesses(q: { range: ActivityRange; by: 'bills' | 'ch
 export const useBusiness = (id: string) =>
   useQuery({ queryKey: ['businesses', 'detail', id], queryFn: () => platformApi.businesses.get(id), enabled: Boolean(id) });
 
+/** Create business (pos-backend D81): errors stay with the drawer's fields, so no toast here. */
+export function useCreateBusiness() {
+  const refresh = useRefresh('businesses', 'users', 'keys');
+  return useMutation({
+    mutationFn: (body: BusinessCreate) => platformApi.businesses.create(body),
+    onSuccess: (_made, { name }) => {
+      refresh();
+      toast.success(`${name} created with its activation key`);
+    },
+  });
+}
+
 const BUSINESS_DONE: Record<BusinessChange, string> = {
   SUSPEND: 'suspended',
   REACTIVATE: 'reactivated',
@@ -130,6 +143,24 @@ export const useOpenPinReset = (id: string) =>
   useBusinessAction(id, (reason: string) => platformApi.businesses.openPinReset(id, reason), 'PIN reset opened for 24 hours');
 export const useCancelPinReset = (id: string) =>
   useBusinessAction(id, (ticketId: string) => platformApi.businesses.cancelPinReset(id, ticketId), 'PIN reset cancelled');
+/** Errors stay with the dialog, beside its reason. */
+export function useReplaceBusinessKey(id: string) {
+  const qc = useQueryClient();
+  const refresh = useRefresh('businesses', 'users', 'keys');
+  return useMutation({
+    mutationFn: (reason: string) => platformApi.businesses.replaceKey(id, reason),
+    onSuccess: (b) => {
+      qc.setQueryData(['businesses', 'detail', id], b);
+      refresh();
+      toast.success(`New key ${b.key?.shortName ?? ''} made`);
+    },
+  });
+}
+/** Its key, and what was paid for it, from the business they moved to. */
+export function useBringKeyBack(id: string) {
+  const plans = useRefresh('account-subscription', 'keys');
+  return useBusinessAction(id, () => platformApi.businesses.bringKeyBack(id).finally(plans), 'The key is back');
+}
 export const useEraseBusinessDetails = (id: string) => useBusinessAction(id, () => platformApi.businesses.eraseDetails(id), 'Business details erased');
 
 export function useMembers(id: string, q: { q?: string; removed: boolean; page: number; limit: number }) {
@@ -256,7 +287,7 @@ export function useSetUserEmail() {
 }
 
 export function useSetBilling() {
-  const refresh = useRefresh('users');
+  const refresh = useRefresh('users', 'businesses', 'account-subscription');
   return useMutation({
     mutationFn: ({ id, billing }: { id: string; billing: BillingMode }) => platformApi.users.setBilling(id, billing),
     onSuccess: (u) => {
@@ -267,13 +298,14 @@ export function useSetBilling() {
   });
 }
 
-export function useReplaceKey() {
+/** The key that waits for a user's next business. Errors stay with the dialog, beside its reason. */
+export function useReplaceKey(userId: string) {
   const refresh = useRefresh('users', 'keys');
   return useMutation({
-    mutationFn: ({ id, reason }: { id: string; reason: string }) => platformApi.users.replaceKey(id, reason),
+    mutationFn: (reason: string) => platformApi.users.replaceKey(userId, reason),
     onSuccess: (u) => {
       refresh();
-      toast.success(`New key ${u.key?.shortName ?? ''} made; the old one is revoked`);
+      toast.success(`New key ${u.waitingKey?.shortName ?? ''} made; the old one is revoked`);
     },
   });
 }

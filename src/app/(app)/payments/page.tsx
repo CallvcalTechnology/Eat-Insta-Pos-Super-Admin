@@ -7,6 +7,7 @@
 
 import * as React from "react";
 import { CircleDollarSign, Hourglass, RotateCcw, Users } from "lucide-react";
+import { BusinessRefCell } from "@/components/business/cells";
 import { MetricBand, MetricCard } from "@/components/frame/metric-card";
 import { rupeesWhole } from "@/lib/analytics/format";
 import { ListPage } from "@/components/frame/list-page";
@@ -66,7 +67,7 @@ export default function PaymentsPage() {
       search={{
         value: list.search,
         onChange: list.setSearch,
-        placeholder: "Search owner, email, Razorpay or store id…",
+        placeholder: "Owner, business, email, ID…",
         label: "Search payments",
       }}
       filters={[
@@ -114,6 +115,7 @@ export default function PaymentsPage() {
           <tr>
             <TH>Date</TH>
             <TH>Owner</TH>
+            <TH className="hidden md:table-cell">Business</TH>
             <TH>Plan</TH>
             <TH align="right">Amount</TH>
             <TH>Status</TH>
@@ -141,6 +143,9 @@ export default function PaymentsPage() {
                   <span className="block truncate text-[12px] text-fg-muted">
                     {displayText(p.user.email)}
                   </span>
+                </TD>
+                <TD className="hidden max-w-52 md:table-cell">
+                  <BusinessRefCell business={p.business} tab="subscription" />
                 </TD>
                 <TD>
                   {displayText(p.planName)} · {periodLabel(p.period)}

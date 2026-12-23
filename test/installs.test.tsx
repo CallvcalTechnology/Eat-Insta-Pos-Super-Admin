@@ -31,7 +31,7 @@ const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
 const install = (over: Partial<InstallSummary> = {}): InstallSummary => ({
   id: 'i0000000-0000-7000-8000-000000000001',
   appInstallId: '6f1c2e3a-4b5d-4e6f-8a7b-9c0d1e2f3a4b',
-  key: { id: KEY_A, shortName: 'EIK-008J', status: 'ACTIVE' },
+  key: { id: KEY_A, shortName: 'EIK-008J', status: 'ACTIVE', deactivated: false },
   restaurantId: '0193a111-0000-7000-8000-000000000001',
   restaurantName: 'Eatinsta Test',
   ownerPhone: '+919999900001',
@@ -144,7 +144,7 @@ describe('the installs table', () => {
         install(),
         install({
           id: 'i2',
-          key: { id: KEY_B, shortName: 'EIK-K2QM', status: 'REVOKED' },
+          key: { id: KEY_B, shortName: 'EIK-K2QM', status: 'REVOKED', deactivated: false },
           restaurantName: 'Zest Cafe',
           ownerPhone: '+919900011122',
           verification: 'GOOGLE',
@@ -378,6 +378,7 @@ describe("a key's page", () => {
       activeRestaurants: 1,
       lastCheckInAt: null,
       user: null,
+      business: null,
       token: 'EIK1040G04926D25ASKQH2CTNEYCVQQFYTRE1R015H1DSBYDV24C94146G1C7024JZV6M82CKE0T4C818YCZX3H0TNP4ZRFDZZCQTD9X9RN3MACN62X42V9EM0KYY6B9ZXPYNA75KPAN14',
     };
     params = { id: KEY_A };

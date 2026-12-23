@@ -222,7 +222,7 @@ export function useSavePageLocks() {
 function useRefreshMoney() {
   const qc = useQueryClient();
   return () => {
-    for (const key of ["payments", "payment", "payment-totals", "subscriptions", "account-subscription", "user", "events", "audit"])
+    for (const key of ["payments", "payment", "payment-totals", "subscriptions", "account-subscription", "users", "businesses", "events", "audit"])
       void qc.invalidateQueries({ queryKey: [key] });
   };
 }
@@ -289,11 +289,11 @@ export const useSubscriptions = (q: {
     placeholderData: keepPreviousData,
   });
 
-export const useAccountSubscription = (userId: string, enabled = true) =>
+/** All of an account's plans, or one of its businesses'. */
+export const useAccountSubscription = (userId: string, business?: string) =>
   useQuery({
-    queryKey: ["account-subscription", userId],
-    queryFn: () => platformApi.subscriptions.get(userId),
-    enabled,
+    queryKey: ["account-subscription", userId, business],
+    queryFn: () => platformApi.subscriptions.get(userId, business),
   });
 
 /** Errors stay with the dialog's fields, so no toast here. */

@@ -10,6 +10,7 @@ import { Facts, SectionCard } from '@/components/frame/detail-page';
 import { MetricBand, MetricCard } from '@/components/frame/metric-card';
 import { GeoCredit, IpPlaceText } from '@/components/geo/ip-place';
 import { RecordLink } from '@/components/shell/record-link';
+import { PlanText } from '@/components/subscriptions/plan-text';
 import { KeyStatusBadge, SalesUploadBadge } from '@/components/status/badges';
 import { signInText } from '@/components/users/cells';
 import { Badge } from '@/components/ui/badge';
@@ -18,8 +19,9 @@ import { ConfirmDialog } from '@/components/ui/confirm';
 import { EmptyState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { rupeesWhole } from '@/lib/analytics/format';
-import type { AccountPlanView, AppBusinessPart, BusinessDetail, WebBusinessPart } from '@/lib/api/types';
-import { displayText, formatCount, formatDate, formatDateTime, formatPhone, relativeTime } from '@/lib/format';
+import type { AppBusinessPart, BusinessDetail, WebBusinessPart } from '@/lib/api/types';
+import { isHeld } from '@/lib/business';
+import { displayText, formatCount, formatDateTime, formatPhone, relativeTime } from '@/lib/format';
 import { useEraseBusinessDetails } from '@/lib/hooks/business-management';
 
 type Row = { label: string; value: React.ReactNode; hint?: React.ReactNode };
@@ -73,12 +75,13 @@ function appRows(b: BusinessDetail, app: AppBusinessPart): Row[] {
           <RecordLink href={`/keys/${b.activationKey.id}`} className="font-mono">
             {b.activationKey.shortName}
           </RecordLink>
-          <KeyStatusBadge status={b.activationKey.status} />
+          <KeyStatusBadge status={b.activationKey.status} deactivated={b.key !== null && isHeld(b)} />
         </span>
       ) : (
         '—'
       ),
     },
+    ...(b.subscription ? [{ label: 'Plan', value: <PlanText plan={b.subscription} /> }] : []),
     { label: 'Sales upload', value: <SalesUploadBadge upload={b.salesUpload ?? 'NONE'} /> },
     { label: 'Last cloud backup', value: b.lastBackupAt ? formatDateTime(b.lastBackupAt) : 'None yet' },
     { label: 'First seen', value: formatDateTime(b.createdAt) },
@@ -116,7 +119,7 @@ function Details({ business: b }: { business: BusinessDetail }) {
             label: 'Status',
             value: (
               <span className="inline-flex flex-wrap items-center gap-2">
-                <BusinessStatusBadge status={b.status} />
+                <BusinessStatusBadge status={b.status} notStarted={b.notStarted} />
                 {b.statusChangedAt ? (
                   <span className="text-xs text-fg-muted">
                     {formatDateTime(b.statusChangedAt)} by {displayText(b.statusChangedBy)}
@@ -168,18 +171,6 @@ function Details({ business: b }: { business: BusinessDetail }) {
   );
 }
 
-function planText(p: AccountPlanView): React.ReactNode {
-  if (p.status === 'MANUAL') return <Badge tone="info">Manual billing</Badge>;
-  if (p.status === 'NONE') return 'No plan';
-  return (
-    <span className="inline-flex flex-wrap items-center gap-2">
-      {displayText(p.planName)}
-      <Badge tone={p.status === 'ACTIVE' ? 'success' : 'warning'}>{p.status === 'ACTIVE' ? 'Active' : 'Expired'}</Badge>
-      <span className="text-xs text-fg-muted">until {formatDate(p.endsAt)}</span>
-    </span>
-  );
-}
-
 function Owner({ business: b }: { business: BusinessDetail }) {
   const account = b.ownerAccount;
   if (!b.owner || !account) {
@@ -199,10 +190,20 @@ function Owner({ business: b }: { business: BusinessDetail }) {
     <SectionCard title="Owner">
       <Facts
         rows={[
-          { label: 'Name', value: <RecordLink href={`/users/${b.owner.userId}`}>{displayText(b.owner.name)}</RecordLink> },
+          {
+            label: 'Name',
+            value: (
+              <span className="inline-flex flex-wrap items-center gap-2">
+                <RecordLink href={`/users/${b.owner.userId}`}>{displayText(b.owner.name)}</RecordLink>
+                {b.ownerVerified ? null : <Badge tone="neutral">Not verified</Badge>}
+              </span>
+            ),
+            hint: b.ownerVerified ? undefined : 'nobody has signed in on its phone yet',
+          },
           { label: 'Email', value: displayText(b.owner.email) },
           { label: 'Signs in with', value: signInText(account.signsInWith) },
-          { label: 'Plan', value: planText(account.plan) },
+          // An app business has a plan of its own, shown with its details.
+          ...(b.kind === 'WEB' ? [{ label: 'Plan', value: <PlanText plan={account.plan} /> }] : []),
           { label: 'Last sign-in', value: formatDateTime(account.lastLoginAt) },
           { label: 'Account since', value: formatDateTime(account.createdAt) },
           {

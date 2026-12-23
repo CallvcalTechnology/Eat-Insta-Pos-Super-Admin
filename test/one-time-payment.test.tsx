@@ -435,11 +435,12 @@ describe("Discount coupons", () => {
 });
 
 describe("Giving the one-time payment by hand", () => {
-  it("is not offered to an account that already holds it for life", async () => {
+  it("is not offered to a business that already has it for life", async () => {
     answers["GET /v1/platform/subscriptions/u2"] = () =>
       ok({
         user: { id: "u2", name: "Asha", email: "asha@example.com", billing: "IN_APP", deleted: false },
         access: { tier: "OFFLINE", offlineForLife: true, cloudUntil: null, unpaidLocks: [] },
+        businesses: [{ id: "b1", name: "Asha Sweets", businessKey: "EB-0000-0001", status: "ACTIVE", notStarted: false, access: { tier: "OFFLINE", offlineForLife: true, cloudUntil: null, unpaidLocks: [] } }],
         lockedPages: [],
         periods: [],
         payments: [],
@@ -450,7 +451,7 @@ describe("Giving the one-time payment by hand", () => {
     renderWithProviders(<AccountPlan userId="u2" />);
     await user.click(await screen.findByRole("button", { name: "Give a plan" }));
     const dialog = await screen.findByRole("dialog", { name: "Give a plan" });
-    expect(await within(dialog).findByText("This account already holds it for life")).toBeInTheDocument();
+    expect(await within(dialog).findByText("This business already has it for life")).toBeInTheDocument();
     await user.type(within(dialog).getByLabelText(/Note/), "Paid in cash");
     expect(within(dialog).getByRole("button", { name: "Give plan" })).toBeDisabled();
   });
@@ -460,6 +461,7 @@ describe("Giving the one-time payment by hand", () => {
       ok({
         user: { id: "u1", name: "Ravi Kumar", email: "ravi@example.com", billing: "IN_APP", deleted: false },
         access: { tier: "FREE", offlineForLife: false, cloudUntil: null, unpaidLocks: [] },
+        businesses: [{ id: "b1", name: "Ravi Stores", businessKey: "EB-0000-0001", status: "ACTIVE", notStarted: false, access: { tier: "FREE", offlineForLife: false, cloudUntil: null, unpaidLocks: [] } }],
         lockedPages: [],
         periods: [],
         payments: [],
@@ -481,7 +483,7 @@ describe("Giving the one-time payment by hand", () => {
     await user.type(within(dialog).getByLabelText(/Note/), "Paid in cash");
     await user.click(within(dialog).getByRole("button", { name: "Give plan" }));
     await waitFor(() =>
-      expect(sent("POST", "/v1/platform/subscriptions/u1/give")[0]?.body).toEqual({ planId: "ot1", period: "LIFETIME", amountMinor: 400_000, note: "Paid in cash" }),
+      expect(sent("POST", "/v1/platform/subscriptions/u1/give")[0]?.body).toEqual({ businessId: "b1", planId: "ot1", period: "LIFETIME", amountMinor: 400_000, note: "Paid in cash" }),
     );
   });
 });

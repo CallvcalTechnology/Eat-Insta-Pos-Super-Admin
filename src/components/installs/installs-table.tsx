@@ -103,7 +103,7 @@ export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
                   >
                     {i.key.shortName}
                   </Link>
-                  {i.key.status === 'REVOKED' ? <KeyStatusBadge status="REVOKED" /> : null}
+                  {i.key.status === 'REVOKED' || i.key.deactivated ? <KeyStatusBadge status={i.key.status} deactivated={i.key.deactivated} /> : null}
                 </span>
               </TD>
               <TD className="hidden whitespace-nowrap tabular text-fg-muted xl:table-cell">{versionText(i)}</TD>

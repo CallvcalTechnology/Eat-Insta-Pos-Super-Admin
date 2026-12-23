@@ -79,6 +79,7 @@ import type {
   AuditQuery,
   BusinessCategory,
   BusinessChange,
+  BusinessCreate,
   BusinessDetail,
   BusinessQuery,
   BusinessSummary,
@@ -287,6 +288,12 @@ export const platformApi = {
     active: (q: { range: ActivityRange; by: 'bills' | 'checkIns'; page?: number; limit?: number }, signal?: AbortSignal) =>
       api.get<ActiveBusinesses>('/v1/platform/businesses/active', { ...q }, signal),
     get: (id: string) => api.get<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}`),
+    /** Needs the keys capability; a new owner needs users too. 409 with `field: 'email'` for somebody we have. */
+    create: (body: BusinessCreate) => api.post<{ id: string }>('/v1/platform/businesses', body),
+    /** App: a new key; the old one stops on every phone. A business without a key gets one. */
+    replaceKey: (id: string, reason: string) => api.post<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/key/replace`, { reason }),
+    /** App: its key and what was paid for it, from the business they moved to. */
+    bringKeyBack: (id: string) => api.post<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/key/bring-back`, {}),
     /** App: an owner PIN reset the phone offers at its next sync, for 24 hours. */
     openPinReset: (id: string, reason?: string) =>
       api.post<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/pin-reset`, { reason: reason || null }),
@@ -353,7 +360,8 @@ export const platformApi = {
   subscriptions: {
     list: (q: { q?: string; status?: SubscriptionStatusFilter; page?: number; limit?: number } = {}, signal?: AbortSignal) =>
       api.get<Paged<SubscriptionRow>>('/v1/platform/subscriptions', { ...q }, signal),
-    get: (userId: string) => api.get<AccountSubscription>(`/v1/platform/subscriptions/${encodeURIComponent(userId)}`),
+    /** All of an account's plans, or one of its businesses'. */
+    get: (userId: string, business?: string) => api.get<AccountSubscription>(`/v1/platform/subscriptions/${encodeURIComponent(userId)}`, { business }),
     give: (userId: string, body: GivePlanInput) =>
       api.post<AccountSubscription>(`/v1/platform/subscriptions/${encodeURIComponent(userId)}/give`, body),
   },

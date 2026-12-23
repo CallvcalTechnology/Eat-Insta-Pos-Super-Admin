@@ -1,7 +1,8 @@
 // Businesses as the server sends them (pos-backend business-list.read.ts, business-detail.read.ts), for
 // every page that shows one.
 
-import type { AppBusinessPart, BusinessDetail, BusinessSummary, WebBusinessPart } from '@/lib/api/types';
+import type { AppBusinessPart, BusinessDetail, BusinessSummary, KeySummary, ShownKey, WebBusinessPart } from '@/lib/api/types';
+import vectors from './fixtures/activation-key-vectors.json';
 
 export const webSummary = (over: Partial<BusinessSummary> = {}): BusinessSummary => ({
   id: 'b1',
@@ -26,6 +27,8 @@ export const webSummary = (over: Partial<BusinessSummary> = {}): BusinessSummary
   last30: { bills: 1234, netMinor: 45600000 },
   lastActiveAt: '2026-12-01T10:00:00.000Z',
   detailsErasedAt: null,
+  notStarted: false,
+  ownerVerified: true,
   ...over,
 });
 
@@ -51,7 +54,7 @@ export const appSummary = (over: Partial<BusinessSummary> = {}): BusinessSummary
 
 /** An app business nobody has signed in on yet. */
 export const unverified = (over: Partial<BusinessSummary> = {}): BusinessSummary =>
-  appSummary({ id: 'a2', name: 'Corner Store', owner: null, contactPhone: '+919833322211', type: null, place: null, businessKey: 'EB-3T8D-W4HN', salesUpload: 'NONE', lastBackupAt: null, last30: { bills: 0, netMinor: 0 }, ...over });
+  appSummary({ id: 'a2', name: 'Corner Store', owner: null, ownerVerified: false, contactPhone: '+919833322211', type: null, place: null, businessKey: 'EB-3T8D-W4HN', salesUpload: 'NONE', lastBackupAt: null, last30: { bills: 0, netMinor: 0 }, ...over });
 
 export const appPart = (over: Partial<AppBusinessPart> = {}): AppBusinessPart => ({
   legalName: 'Nila Foods',
@@ -99,10 +102,36 @@ const ACCOUNT: BusinessDetail['ownerAccount'] = {
   plan: { planName: 'Yearly', endsAt: '2027-11-30T09:00:00.000Z', status: 'ACTIVE' },
 };
 
-export const appDetail = (over: Partial<BusinessDetail> = {}): BusinessDetail => ({ ...appSummary(), ownerAccount: ACCOUNT, activity: [], app: appPart(), web: null, ...over });
+export const keySummary = (over: Partial<KeySummary> = {}): KeySummary => ({
+  id: 'k1',
+  shortName: 'EIK-008J',
+  label: 'Cafe Nila',
+  phone: '+919844455566',
+  note: null,
+  status: 'ACTIVE',
+  origin: 'ADMIN',
+  issuedAt: '2026-11-30T09:00:00.000Z',
+  revokedAt: null,
+  revokedReason: null,
+  createdAt: '2026-11-30T09:00:00.000Z',
+  installCount: 2,
+  activeRestaurants: 1,
+  lastCheckInAt: '2026-12-01T09:00:00.000Z',
+  user: null,
+  business: { id: 'a1', name: 'Cafe Nila', businessKey: 'EB-7K2M-9QXA', held: false, started: true },
+  ...over,
+});
+export const shownKey = (over: Partial<ShownKey> = {}): ShownKey => ({ ...keySummary(), token: vectors.valid[0]!.text, ...over });
+
+const NO_KEYS = { key: null, earlierKeys: [], keyMovedTo: null, subscription: null };
+
+export const appDetail = (over: Partial<BusinessDetail> = {}): BusinessDetail => ({
+  ...appSummary(), ownerAccount: ACCOUNT, activity: [], app: appPart(), web: null, ...NO_KEYS, key: shownKey(), subscription: ACCOUNT!.plan, ...over,
+});
 
 export const webDetail = (over: Partial<BusinessDetail> = {}, web: Partial<WebBusinessPart> = {}): BusinessDetail => ({
   ...webSummary(),
+  ...NO_KEYS,
   ownerAccount: ACCOUNT,
   activity: [],
   app: null,
