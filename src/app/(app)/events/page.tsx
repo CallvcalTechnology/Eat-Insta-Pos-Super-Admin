@@ -1,8 +1,9 @@
 "use client";
 
-// User activity (pos-backend events.service.ts, D62): what owners did around sign-up, plans and
-// payments, from the server, from the app and from our admins, newest first. Over the list, the last
-// 30 days' path to a payment: how many people reached each step.
+// User activity (pos-backend events.service.ts, D62): what owners did around sign-up and payments,
+// from the server, from the app and from our admins, newest first. Of the app only a failed payment is
+// recorded now (D82), so nothing here counts taps. Over the list, the last 30 days' path to a payment:
+// how many people started paying, and how many paid.
 
 import * as React from "react";
 import { ListPage } from "@/components/frame/list-page";
@@ -20,7 +21,8 @@ function Funnel() {
   const top = Math.max(1, ...steps.map((s) => s.people));
   return (
     <SectionCard title="Path to a payment, last 30 days">
-      <ol className="grid gap-2 sm:grid-cols-5">
+      {/* As many columns as the server has steps. */}
+      <ol className="grid gap-2 sm:auto-cols-fr sm:grid-flow-col">
         {steps.map((s, i) => {
           const before = i > 0 ? steps[i - 1]!.people : null;
           return (
@@ -30,7 +32,8 @@ function Funnel() {
               <div className="mt-2 h-1.5 rounded-full bg-surface-sunken">
                 <div className="h-1.5 rounded-full bg-primary" style={{ width: `${(s.people / top) * 100}%` }} />
               </div>
-              {before ? (
+              {/* A purchase in an app store counts as paid without a start, so there may be more of them. */}
+              {before && s.people <= before ? (
                 <div className="mt-1 text-[11px] text-fg-subtle">{Math.round((s.people / before) * 100)}% of the step before</div>
               ) : null}
             </li>
@@ -38,7 +41,7 @@ function Funnel() {
         })}
       </ol>
       <p className="mt-3 text-[12px] text-fg-muted">
-        People: accounts, or phones not verified as an account yet. App steps need the app version that sends events.
+        People: accounts, or phones not verified as an account yet. A purchase in the App Store or Google Play shows under Paid only.
       </p>
     </SectionCard>
   );
@@ -63,7 +66,7 @@ export default function EventsPage() {
   return (
     <ListPage
       title="User activity"
-      subtitle="Sign-ups, plans opened, checkouts, payments and refunds"
+      subtitle="Sign-ups, checkouts, payments and refunds"
       band={<Funnel />}
       search={{ value: list.search, onChange: list.setSearch, placeholder: "Search owner name or email…", label: "Search events" }}
       filters={[
@@ -106,7 +109,7 @@ export default function EventsPage() {
       empty={
         list.q || category !== "all" || source !== "all" || name !== "all"
           ? { title: "No events match" }
-          : { title: "No events yet", description: "Events show here as owners sign up, open plans and pay." }
+          : { title: "No events yet", description: "Events show here as owners sign up and pay." }
       }
       pagination={list.pagination(query.data?.total ?? 0)}
     >

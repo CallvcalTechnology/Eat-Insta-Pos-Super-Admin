@@ -244,7 +244,7 @@ describe("a business's activation key", () => {
     show(<BusinessPage />);
     await user.click(await screen.findByRole('button', { name: 'Deactivate key' }));
     const dialog = await screen.findByRole('dialog');
-    for (const text of ['sales upload, cloud backup and the AI assistant stop', 'unpaid owners', 'Billing', 'No new phone']) expect(dialog, text).toHaveTextContent(text);
+    for (const text of ['sales upload, daily copy, cloud backup and the AI assistant stop', 'unpaid owners', 'Billing', 'No new phone']) expect(dialog, text).toHaveTextContent(text);
     await user.type(within(dialog).getByLabelText(/^Reason/), 'Unpaid dues');
     await user.click(within(dialog).getByRole('button', { name: 'Deactivate key' }));
     await waitFor(() => expect(sent('POST', `${A1}/status`)[0]?.body).toEqual({ change: 'SUSPEND', reason: 'Unpaid dues' }));

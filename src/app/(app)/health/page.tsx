@@ -1,10 +1,12 @@
 'use client';
 
-// System Health: what the server depends on, checked when this page is opened, and how its API has
-// been answering for a day. Callvcal's page is a mock-up; nothing here is.
+// System Health: what the server depends on, checked when this page is opened, and what its API log
+// holds of the last day: every request that failed or was slow, and all of this console's own. A phone
+// or website that is doing fine is not in it, so nothing here counts every request (pos-backend D82).
+// Callvcal's page is a mock-up; nothing here is.
 
 import * as React from 'react';
-import { Activity, CircleAlert, Clock, Database, Gauge, ImageIcon, KeyRound, LogIn, RefreshCw, Server, type LucideIcon } from 'lucide-react';
+import { Activity, CircleAlert, CircleSlash, Clock, Database, ImageIcon, KeyRound, LogIn, RefreshCw, Server, type LucideIcon } from 'lucide-react';
 import { MethodChip, StatusCodeChip } from '@/components/admin/chips';
 import { BarChart } from '@/components/analytics/charts/bar-chart';
 import { PanelCard } from '@/components/dashboard/panels';
@@ -29,7 +31,7 @@ function HealthBadge({ state }: { state: HealthState }) {
   return <Badge tone="danger">Down</Badge>;
 }
 
-const ms = (n: number | null): string => (n === null ? '—' : `${formatCount(n)} ms`);
+const ms = (n: number): string => `${formatCount(n)} ms`;
 const hourLabel = (iso: string): string => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric' });
 
 export default function HealthPage() {
@@ -89,15 +91,15 @@ function Health({ health: d, checking, onCheck }: { health: SystemHealth; checki
       </div>
 
       <MetricBand>
-        <MetricCard icon={Activity} label="Requests, 24 hours" value={formatCount(d.api.requests)} />
-        <MetricCard icon={CircleAlert} tone={d.api.serverErrors > 0 ? 'danger' : 'success'} label="Server errors" value={formatCount(d.api.serverErrors)} hint={`${formatCount(d.api.clientErrors)} refused requests`} />
-        <MetricCard icon={Gauge} tone="info" label="Usual answer" value={ms(d.api.medianMs)} hint="Half are faster" />
-        <MetricCard icon={Clock} tone="warning" label="Slow answer" value={ms(d.api.p95Ms)} hint="19 in 20 are faster" />
+        <MetricCard icon={CircleAlert} tone={d.api.serverErrors > 0 ? 'danger' : 'success'} label="Server errors" value={formatCount(d.api.serverErrors)} hint="Failed on our side, 24 hours" />
+        <MetricCard icon={CircleSlash} tone="info" label="Refused requests" value={formatCount(d.api.clientErrors)} hint="Wrong or not allowed, 24 hours" />
+        <MetricCard icon={Clock} tone="warning" label="Slow requests" value={formatCount(d.api.slow)} hint="A second or more, 24 hours" />
+        <MetricCard icon={Activity} label="Recorded in all" value={formatCount(d.api.requests)} hint="With this console’s own, 24 hours" />
       </MetricBand>
 
-      <PanelCard title="Requests" subtitle="Per hour · last 24 hours">
+      <PanelCard title="Recorded requests" subtitle="Per hour · last 24 hours · failed or slow ones, and all of this console’s own">
         <BarChart
-          caption="Requests per hour"
+          caption="Recorded requests per hour"
           data={d.api.hours.map((h) => ({
             key: h.startsAt,
             label: hourLabel(h.startsAt),
@@ -108,15 +110,15 @@ function Health({ health: d, checking, onCheck }: { health: SystemHealth; checki
           tick={formatCount}
           unit={1}
           labelHeader="Hour"
-          valueHeader="Requests"
+          valueHeader="Recorded requests"
           detailHeader="Server errors"
           labelPx={48}
         />
       </PanelCard>
 
-      <SectionCard title="Slowest answers, 24 hours" flush>
+      <SectionCard title="Slowest recorded answers, 24 hours" flush>
         {d.api.slowest.length === 0 ? (
-          <EmptyState title="No requests yet" />
+          <EmptyState title="Nothing recorded" description="No request failed or was slow, and this console made none." />
         ) : (
           <Table>
             <THead>

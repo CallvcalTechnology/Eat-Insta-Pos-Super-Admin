@@ -7,7 +7,7 @@ import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { Ban, ExternalLink, Plus, Power, RotateCcw, Trash2 } from 'lucide-react';
 import { ExportButton } from '@/components/admin/export-button';
-import { BusinessCell, BusinessStatusBadge, KindBadge, OwnerCell, TypeCell } from '@/components/business/cells';
+import { BusinessCell, BusinessStatusBadge, KindBadge, OwnerCell, SavedDataCell, TypeCell } from '@/components/business/cells';
 import { CreateBusinessDrawer } from '@/components/business/create-business-drawer';
 import { BusinessStatusDialog, type BusinessDialog } from '@/components/business/status-dialogs';
 import { ListPage } from '@/components/frame/list-page';
@@ -17,8 +17,9 @@ import { RowMenu, RowMenuItem, RowMenuSeparator } from '@/components/ui/menu';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { plural, rupeesWhole } from '@/lib/analytics/format';
 import { platformApi } from '@/lib/api/endpoints';
-import type { BusinessKind, BusinessStatusFilter } from '@/lib/api/types';
+import type { BusinessKind, BusinessStatusFilter, CopyFilter } from '@/lib/api/types';
 import { businessName, KIND_LABEL } from '@/lib/business';
+import { notSavedText } from '@/lib/daily-copy';
 import { formatCount, formatDate, relativeTime } from '@/lib/format';
 import { useBusinesses, useBusinessStatus, useBusinessTypes } from '@/lib/hooks/business-management';
 import { useListState } from '@/lib/hooks/list-state';
@@ -35,6 +36,7 @@ export default function BusinessesPage() {
   const [kind, setKind] = React.useState<'all' | BusinessKind>('all');
   const [verified, setVerified] = React.useState<YesNo>('all');
   const [backup, setBackup] = React.useState<YesNo>('all');
+  const [copy, setCopy] = React.useState<'all' | CopyFilter>('all');
   const [dialog, setDialog] = React.useState<BusinessDialog | null>(null);
   const [creating, setCreating] = React.useState(false);
   // It makes a key, and finds or adds its owner: the server asks for both.
@@ -50,6 +52,7 @@ export default function BusinessesPage() {
     kind: kind === 'all' ? undefined : kind,
     verified: yes(verified),
     backup: yes(backup),
+    copy: copy === 'all' ? undefined : copy,
   };
   const narrowed = Object.values(filters).some((v) => v !== undefined && v !== '');
   const query = useBusinesses({ ...filters, page: list.page, limit: list.limit });
@@ -109,6 +112,20 @@ export default function BusinessesPage() {
             ],
           },
           {
+            label: 'Saved data',
+            value: copy,
+            none: 'all',
+            onChange: list.refilter(setCopy),
+            options: [
+              { value: 'all', label: 'All' },
+              { value: 'saved', label: 'Saved' },
+              { value: 'notSaved', label: 'Not saved' },
+              { value: 'notAnswered', label: 'Not asked' },
+              { value: 'no', label: 'Said no' },
+              { value: 'warning', label: 'Warning' },
+            ],
+          },
+          {
             label: 'Type',
             value: categoryId,
             none: 'all',
@@ -146,6 +163,7 @@ export default function BusinessesPage() {
                 'Bills 30d': b.last30.bills,
                 'Net 30d (paise)': b.last30.netMinor,
                 'Last backup': b.lastBackupAt,
+                'Saved data': b.dataCopy ? (b.dataCopy.savedAt ?? notSavedText(b.dataCopy.answer)) : null,
                 'Last active': b.lastActiveAt,
                 Created: b.createdAt,
               })}
@@ -153,7 +171,7 @@ export default function BusinessesPage() {
           </>
         }
         query={query}
-        skeleton={{ cols: [5, 4, 3, 2, 2, 2, 3, 2, 1] }}
+        skeleton={{ cols: [5, 4, 3, 2, 2, 2, 3, 2, 2, 1] }}
         isEmpty={rows.length === 0}
         empty={
           narrowed
@@ -179,6 +197,7 @@ export default function BusinessesPage() {
               <TH align="right" className="hidden xl:table-cell">
                 Last 30 days
               </TH>
+              <TH className="hidden xl:table-cell">Saved data</TH>
               <TH className="hidden min-[1400px]:table-cell">Last active</TH>
               <TH className="hidden 2xl:table-cell">Created</TH>
               <TH className="w-12" align="right">
@@ -226,6 +245,9 @@ export default function BusinessesPage() {
                       <span className="tabular block text-[10.5px] text-fg-muted">{plural(b.last30.bills, 'bill', 'bills')}</span>
                     </>
                   )}
+                </TD>
+                <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted xl:table-cell">
+                  <SavedDataCell copy={b.dataCopy} />
                 </TD>
                 <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted min-[1400px]:table-cell">{relativeTime(b.lastActiveAt)}</TD>
                 <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted 2xl:table-cell">{formatDate(b.createdAt)}</TD>

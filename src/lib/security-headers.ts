@@ -2,9 +2,9 @@
 // so no '@/' imports here.
 //
 // The Content-Security-Policy allows only this site, pos-backend's origin (for
-// fetch) and, when the Google button is configured, Google Identity Services'
-// documented origins (client script, its stylesheet, its iframe and its
-// fetches). Nothing may frame the admin.
+// fetch, and for the shop photos it serves) and, when the Google button is
+// configured, Google Identity Services' documented origins (client script, its
+// stylesheet, its iframe and its fetches). Nothing may frame the admin.
 //
 // `script-src` keeps 'unsafe-inline': the App Router writes its page data as
 // inline <script> tags, and the only way to drop it is a per-request nonce
@@ -12,7 +12,7 @@
 // 'unsafe-eval' is added only for `next dev`, which needs it.
 
 export interface CspInput {
-  /** NEXT_PUBLIC_API_BASE; its origin is allowed for fetch. */
+  /** NEXT_PUBLIC_API_BASE; its origin is allowed for fetch and pictures. */
   apiBase: string;
   /** NEXT_PUBLIC_GOOGLE_CLIENT_ID; Google's origins only when set. */
   googleClientId?: string;
@@ -33,7 +33,8 @@ export function contentSecurityPolicy({ apiBase, googleClientId, dev = false }: 
     ['default-src', ["'self'"]],
     ['script-src', ["'self'", "'unsafe-inline'", ...(dev ? ["'unsafe-eval'"] : []), ...(google ? [GIS.script] : [])]],
     ['style-src', ["'self'", "'unsafe-inline'", ...(google ? [GIS.style] : [])]],
-    ['img-src', ["'self'", 'data:', 'blob:']],
+    // A media host the server is moved to (its MEDIA_PUBLIC_BASE_URL) has to be named here too.
+    ['img-src', ["'self'", 'data:', 'blob:', api]],
     ['font-src', ["'self'"]],
     ['connect-src', ["'self'", api, ...(google ? [GIS.connect] : [])]],
     ['frame-src', google ? [GIS.frame] : ["'none'"]],

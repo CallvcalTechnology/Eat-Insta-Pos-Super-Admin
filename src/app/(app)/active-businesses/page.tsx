@@ -1,7 +1,7 @@
 'use client';
 
-// Active Business: who billed, or whose phones checked in, with the owner's contact for a call
-// (Callvcal's ActiveBusinessesView; its vehicle entries are our bills, its app opens our check-ins).
+// Active Business: who billed, most bills first, with the owner's contact for a call (Callvcal's
+// ActiveBusinessesView; its vehicle entries are our bills). Check-ins rank nobody: a phone makes one a day.
 
 import * as React from 'react';
 import { Building2, IndianRupee, Receipt, Smartphone } from 'lucide-react';
@@ -22,12 +22,10 @@ const IN_RANGE: Record<ActivityRange, string> = { today: 'Today', '7d': 'In the 
 export default function ActiveBusinessesPage() {
   const list = useListState();
   const [range, setRange] = React.useState<ActivityRange>('7d');
-  const [by, setBy] = React.useState<'bills' | 'checkIns'>('bills');
-  const query = useActiveBusinesses({ range, by, page: list.page, limit: list.limit });
+  const query = useActiveBusinesses({ range, page: list.page, limit: list.limit });
   const d = query.data;
   const rows = d?.items ?? [];
   const labels = (d?.dates ?? []).map((x) => bucketLabel(x, 'daily'));
-  const bills = by === 'bills';
   return (
     <ListPage
       title="Active Business"
@@ -47,35 +45,21 @@ export default function ActiveBusinessesPage() {
         </MetricBand>
       }
       beside={
-        <>
-          <Segmented
-            aria-label="Range"
-            value={range}
-            onChange={list.refilter(setRange)}
-            options={[
-              { value: 'today', label: 'Today' },
-              { value: '7d', label: '7 days' },
-              { value: '30d', label: '30 days' },
-            ]}
-          />
-          <Segmented
-            aria-label="Activity"
-            value={by}
-            onChange={list.refilter(setBy)}
-            options={[
-              { value: 'bills', label: 'Bills' },
-              { value: 'checkIns', label: 'App check-ins' },
-            ]}
-          />
-        </>
+        <Segmented
+          aria-label="Range"
+          value={range}
+          onChange={list.refilter(setRange)}
+          options={[
+            { value: 'today', label: 'Today' },
+            { value: '7d', label: '7 days' },
+            { value: '30d', label: '30 days' },
+          ]}
+        />
       }
       query={query}
       skeleton={{ cols: [5, 4, 2, 2, 2, 3, 2] }}
       isEmpty={rows.length === 0}
-      empty={{
-        title: bills ? 'No bills in this range' : 'No check-ins in this range',
-        description: bills ? 'A business appears here once it bills on the web, or its phone sends a bill.' : 'A business appears here once its phone checks in.',
-      }}
+      empty={{ title: 'No bills in this range', description: 'A business appears here once it bills on the web, or its phone sends a bill.' }}
       pagination={list.pagination(d?.total ?? 0)}
     >
       <Table>
@@ -85,9 +69,9 @@ export default function ActiveBusinessesPage() {
             <TH>Owner</TH>
             <TH className="hidden lg:table-cell">Made in</TH>
             <TH>Status</TH>
-            <TH align="right">{bills ? 'Bills' : 'Check-ins'}</TH>
+            <TH align="right">Bills</TH>
             <TH className="w-40">Trend</TH>
-            <TH align="right">{bills ? 'Net sales' : 'Phones'}</TH>
+            <TH align="right">Net sales</TH>
           </tr>
         </THead>
         <tbody>
@@ -106,13 +90,13 @@ export default function ActiveBusinessesPage() {
                 <BusinessStatusBadge status={b.status} />
               </TD>
               <TD align="right" className="tabular text-[14px] font-bold">
-                {formatCount(bills ? b.bills : b.checkIns)}
+                {formatCount(b.bills)}
               </TD>
               <TD>
-                <MiniBars values={bills ? b.billsSeries : b.checkInsSeries} labels={labels} unit={bills ? 'bills' : 'check-ins'} />
+                <MiniBars values={b.billsSeries} labels={labels} unit="bills" />
               </TD>
               <TD align="right" className="tabular whitespace-nowrap font-semibold">
-                {bills ? rupeesWhole(b.netMinor) : formatCount(b.phones)}
+                {rupeesWhole(b.netMinor)}
               </TD>
             </TR>
           ))}

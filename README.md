@@ -12,25 +12,35 @@ revoking one phone's sales token.
 **The rest of Callvcal's sections that have something real behind them here:**
 - **Overview**: the dashboard, every figure counted by the server when the page opens.
 - **Business management**: All, Active and Deleted Business, Business Types, and one business's page
-  (its activation key and plan, members, stores, brands and outlets, activity). A business is an account (a
-  tenant): create one for a user or a new owner, with the key to share; suspend, close, restore, take off
+  (its activation key and plan, store details, members, stores, brands and outlets, saved data, activity).
+  A business is an account (a tenant): create one for a user or a new owner, with the key to share; suspend, close, restore, take off
   trial; replace its key or bring one back; its members' roles, block, remove, restore. One made here says
-  "Not started" until a phone uses its key. Nothing here erases anything.
-- **User management**: All, Blocked and Deleted Users, and one user's page (businesses, phones,
-  sessions, activity). Only a name can be edited: how a person signs in is never changed here. An Eatinsta
+  "Not started" until a phone uses its key. Only the erase buttons on its page delete anything, and they
+  are for an owner's request.
+- **Saved data** (pos-backend D82): one phone of a shop sends us a copy of its records once a day, after its
+  owner said yes on the phone. Settings → Daily copy says which shops may save (none, chosen shops, all) and
+  how often; a business's Saved data tab shows the state, the day it is complete up to and how many records we
+  hold, never the records themselves, and opens or closes it for that shop. The list has a column and a filter.
+- **User management**: All, Blocked and Deleted Users, and one user's page (mobile number, businesses,
+  phones, sessions, activity). Only a name can be edited: how a person signs in is never changed here. An Eatinsta
   admin's account is managed in Admin Management only.
-- **Live Operations**, **Sales & Analytics** and **System Health**.
+- **Live Operations**, **Sales & Analytics** and **System Health**. System Health and API Logs count what the
+  server records: all requests of this console, and only the failed or slow ones of phones and websites.
 
 Suspending, closing, blocking and deleting end sign-in to the web, Insights and this console. Suspending or
 closing a **business** also reaches its phones (pos-backend D81): its activation key stops counting, so the
-sales upload, the cloud backups and the AI assistant stop, and the pages locked for unpaid owners lock. Its
-phones keep billing, and activating the business brings all of it back. Blocking or deleting a **person**
-does not reach into the app.
+sales upload, the daily copy, the cloud backups and the AI assistant stop, and the pages locked for unpaid
+owners lock. Its phones keep billing, and activating the business brings all of it back. Blocking or deleting
+a **person** does not reach into the app.
 
 **Admin Management** (from Callvcal's super admin, on our own data): admin users, roles,
 the permission matrix, the roles a new store starts with, Admin Activity, Audit Logs, API Logs,
 Server Logs and Admin Settings. What an admin sees, in the rail and in ⌘K, is what their role
 opens; pos-backend checks it again on every request.
+
+**A store's photos** come straight from pos-backend's own address, which `img-src` in
+`src/lib/security-headers.ts` allows. If they move to another host, name that host there: until then a photo
+shows as a link with its name.
 
 It is not a store's own dashboard (that is `pos-business`) and it is not
 `Pos/eatinsta-admin` (Nolia's live admin for a different backend, which this repo

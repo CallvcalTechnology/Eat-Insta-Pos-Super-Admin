@@ -52,6 +52,12 @@ export const formatDateTime = (iso: string | null | undefined): string => dateTi
 /** "30 Nov 2026, 2:05:09 pm": a log line's time. */
 export const formatLogTime = (iso: string | null | undefined): string => dateTime(iso, true);
 
+/** "23:00" → "11:00 pm": a time on a shop's own clock, written as `formatDateTime` writes one. */
+export function formatClock(hhmm: string): string {
+  const [hour = 0, minute = 0] = hhmm.split(':').map(Number);
+  return `${hour % 12 === 0 ? 12 : hour % 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'am' : 'pm'}`;
+}
+
 /** "+919999900001" → "+91 99999 00001". Any other number is shown as stored. Null is a dash. */
 export function formatPhone(e164: string | null | undefined): string {
   if (!e164) return '—';

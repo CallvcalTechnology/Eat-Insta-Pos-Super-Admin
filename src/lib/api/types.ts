@@ -193,6 +193,7 @@ export interface AuditQuery {
 
 export type StatusClass = '2xx' | '4xx' | '5xx';
 
+/** One of this console's own requests; or a phone's or a website's that failed or took a second or more. */
 export interface ApiLogEntry {
   id: string;
   at: string;
@@ -230,6 +231,20 @@ export interface AdminSettings {
 }
 
 export type AdminSettingsChange = Partial<Omit<AdminSettings, 'updatedAt'>>;
+
+/** The shops that may save their data here once a day (pos-backend D82, data-copy-admin.ts). */
+export type DataCopyMode = 'OFF' | 'CHOSEN' | 'ALL';
+
+export interface DataCopySettings {
+  /** False: the server has no key to lock PINs with, so the daily copy must stay OFF. */
+  available: boolean;
+  mode: DataCopyMode;
+  everyHours: number;
+  /** `all`: the active app businesses. `chosen`: those we opened it for, one by one. */
+  shops: { all: number; chosen: number; yes: number; no: number; saved: number };
+}
+
+export type DataCopySettingsChange = Partial<Pick<DataCopySettings, 'mode' | 'everyHours'>>;
 
 /** POST /v1/platform/confirm-code: a code for a protected change went to the admin's email (D76). */
 export interface ConfirmCodeAnswer {
@@ -443,12 +458,13 @@ export interface SystemHealth {
   checkedAt: string;
   services: Array<{ id: string; name: string; state: HealthState; detail: string; latencyMs: number | null }>;
   server: { environment: string; startedAt: string; node: string; memoryMb: number };
+  /** Of the last 24 hours in the API log (ApiLogEntry), so not every request. */
   api: {
     requests: number;
     clientErrors: number;
     serverErrors: number;
-    medianMs: number | null;
-    p95Ms: number | null;
+    /** Answers that took a second or more. */
+    slow: number;
     hours: Array<{ startsAt: string; requests: number; serverErrors: number }>;
     slowest: Array<{ id: string; at: string; method: string; path: string; status: number; latencyMs: number }>;
   };
@@ -461,6 +477,50 @@ export type BusinessStatus = 'TRIAL' | 'ACTIVE' | 'SUSPENDED' | 'CLOSED';
 export type BusinessStatusFilter = BusinessStatus | 'NOT_STARTED';
 /** Made in the Eatinsta IQ app, or on the web. */
 export type BusinessKind = 'APP' | 'WEB';
+
+/** What an app business saves here once a day (pos-backend D82, data-copy-admin.ts). */
+export interface CopyStatus {
+  /** When all that its phone had was last held here; null before the first time. */
+  savedAt: string | null;
+  /** The first copy was whole once. */
+  complete: boolean;
+  /** Its owner's, on the phone; null until they answer. */
+  answer: 'YES' | 'NO' | null;
+  /** The daily copy is open to it. */
+  on: boolean;
+  /** LATE: its phones are in use, but nothing was saved for 3 days. SHORT: records are missing here. */
+  warning: 'LATE' | 'SHORT' | null;
+}
+
+export interface CopyDetail extends CopyStatus {
+  mode: DataCopyMode;
+  /** We opened it for this shop, which counts while the mode is CHOSEN. */
+  chosen: boolean;
+  answeredAt: string | null;
+  erasedAt: string | null;
+  /** Null when nothing is held. */
+  held: {
+    /** The last business day that is in it as a whole: 20261223. */
+    throughDay: number | null;
+    listsWhole: boolean;
+    /** Records by the phone's own table, removed ones included. */
+    counts: Record<string, number>;
+    orders: number;
+    bills: number;
+    stockItems: number;
+    /** Records that could not be read when they came. */
+    skipped: number;
+    checkFailedAt: string | null;
+    /** The phone that saves: its page (/installs/:id), when it still has one. */
+    installId: string;
+    devicePrefix: string;
+    appVersion: string;
+    appBuild: number;
+    startedAt: string;
+  } | null;
+}
+
+export type CopyFilter = 'saved' | 'notSaved' | 'notAnswered' | 'no' | 'warning';
 
 export interface BusinessSummary {
   id: string;
@@ -487,6 +547,8 @@ export interface BusinessSummary {
   /** Web only. */
   outlets: number | null;
   lastBackupAt: string | null;
+  /** App only. */
+  dataCopy: CopyStatus | null;
   /** App: whether its phones' sales reach us; NONE when they never have. */
   salesUpload: UploadStatus | 'NONE' | null;
   last30: { bills: number; netMinor: number };
@@ -525,6 +587,11 @@ export interface PinReset {
   open: boolean;
 }
 
+export interface StoreDay {
+  closed: boolean;
+  slots: [string, string][];
+}
+
 /** What an app business's phones told us. Never a PIN, a PIN hash or a backup passphrase. */
 export interface AppBusinessPart {
   legalName: string | null;
@@ -539,6 +606,14 @@ export interface AppBusinessPart {
   fssaiNo: string | null;
   timezone: string | null;
   currency: string | null;
+  description: string | null;
+  cuisines: string[];
+  /** Seven days, Monday first, each slot from and to as "HH:mm". Null when the phone never sent them. */
+  hours: StoreDay[] | null;
+  /** mainHours, noMainHours, temporarilyClosed or permanentlyClosed. */
+  hoursStatus: string | null;
+  /** Public pictures: their addresses. */
+  photos: string[];
   /** Where the phone was when it registered the business, by its IP. Null when not recorded. */
   registeredFrom: IpPlace | null;
   infoUpdatedAt: string | null;
@@ -546,6 +621,7 @@ export interface AppBusinessPart {
   pin: { ownerPinSet: boolean; ownerPinChangedAt: string | null; staffWithPin: number; lockouts: number };
   pinResets: PinReset[];
   backups: Array<{ id: string; bytes: number; schema: number; createdAt: string }>;
+  dataCopy: CopyDetail;
   /** The latest 50; `devices` counts them all. */
   deviceList: BusinessDevice[];
 }
@@ -604,6 +680,8 @@ export interface BusinessQuery {
   kind?: BusinessKind;
   verified?: boolean;
   backup?: boolean;
+  /** App businesses only. */
+  copy?: CopyFilter;
   page?: number;
   limit?: number;
 }
@@ -681,6 +759,8 @@ export interface UserSummary {
   id: string;
   name: string;
   email: string | null;
+  /** Typed on their own phone: a contact, never a way to sign in. */
+  phone: string | null;
   status: AccountStatus;
   statusReason: string | null;
   statusChangedAt: string | null;

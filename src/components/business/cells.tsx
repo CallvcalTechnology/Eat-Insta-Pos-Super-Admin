@@ -3,10 +3,12 @@
 
 import { Building2 } from 'lucide-react';
 import { RecordLink } from '@/components/shell/record-link';
+import { CopyWarningBadge } from '@/components/status/badges';
 import { Badge } from '@/components/ui/badge';
 import type { BusinessKind, BusinessRef, BusinessStatus, BusinessStatusFilter, BusinessSummary } from '@/lib/api/types';
 import { businessName, KIND_LABEL } from '@/lib/business';
-import { displayText, formatPhone } from '@/lib/format';
+import { notSavedText } from '@/lib/daily-copy';
+import { displayText, formatPhone, relativeTime } from '@/lib/format';
 
 const STATE: Record<BusinessStatusFilter, { label: string; tone: 'success' | 'info' | 'warning' | 'neutral' }> = {
   ACTIVE: { label: 'Active', tone: 'success' },
@@ -94,6 +96,19 @@ export function OwnerCell({ business: b }: { business: Pick<BusinessSummary, 'ki
       {b.owner.email ? <p className="truncate text-[10.5px] text-fg-muted">{displayText(b.owner.email)}</p> : null}
       {b.owner.phone ? <p className="truncate text-[10.5px] text-fg-muted">{formatPhone(b.owner.phone)}</p> : null}
     </div>
+  );
+}
+
+/** When its daily copy was last saved, or why it is not; a web business has none. */
+export function SavedDataCell({ copy: c }: { copy: BusinessSummary['dataCopy'] }) {
+  if (!c) return <>—</>;
+  return (
+    <>
+      <span className="block">{c.savedAt ? relativeTime(c.savedAt) : notSavedText(c.answer)}</span>
+      {/* Saved before its owner said no: the time alone would read as if it went on. */}
+      {c.savedAt && c.answer === 'NO' ? <span className="block text-[10.5px]">{notSavedText(c.answer)}</span> : null}
+      <CopyWarningBadge warning={c.warning} />
+    </>
   );
 }
 

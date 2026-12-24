@@ -1,11 +1,12 @@
 'use client';
 
 // A business at a glance: its figures, what we know about it, and its owner's account. An app business
-// adds what its phone counts, and "Erase business details" (on an owner's request).
+// adds what it tells its guests, what its phone counts, and "Erase business details" (on an owner's request).
 
 import * as React from 'react';
 import { Eraser, IndianRupee, Receipt, Smartphone, Store, Users } from 'lucide-react';
 import { BusinessStatusBadge, KindBadge } from '@/components/business/cells';
+import { StoreDetailsCard } from '@/components/business/record/store-details-card';
 import { Facts, SectionCard } from '@/components/frame/detail-page';
 import { MetricBand, MetricCard } from '@/components/frame/metric-card';
 import { GeoCredit, IpPlaceText } from '@/components/geo/ip-place';
@@ -31,6 +32,7 @@ export function OverviewTab({ business: b }: { business: BusinessDetail }) {
     <>
       <Figures business={b} />
       <Details business={b} />
+      {b.app && !b.detailsErasedAt ? <StoreDetailsCard app={b.app} /> : null}
       <Owner business={b} />
       {b.app ? <OnThePhone counts={b.app.counts} /> : null}
       {b.web && b.web.legalEntities.length > 0 ? <Legal entities={b.web.legalEntities} /> : null}
@@ -155,10 +157,11 @@ function Details({ business: b }: { business: BusinessDetail }) {
         description={
           <div className="space-y-2">
             <p>
-              Its name, owner, address, phone, email, GSTIN, FSSAI, PIN facts and cloud backups are deleted for good. The ID, the Business Key and the dates stay.
+              Its name, owner, address, phone, email, GSTIN, FSSAI, store details, PIN facts, daily copy and cloud backups are deleted for good. The ID, the Business Key
+              and the dates stay.
             </p>
             <p>Its public photos are deleted too, so its menu loses the pictures that use them.</p>
-            <p>This cannot be undone. Without a cloud backup, the owner can restore only from a file or their old phone.</p>
+            <p>This cannot be undone. With nothing left here, the owner can restore only from a file or their old phone.</p>
             <p>Its devices are erased on their own pages, and its sales on the Sales tab.</p>
           </div>
         }

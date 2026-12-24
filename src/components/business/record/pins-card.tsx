@@ -1,8 +1,7 @@
 'use client';
 
-// An app business's cloud backups and PIN facts. Support can open an owner PIN reset here after checking
-// who is calling: the phone offers it at its next sync, for 24 hours, and closes it once used. Never a
-// PIN, a PIN hash or a backup passphrase.
+// An app business's PIN facts. Support can open an owner PIN reset here after checking who is calling: the
+// phone offers it at its next sync, for 24 hours, and closes it once used. Never a PIN or a PIN hash.
 
 import * as React from 'react';
 import { KeyRound } from 'lucide-react';
@@ -11,60 +10,12 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm';
 import { Textarea } from '@/components/ui/input';
-import { EmptyState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import type { AppBusinessPart } from '@/lib/api/types';
-import { displayText, fileSize, formatDateTime, relativeTime } from '@/lib/format';
+import { displayText, formatDateTime, relativeTime } from '@/lib/format';
 import { useCancelPinReset, useOpenPinReset } from '@/lib/hooks/business-management';
 
-export function BackupsTab({ id, app, hasOwner }: { id: string; app: AppBusinessPart; hasOwner: boolean }) {
-  return (
-    <>
-      <Backups app={app} />
-      <Pins id={id} app={app} hasOwner={hasOwner} />
-    </>
-  );
-}
-
-function Backups({ app: s }: { app: AppBusinessPart }) {
-  return (
-    <SectionCard title="Cloud backups" flush>
-      {s.backups.length === 0 ? (
-        <EmptyState
-          title="No cloud backup yet"
-          description="On a monthly or yearly plan, the phone uploads an encrypted backup about once a day once its owner has verified."
-        />
-      ) : (
-        <Table>
-          <THead>
-            <tr>
-              <TH>Made</TH>
-              <TH align="right">Size</TH>
-              <TH className="hidden md:table-cell" align="right">
-                Schema
-              </TH>
-            </tr>
-          </THead>
-          <tbody>
-            {s.backups.map((b) => (
-              <TR key={b.id}>
-                <TD className="whitespace-nowrap">{formatDateTime(b.createdAt)}</TD>
-                <TD align="right" className="tabular">
-                  {fileSize(b.bytes)}
-                </TD>
-                <TD align="right" className="hidden tabular text-fg-muted md:table-cell">
-                  {b.schema}
-                </TD>
-              </TR>
-            ))}
-          </tbody>
-        </Table>
-      )}
-    </SectionCard>
-  );
-}
-
-function Pins({ id, app: s, hasOwner }: { id: string; app: AppBusinessPart; hasOwner: boolean }) {
+export function PinsCard({ id, app: s, hasOwner }: { id: string; app: AppBusinessPart; hasOwner: boolean }) {
   const open = useOpenPinReset(id);
   const cancel = useCancelPinReset(id);
   const [asking, setAsking] = React.useState(false);

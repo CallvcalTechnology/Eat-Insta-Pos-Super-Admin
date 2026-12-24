@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { jsonErr, jsonOk, renderWithProviders } from './utils';
+import ActiveBusinessesPage from '@/app/(app)/active-businesses/page';
 import BlockedUsersPage from '@/app/(app)/blocked-users/page';
 import BusinessTypesPage from '@/app/(app)/business-types/page';
 import BusinessPage from '@/app/(app)/businesses/[id]/page';
@@ -55,6 +56,7 @@ const person = (over: object = {}) => ({
   id: 'u2',
   name: 'Ravi Das',
   email: 'ravi@das.test',
+  phone: '+919000000001',
   status: 'ACTIVE',
   statusReason: null,
   statusChangedAt: null,
@@ -161,6 +163,11 @@ describe('All Business', () => {
       ['Made in', 'App', { kind: 'APP' }],
       ['Owner', 'Not verified', { verified: 'false' }],
       ['Cloud backup', 'Has a backup', { backup: 'true' }],
+      ['Saved data', 'Saved', { copy: 'saved' }],
+      ['Saved data', 'Not saved', { copy: 'notSaved' }],
+      ['Saved data', 'Not asked', { copy: 'notAnswered' }],
+      ['Saved data', 'Said no', { copy: 'no' }],
+      ['Saved data', 'Warning', { copy: 'warning' }],
       ['Status', 'Suspended', { status: 'SUSPENDED' }],
     ] as const) {
       if (!screen.queryByRole('tablist', { name: filter })) await user.click(screen.getByRole('button', { name: /^Filters/ }));
@@ -177,7 +184,7 @@ describe('All Business', () => {
     await user.click(await screen.findByRole('menuitem', { name: /Suspend/ }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Its activation key is deactivated until you reactivate the business.');
-    expect(dialog).toHaveTextContent('Its sales upload, cloud backup and the AI assistant stop at once.');
+    expect(dialog).toHaveTextContent('Its sales upload, daily copy, cloud backup and the AI assistant stop at once.');
     expect(dialog).toHaveTextContent('Billing, the menu, staff and printing go on');
     expect(dialog).not.toHaveTextContent('Insights');
   });
@@ -224,6 +231,24 @@ describe('All Business', () => {
     answers['GET /v1/platform/businesses'] = () => jsonOk(paged([]));
     renderWithProviders(<BusinessesPage />);
     expect(await screen.findByText(/No businesses/)).toBeInTheDocument();
+  });
+});
+
+describe('Active Business', () => {
+  it('ranks by bills only, and keeps the summary with the phones that checked in', async () => {
+    const billed = { ...appSummary(), bills: 41, netMinor: 1834500, billsSeries: [20, 21], checkIns: 7, phones: 2, checkInsSeries: [3, 4] };
+    answers['GET /v1/platform/businesses/active'] = () =>
+      jsonOk({ ...paged([billed]), range: '7d', by: 'bills', dates: [20261201, 20261202], summary: { billing: 1, bills: 41, netMinor: 1834500, checkedIn: 3, checkIns: 9, phones: 4 } });
+    const user = userEvent.setup();
+    renderWithProviders(<ActiveBusinessesPage />);
+    const row = (await screen.findByText('Cafe Nila')).closest('tr')!;
+    expect(within(row).getByText('41')).toBeInTheDocument();
+    expect(within(row).getByRole('img', { name: '1 Dec: 20 bills, 2 Dec: 21 bills' })).toBeInTheDocument();
+    expect(document.querySelector('[data-metric="Phones checked in"]')).toHaveTextContent('4');
+    expect(screen.queryByRole('tablist', { name: 'Activity' })).toBeNull();
+    expect(screen.queryByText('App check-ins')).toBeNull();
+    await user.click(screen.getByRole('tab', { name: '30 days' }));
+    await waitFor(() => expect(sent('GET', '/v1/platform/businesses/active').at(-1)!.query).toEqual({ range: '30d', page: '1', limit: '50' }));
   });
 });
 
@@ -321,7 +346,7 @@ describe("an app business's page", () => {
     renderWithProviders(<BusinessPage />);
     await screen.findByRole('heading', { level: 1, name: 'Cafe Nila' });
     const tabs = screen.getByRole('navigation', { name: 'Business' });
-    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Activation key', 'Subscription', 'Devices', 'Sales', 'Backups & PIN', 'Activity']);
+    expect(within(tabs).getAllByRole('link').map((l) => l.textContent)).toEqual(['Overview', 'Activation key', 'Subscription', 'Devices', 'Sales', 'Saved data', 'Activity']);
     const facts = card('This business');
     for (const text of ['Nila Foods', '1 MG Road, Mysuru, Karnataka, 570001', '29ABCDE1234F1Z5', '12345678901234', 'EB-7K2M-9QXA', 'EIK-008J', 'Yearly', 'Mysuru, Karnataka, India']) expect(facts, text).toHaveTextContent(text);
     const owner = card('Owner');
@@ -370,7 +395,7 @@ describe("an app business's page", () => {
     renderWithProviders(<BusinessPage />);
     await user.click(await screen.findByRole('button', { name: 'Erase business details' }));
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent('cloud backups are deleted for good');
+    expect(dialog).toHaveTextContent('daily copy and cloud backups are deleted for good');
     expect(dialog).toHaveTextContent('This cannot be undone.');
     // Its paragraphs are not nested in another: the browser would break them apart.
     expect(dialog.querySelector('p p, p div')).toBeNull();
@@ -633,6 +658,15 @@ describe('All Users', () => {
     pathname = '/users';
   });
 
+  it('shows the mobile number of who gave one, under the email', async () => {
+    answers['GET /v1/platform/users'] = () => jsonOk(paged([person(), person({ id: 'u9', name: 'Boss', email: 'boss@eatinsta.test', phone: null })]));
+    renderWithProviders(<UsersPage />);
+    const ravi = (await screen.findByText('Ravi Das')).closest('td')!;
+    expect(ravi).toHaveTextContent('ravi@das.test+91 90000 00001');
+    expect(screen.getByText('Boss').closest('td')).toHaveTextContent(/boss@eatinsta\.test$/);
+    expect(screen.getByRole('textbox', { name: 'Search users' })).toHaveAttribute('placeholder', 'Search name, email, mobile…');
+  });
+
   it('filters on the server, and never offers to shut out an Eatinsta admin', async () => {
     const user = userEvent.setup();
     renderWithProviders(<UsersPage />);
@@ -677,6 +711,16 @@ describe("one user's page", () => {
   beforeEach(() => {
     pathname = '/users/u2';
     params = { id: 'u2' };
+  });
+
+  it('shows the mobile number as a contact, or a dash', async () => {
+    const { unmount } = renderWithProviders(<UserPage />);
+    const mobile = async () => (await screen.findByText('Mobile number')).nextElementSibling;
+    expect(await mobile()).toHaveTextContent('+91 90000 00001a contact, not a way to sign in');
+    unmount();
+    answers['GET /v1/platform/users/u2'] = () => jsonOk(personDetail({ phone: null }));
+    renderWithProviders(<UserPage />);
+    expect((await mobile())!.textContent).toBe('—');
   });
 
   it('only the name can be edited', async () => {

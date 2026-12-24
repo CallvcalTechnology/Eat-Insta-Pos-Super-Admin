@@ -94,7 +94,7 @@ export default function UsersPage() {
         search={{
           value: list.search,
           onChange: list.setSearch,
-          placeholder: "Search users, emails…",
+          placeholder: "Search name, email, mobile…",
           label: "Search users",
         }}
         filters={[
@@ -157,6 +157,7 @@ export default function UsersPage() {
               toRow={(u) => ({
                 User: u.name,
                 Email: u.email,
+                "Mobile number": u.phone,
                 Status: u.status,
                 "Signs in with": signInText(u.signsInWith),
                 Businesses: u.businesses.map((b) => b.name).join(", "),
@@ -181,7 +182,7 @@ export default function UsersPage() {
           narrowed
             ? {
                 title: "No users match",
-                description: "Search by name, email or ID.",
+                description: "Search by name, email, mobile number or ID.",
               }
             : { title: "No users yet" }
         }

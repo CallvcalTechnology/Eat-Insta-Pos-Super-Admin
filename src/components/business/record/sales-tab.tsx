@@ -4,8 +4,8 @@
  * An app business's Sales (M2a W1, W2): the analytics Insights shows its owner, then what the server
  * holds about the upload: its phones with a sales token, the figure checks, and parked rows counted
  * by reason (never the rows). "Erase sales data" (on an emailed request, M2a-R23) deletes every sale,
- * bill and list the phone sent; the business, its ID and its dates stay, and the phone stops sending
- * until its owner turns sales on again.
+ * bill and list the phone sent, and the daily copy (D82); the business, its ID and its dates stay, and
+ * the phone stops sending until its owner turns sales on again.
  */
 
 import * as React from 'react';
@@ -29,7 +29,7 @@ import { billsAndNet, displayText, formatBusinessDate, formatDateTime, skewText 
 import { useEraseRestaurant, useRestaurant } from '@/lib/hooks/restaurants';
 
 export const ERASE_SALES_QUESTION =
-  "Erase every sale, bill and list this business's phone sent? The business, its ID and the dates stay. The phone stops sending until its owner turns sales on again.";
+  "Erase every sale, bill and list this business's phone sent, and its daily copy with them? The business, its ID and the dates stay. The phone stops sending until its owner turns sales on again, and saves its data again only after they say yes again.";
 
 export function SalesTab({ business: b }: { business: BusinessDetail }) {
   if (b.salesUpload === 'NONE') {

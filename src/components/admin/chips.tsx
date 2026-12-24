@@ -50,7 +50,9 @@ export function StatusCodeChip({ status }: { status: number }) {
   return <span className={cn(CHIP, 'tabular', tone)}>{status}</span>;
 }
 
-/** A tinted line above a page's content. */
-export function Note({ children, className }: { children: React.ReactNode; className?: string }) {
-  return <div className={cn('rounded-[10px] bg-primary-soft px-3 py-2 text-[12px] text-primary-soft-fg', className)}>{children}</div>;
+const NOTE = { info: 'bg-primary-soft text-primary-soft-fg', warning: 'bg-warning-soft text-warning' };
+
+/** A tinted line above a page's or a card's content; `warning` for what someone should look at. */
+export function Note({ tone = 'info', children, className }: { tone?: keyof typeof NOTE; children: React.ReactNode; className?: string }) {
+  return <div className={cn('rounded-[10px] px-3 py-2 text-[12px]', NOTE[tone], className)}>{children}</div>;
 }

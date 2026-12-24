@@ -264,6 +264,15 @@ describe('the trail and the logs', () => {
     expect(actionText('something.new')).toBe('something.new');
   });
 
+  it('API Logs says what is recorded, and marks an answer of a second as slow', async () => {
+    const row = (id: string, latencyMs: number) => ({ id, at: '2026-12-01T10:00:00.000Z', method: 'GET', path: '/v1/platform/me', status: 200, latencyMs, actorName: 'Asha Rao', ipAddress: null });
+    answers['GET /v1/platform/api-logs'] = () => jsonOk(paged([row('1', 1000), row('2', 999)]));
+    renderWithProviders(<ApiLogsPage />);
+    expect(await screen.findByText('1000 ms')).toHaveClass('text-danger');
+    expect(screen.getByText('999 ms')).not.toHaveClass('text-danger');
+    expect(screen.getByText('All requests of this console, and those of phones and websites that failed or took a second or more')).toBeInTheDocument();
+  });
+
   it('API Logs and Server Logs filter on the server', async () => {
     answers['GET /v1/platform/api-logs'] = () =>
       jsonOk(paged([{ id: '1', at: '2026-12-01T10:00:00.000Z', method: 'GET', path: '/v1/platform/me', status: 403, latencyMs: 1200, actorName: null, ipAddress: null }]));

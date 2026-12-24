@@ -10,6 +10,7 @@ import type {
   AdminInvite,
   AdminListQuery,
   AdminSettingsChange,
+  DataCopySettingsChange,
   MailSettingsChange,
   ServerSettingsChange,
   ServerSettingTestable,
@@ -171,6 +172,30 @@ export function useSaveSettings() {
     onSuccess: () => {
       refresh();
       toast.success('Settings saved');
+    },
+    onError: failed,
+  });
+}
+
+// ── the daily copy (pos-backend D82) ──
+
+const DATA_COPY_KEY = ['settings', 'data-copy'];
+
+export function useDataCopySettings() {
+  return useQuery({ queryKey: DATA_COPY_KEY, queryFn: platformApi.dataCopy.get });
+}
+
+export function useSaveDataCopySettings() {
+  const qc = useQueryClient();
+  // Every business shows whether the copy is open to it.
+  const refresh = useRefresh('settings', 'businesses');
+  return useMutation({
+    mutationFn: (body: DataCopySettingsChange) => platformApi.dataCopy.update(body),
+    onSuccess: (saved) => {
+      // At once: the form is no longer changed, so a second click cannot save it again.
+      qc.setQueryData(DATA_COPY_KEY, saved);
+      refresh();
+      toast.success('Daily copy settings saved');
     },
     onError: failed,
   });

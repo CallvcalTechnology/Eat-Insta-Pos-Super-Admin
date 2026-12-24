@@ -5,7 +5,8 @@
 // (pos-backend D77) needs the `subscriptions` permission, as its routes do.
 
 import * as React from 'react';
-import { IndianRupee, Mail, Save, ScrollText, ShieldCheck } from 'lucide-react';
+import { CloudUpload, IndianRupee, Mail, Save, ScrollText, ShieldCheck } from 'lucide-react';
+import { DailyCopyPanel } from '@/components/admin/daily-copy-settings';
 import { Panel, PanelPage } from '@/components/admin/panel';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -24,6 +25,7 @@ const TABS = [
   { id: 'security', label: 'Security', icon: ShieldCheck },
   { id: 'retention', label: 'Retention', icon: ScrollText },
   { id: 'email', label: 'Email', icon: Mail },
+  { id: 'daily-copy', label: 'Daily copy', icon: CloudUpload },
 ];
 const ONE_TIME_TAB = { id: 'one-time-payment', label: 'One-time payment', icon: IndianRupee };
 
@@ -62,10 +64,10 @@ export default function AdminSettingsPage() {
       title="Admin Settings"
       subtitle={
         canSettings && canPayments
-          ? 'Console security, how long records are kept, how email is sent, and the one-time payment'
+          ? 'Console security, how long records are kept, how email is sent, the daily copy, and the one-time payment'
           : canPayments
             ? 'The one-time payment, and what the app shows around paying'
-            : 'Console security, how long records are kept, and how email is sent'
+            : 'Console security, how long records are kept, how email is sent, and the daily copy'
       }
       tabs={tabs}
       tab={tab}
@@ -80,6 +82,8 @@ export default function AdminSettingsPage() {
         </>
       ) : tab === 'email' ? (
         <MailSettingsPanel />
+      ) : tab === 'daily-copy' ? (
+        <DailyCopyPanel />
       ) : query.isLoading ? (
         <Card>
           <LoadingState label="Loading settings…" />

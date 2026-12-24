@@ -35,7 +35,7 @@ function AppEvents({ businessId }: { businessId: string }) {
       ) : query.isError ? (
         <ErrorState description={describeError(query.error)} onRetry={() => void query.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState title="No events yet" description="Plans opened, checkouts and payments on its phones show here." />
+        <EmptyState title="No events yet" description="Checkouts and payments on its phones show here." />
       ) : (
         <>
           <EventTable items={rows} />

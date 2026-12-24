@@ -78,7 +78,7 @@ export function useBusinesses(q: BusinessQuery) {
   });
 }
 
-export function useActiveBusinesses(q: { range: ActivityRange; by: 'bills' | 'checkIns'; page: number; limit: number }) {
+export function useActiveBusinesses(q: { range: ActivityRange; page: number; limit: number }) {
   return useQuery({
     queryKey: ['businesses', 'active', q],
     queryFn: ({ signal }) => platformApi.businesses.active(q, signal),
@@ -123,14 +123,14 @@ export function useBusinessStatus() {
 }
 
 /** One change on a business's own page, whose answer is the whole page. */
-function useBusinessAction<V>(id: string, act: (v: V) => Promise<BusinessDetail>, done: string) {
+function useBusinessAction<V>(id: string, act: (v: V) => Promise<BusinessDetail>, done: string | ((b: BusinessDetail) => string)) {
   const qc = useQueryClient();
   const refresh = useRefresh('businesses', 'users');
   return useMutation({
     mutationFn: act,
     onSuccess: (b) => {
       qc.setQueryData(['businesses', 'detail', id], b);
-      toast.success(done);
+      toast.success(typeof done === 'string' ? done : done(b));
     },
     onError: failed,
     // After a refusal too: an erase whose files are still on the disk has erased the details.
@@ -162,6 +162,14 @@ export function useBringKeyBack(id: string, what: 'key' | 'payment') {
   return useBusinessAction(id, () => platformApi.businesses.bringKeyBack(id).finally(plans), `The ${what} is back`);
 }
 export const useEraseBusinessDetails = (id: string) => useBusinessAction(id, () => platformApi.businesses.eraseDetails(id), 'Business details erased');
+/** Opens the daily copy to this one shop, or closes it (pos-backend D82). */
+export const useSetDataCopy = (id: string) =>
+  useBusinessAction(
+    id,
+    (on: boolean) => platformApi.businesses.setDataCopy(id, on),
+    (b) => (b.app?.dataCopy.chosen ? 'Daily copy opened for this shop' : 'Daily copy closed for this shop'),
+  );
+export const useEraseSavedData = (id: string) => useBusinessAction(id, () => platformApi.businesses.eraseSavedData(id), 'Saved data erased');
 
 export function useMembers(id: string, q: { q?: string; removed: boolean; page: number; limit: number }) {
   return useQuery({

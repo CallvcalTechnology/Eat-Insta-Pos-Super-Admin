@@ -40,14 +40,39 @@
 // | Its sales were erased          | Erased (warning)                      |
 // | Never sent its sales           | Off (neutral)                         |
 //
+// The daily copy of a business's data (pos-backend D82):
+//
+// | State                          | Badge                                 |
+// |--------------------------------|---------------------------------------|
+// | Not open to it, for any reason | Closed for this shop (neutral)        |
+// | Its owner said no              | Owner said no (neutral)               |
+// | Its owner has not answered     | Owner not asked yet (neutral)         |
+// | A yes, and nothing here yet    | Not saved yet (neutral)               |
+// | The first copy is on its way   | First copy not finished (info)        |
+// | All that its phone had is here | Saved (success)                       |
+// | In use, not saved for 3 days   | Late (warning)                        |
+// | We hold fewer than the phone   | Records missing (warning)             |
+//
+// Whether a business is open, in the words its owner chose from in the app:
+//
+// | State                          | Badge                                 |
+// |--------------------------------|---------------------------------------|
+// | mainHours                      | Open with main hours (success)        |
+// | noMainHours                    | Open with no main hours (success)     |
+// | temporarilyClosed              | Temporarily closed (warning)          |
+// | permanentlyClosed              | Permanently closed (neutral)          |
+//
 // The uploader's clock uses ClockBadge, as an install's does.
 
 import * as React from 'react';
 import { Badge } from '@/components/ui/badge';
-import { clockOffText } from '@/lib/format';
+import { type CopyState, copyState } from '@/lib/daily-copy';
+import { clockOffText, displayText } from '@/lib/format';
 import { stageLabel } from '@/lib/marketing';
 import type {
   AppRelease,
+  CopyDetail,
+  CopyStatus,
   CouponStatus,
   DiscountCouponStatus,
   InfluencerStage,
@@ -131,6 +156,40 @@ export function SalesUploadBadge({ upload }: { upload: UploadStatus | 'NONE' }) 
   if (upload === 'ON') return <Badge tone="success">On</Badge>;
   if (upload === 'NONE') return <Badge tone="neutral">Off</Badge>;
   return <Badge tone="warning">{upload === 'ERASED' ? 'Erased' : 'Stopped'}</Badge>;
+}
+
+const COPY_BADGE: Record<CopyState, { label: string; tone: 'neutral' | 'info' | 'success' }> = {
+  CLOSED: { label: 'Closed for this shop', tone: 'neutral' },
+  NO: { label: 'Owner said no', tone: 'neutral' },
+  NOT_ASKED: { label: 'Owner not asked yet', tone: 'neutral' },
+  NOT_SAVED: { label: 'Not saved yet', tone: 'neutral' },
+  FIRST_COPY: { label: 'First copy not finished', tone: 'info' },
+  SAVED: { label: 'Saved', tone: 'success' },
+};
+
+export function CopyStateBadge({ copy }: { copy: CopyDetail }) {
+  const b = COPY_BADGE[copyState(copy)];
+  return <Badge tone={b.tone}>{b.label}</Badge>;
+}
+
+/** Nothing while the daily copy is fine. The business's page says what to do. */
+export function CopyWarningBadge({ warning, className }: { warning: CopyStatus['warning']; className?: string }) {
+  if (!warning) return null;
+  const late = warning === 'LATE';
+  return (
+    <Badge tone="warning" className={className} title={late ? 'Its phones are in use, but nothing was saved for 3 days' : 'Some of its records are missing on our side'}>
+      {late ? 'Late' : 'Records missing'}
+    </Badge>
+  );
+}
+
+/** A state we do not know yet is shown as it came. */
+export function OpenStateBadge({ status }: { status: string }) {
+  if (status === 'mainHours') return <Badge tone="success">Open with main hours</Badge>;
+  if (status === 'noMainHours') return <Badge tone="success">Open with no main hours</Badge>;
+  if (status === 'temporarilyClosed') return <Badge tone="warning">Temporarily closed</Badge>;
+  if (status === 'permanentlyClosed') return <Badge tone="neutral">Permanently closed</Badge>;
+  return <Badge tone="neutral">{displayText(status)}</Badge>;
 }
 
 /** The figure checks of a store (§6.10): none yet, all equal, or how many dates differ. */

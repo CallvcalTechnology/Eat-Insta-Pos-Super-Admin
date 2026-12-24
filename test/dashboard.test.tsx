@@ -1,4 +1,4 @@
-// The dashboard, Live Operations, Sales & Analytics and System Health.
+// The dashboard, Live Operations, Sales & Analytics, System Health and User activity.
 
 import * as React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +6,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { jsonErr, jsonOk, pickOption, renderWithProviders } from './utils';
 import AnalyticsPage from '@/app/(app)/analytics/page';
+import EventsPage from '@/app/(app)/events/page';
 import HealthPage from '@/app/(app)/health/page';
 import LivePage from '@/app/(app)/live/page';
 import OverviewPage from '@/app/(app)/overview/page';
@@ -145,7 +146,7 @@ describe('Sales & Analytics', () => {
 });
 
 describe('System Health', () => {
-  it('says what is down, what is off, and how long the database took', async () => {
+  it('says what is down, what is off, how long the database took, and counts only what is recorded', async () => {
     answers['/v1/platform/health'] = () =>
       jsonOk({
         checkedAt: '2026-12-02T10:00:00.000Z',
@@ -155,7 +156,7 @@ describe('System Health', () => {
           { id: 'storage', name: 'Photos', state: 'DOWN', detail: 'Cannot write', latencyMs: null },
         ],
         server: { environment: 'development', startedAt: '2026-12-02T09:00:00.000Z', node: 'v22', memoryMb: 120 },
-        api: { requests: 10, clientErrors: 1, serverErrors: 0, medianMs: 12, p95Ms: null, hours: [{ startsAt: '2026-12-02T09:00:00.000Z', requests: 10, serverErrors: 0 }], slowest: [] },
+        api: { requests: 1310, clientErrors: 12, serverErrors: 2, slow: 7, hours: [{ startsAt: '2026-12-02T09:00:00.000Z', requests: 10, serverErrors: 0 }], slowest: [] },
       });
     renderWithProviders(<HealthPage />);
     const card = (id: string) => document.querySelector<HTMLElement>(`[data-service="${id}"]`)!;
@@ -164,6 +165,42 @@ describe('System Health', () => {
     expect(card('database')).toHaveTextContent('3 ms');
     expect(within(card('google')).getByText('Off')).toBeInTheDocument();
     expect(within(card('storage')).getByText('Down')).toBeInTheDocument();
-    expect(screen.getByText('No requests yet')).toBeInTheDocument();
+    const tile = (label: string) => document.querySelector<HTMLElement>(`[data-metric="${label}"]`)!;
+    expect(tile('Server errors')).toHaveTextContent('2');
+    expect(tile('Refused requests')).toHaveTextContent('12');
+    expect(tile('Slow requests')).toHaveTextContent('7');
+    expect(tile('Slow requests')).toHaveTextContent('A second or more');
+    expect(tile('Recorded in all')).toHaveTextContent('1,310');
+    expect(document.querySelectorAll('[data-metric]')).toHaveLength(4);
+    // A phone that is doing fine is not in the log: nothing here may read as every request.
+    expect(screen.getByRole('heading', { name: 'Recorded requests' }).closest('[data-section]')).toHaveTextContent('failed or slow ones, and all of this console’s own');
+    expect(screen.queryByText('Requests, 24 hours')).toBeNull();
+    expect(screen.getByText('Nothing recorded')).toBeInTheDocument();
+  });
+});
+
+describe('User activity', () => {
+  const steps = (started: number, paid: number) => () =>
+    jsonOk({ from: '', to: '', events: [], funnel: [{ step: 'checkout', label: 'Started paying', people: started }, { step: 'paid', label: 'Paid', people: paid }] });
+  beforeEach(() => {
+    answers['/v1/platform/events'] = () => jsonOk({ items: [], total: 0, page: 1, limit: 50 });
+    answers['/v1/platform/events/names'] = () => jsonOk([]);
+  });
+
+  it('shows the way to a payment in the two steps the server has, and promises no taps', async () => {
+    answers['/v1/platform/events/summary'] = steps(20, 15);
+    renderWithProviders(<EventsPage />);
+    const path = (await screen.findByRole('heading', { name: 'Path to a payment, last 30 days' })).closest('[data-section]') as HTMLElement;
+    expect(within(path).getAllByRole('listitem').map((s) => s.textContent)).toEqual(['Started paying20', 'Paid1575% of the step before']);
+    expect(await screen.findByText('No events yet')).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent(/plans opened|open plans|App steps/i);
+  });
+
+  it('gives no share when more paid than started here: an app store tells us of no start', async () => {
+    answers['/v1/platform/events/summary'] = steps(2, 5);
+    renderWithProviders(<EventsPage />);
+    const path = (await screen.findByRole('heading', { name: 'Path to a payment, last 30 days' })).closest('[data-section]') as HTMLElement;
+    expect(path).not.toHaveTextContent('%');
+    expect(path).toHaveTextContent('A purchase in the App Store or Google Play shows under Paid only.');
   });
 });

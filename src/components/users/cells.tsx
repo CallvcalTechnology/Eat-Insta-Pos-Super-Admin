@@ -5,7 +5,7 @@ import { Avatar } from '@/components/shell/avatar';
 import { RecordLink } from '@/components/shell/record-link';
 import { Badge } from '@/components/ui/badge';
 import type { AccountStatus, SignInProvider, UserSummary } from '@/lib/api/types';
-import { displayText } from '@/lib/format';
+import { displayText, formatPhone } from '@/lib/format';
 
 export function AccountStatusBadge({ status }: { status: AccountStatus }) {
   if (status === 'ACTIVE') return <Badge tone="success">Active</Badge>;
@@ -16,7 +16,7 @@ export function AccountStatusBadge({ status }: { status: AccountStatus }) {
 const PROVIDERS: Record<SignInProvider, string> = { PHONE_OTP: 'Mobile', PASSWORD: 'Email', GOOGLE: 'Google', APPLE: 'Apple', EMAIL_OTP: 'Email code' };
 export const signInText = (providers: readonly SignInProvider[]): string => providers.map((p) => PROVIDERS[p]).join(', ') || '—';
 
-export function UserCell({ user: u }: { user: Pick<UserSummary, 'id' | 'name' | 'email' | 'isAdmin'> }) {
+export function UserCell({ user: u }: { user: Pick<UserSummary, 'id' | 'name' | 'email' | 'phone' | 'isAdmin'> }) {
   return (
     <div className="flex items-center gap-2.5">
       <Avatar name={u.name} />
@@ -32,6 +32,7 @@ export function UserCell({ user: u }: { user: Pick<UserSummary, 'id' | 'name' | 
           ) : null}
         </p>
         <p className="truncate text-[11.5px] text-fg-muted">{displayText(u.email)}</p>
+        {u.phone ? <p className="truncate text-[11.5px] text-fg-muted">{formatPhone(u.phone)}</p> : null}
       </div>
     </div>
   );

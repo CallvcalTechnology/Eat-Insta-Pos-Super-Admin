@@ -46,6 +46,7 @@ import {
   displayText,
   formatCount,
   formatDateTime,
+  formatPhone,
   relativeTime,
 } from "@/lib/format";
 import {
@@ -273,6 +274,11 @@ function Overview({ user: u }: { user: UserDetail }) {
                 </span>
               ),
             },
+            {
+              label: "Mobile number",
+              value: formatPhone(u.phone),
+              hint: u.phone ? "a contact, not a way to sign in" : undefined,
+            },
             { label: "Signs in with", value: signInText(u.signsInWith) },
             {
               label: "Account",
@@ -362,7 +368,7 @@ function UserEvents({ userId }: { userId: string }) {
       ) : rows.length === 0 ? (
         <EmptyState
           title="No events yet"
-          description="Sign-ins, plans opened, checkouts and payments show here."
+          description="Sign-ins, checkouts and payments show here."
         />
       ) : (
         <>

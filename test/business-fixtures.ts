@@ -1,8 +1,38 @@
 // Businesses as the server sends them (pos-backend business-list.read.ts, business-detail.read.ts), for
 // every page that shows one.
 
-import type { AppBusinessPart, BusinessDetail, BusinessSummary, KeySummary, ShownKey, WebBusinessPart } from '@/lib/api/types';
+import type { AppBusinessPart, BusinessDetail, BusinessSummary, CopyDetail, CopyStatus, KeySummary, ShownKey, WebBusinessPart } from '@/lib/api/types';
 import vectors from './fixtures/activation-key-vectors.json';
+
+/** Saved today, and nothing wrong with it. */
+export const copyStatus = (over: Partial<CopyStatus> = {}): CopyStatus => ({ savedAt: '2026-12-24T08:00:00.000Z', complete: true, answer: 'YES', on: true, warning: null, ...over });
+
+export const copyHeld = (over: Partial<NonNullable<CopyDetail['held']>> = {}): NonNullable<CopyDetail['held']> => ({
+  throughDay: 20261223,
+  listsWhole: true,
+  counts: { items: 42, customers: 1310, team_members: 4, suppliers: 6, stock_items: 18, categories: 7 },
+  orders: 1240,
+  bills: 1198,
+  stockItems: 17,
+  skipped: 0,
+  checkFailedAt: null,
+  installId: 'i1',
+  devicePrefix: 'A',
+  appVersion: '1.2.0',
+  appBuild: 9,
+  startedAt: '2026-12-20T08:00:00.000Z',
+  ...over,
+});
+
+export const copyDetail = (over: Partial<CopyDetail> = {}): CopyDetail => ({
+  ...copyStatus(),
+  mode: 'CHOSEN',
+  chosen: true,
+  answeredAt: '2026-12-20T07:00:00.000Z',
+  erasedAt: null,
+  held: copyHeld(),
+  ...over,
+});
 
 export const webSummary = (over: Partial<BusinessSummary> = {}): BusinessSummary => ({
   id: 'b1',
@@ -23,6 +53,7 @@ export const webSummary = (over: Partial<BusinessSummary> = {}): BusinessSummary
   members: 3,
   outlets: 2,
   lastBackupAt: null,
+  dataCopy: null,
   salesUpload: null,
   last30: { bills: 1234, netMinor: 45600000 },
   lastActiveAt: '2026-12-01T10:00:00.000Z',
@@ -47,6 +78,7 @@ export const appSummary = (over: Partial<BusinessSummary> = {}): BusinessSummary
     members: 4,
     outlets: null,
     lastBackupAt: '2026-12-01T10:00:00.000Z',
+    dataCopy: copyStatus(),
     salesUpload: 'ON',
     last30: { bills: 41, netMinor: 1834500 },
     ...over,
@@ -54,7 +86,7 @@ export const appSummary = (over: Partial<BusinessSummary> = {}): BusinessSummary
 
 /** An app business nobody has signed in on yet. */
 export const unverified = (over: Partial<BusinessSummary> = {}): BusinessSummary =>
-  appSummary({ id: 'a2', name: 'Corner Store', owner: null, ownerVerified: false, contactPhone: '+919833322211', type: null, place: null, businessKey: 'EB-3T8D-W4HN', salesUpload: 'NONE', lastBackupAt: null, last30: { bills: 0, netMinor: 0 }, ...over });
+  appSummary({ id: 'a2', name: 'Corner Store', owner: null, ownerVerified: false, contactPhone: '+919833322211', type: null, place: null, businessKey: 'EB-3T8D-W4HN', salesUpload: 'NONE', lastBackupAt: null, dataCopy: copyStatus({ savedAt: null, complete: false, answer: null }), last30: { bills: 0, netMinor: 0 }, ...over });
 
 export const appPart = (over: Partial<AppBusinessPart> = {}): AppBusinessPart => ({
   legalName: 'Nila Foods',
@@ -69,12 +101,23 @@ export const appPart = (over: Partial<AppBusinessPart> = {}): AppBusinessPart =>
   fssaiNo: '12345678901234',
   timezone: 'Asia/Kolkata',
   currency: 'INR',
+  description: 'Filter coffee and small plates',
+  cuisines: ['South Indian', 'Cafe'],
+  hours: [
+    { closed: false, slots: [['07:00', '11:30'], ['16:00', '23:00']] },
+    ...Array.from({ length: 5 }, () => ({ closed: false, slots: [['07:00', '23:00']] as [string, string][] })),
+    // The owner closed Sundays; the phone still sends the times it had.
+    { closed: true, slots: [['09:00', '23:00']] },
+  ],
+  hoursStatus: 'mainHours',
+  photos: ['https://api.example.test/media/public/business_photo/one.jpg', 'https://api.example.test/media/public/business_photo/two.jpg'],
   registeredFrom: { ip: '203.0.113.7', country: 'IN', region: 'Karnataka', city: 'Mysuru' },
   infoUpdatedAt: '2026-12-01T10:00:00.000Z',
   counts: { items: 42, teamMembers: 4 },
   pin: { ownerPinSet: true, ownerPinChangedAt: null, staffWithPin: 2, lockouts: 0 },
   pinResets: [],
   backups: [{ id: 'bk1', bytes: 2_500_000, schema: 22, createdAt: '2026-12-01T10:00:00.000Z' }],
+  dataCopy: copyDetail(),
   deviceList: [
     {
       id: 'i1',

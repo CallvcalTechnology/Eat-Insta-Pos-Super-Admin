@@ -177,7 +177,7 @@ function CheckIns({ install }: { install: InstallDetail }) {
   return (
     <SectionCard title="Check-ins" flush>
       {rows.length === 0 ? (
-        <EmptyState title="No check-ins kept" description="History is kept 180 days, and an erase removes it." />
+        <EmptyState title="No check-ins kept" description="History is kept 35 days, and an erase removes it." />
       ) : (
         <Table>
           <THead>

@@ -84,6 +84,8 @@ import type {
   BusinessQuery,
   BusinessSummary,
   BusinessTypeSave,
+  DataCopySettings,
+  DataCopySettingsChange,
   GoogleSignInRequest,
   Granularity,
   GoogleSignInResult,
@@ -233,6 +235,12 @@ export const platformApi = {
     update: (body: AdminSettingsChange) => api.patch<AdminSettings>('/v1/platform/settings', body),
   },
 
+  /** Which shops may save their data here once a day (pos-backend D82). 409 when the server has no key for it. */
+  dataCopy: {
+    get: () => api.get<DataCopySettings>('/v1/platform/settings/data-copy'),
+    update: (body: DataCopySettingsChange) => api.put<DataCopySettings>('/v1/platform/settings/data-copy', body),
+  },
+
   serverSettings: {
     get: () => api.get<ServerSettings>('/v1/platform/server-settings'),
     update: (changes: ServerSettingsChange) => api.patch<ServerSettings>('/v1/platform/server-settings', { changes }),
@@ -285,7 +293,7 @@ export const platformApi = {
 
   businesses: {
     list: (q: BusinessQuery = {}, signal?: AbortSignal) => api.get<Paged<BusinessSummary>>('/v1/platform/businesses', { ...q }, signal),
-    active: (q: { range: ActivityRange; by: 'bills' | 'checkIns'; page?: number; limit?: number }, signal?: AbortSignal) =>
+    active: (q: { range: ActivityRange; page?: number; limit?: number }, signal?: AbortSignal) =>
       api.get<ActiveBusinesses>('/v1/platform/businesses/active', { ...q }, signal),
     get: (id: string) => api.get<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}`),
     /** Needs the keys capability; a new owner needs users too. 409 with `field: 'email'` for somebody we have. */
@@ -299,8 +307,12 @@ export const platformApi = {
       api.post<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/pin-reset`, { reason: reason || null }),
     cancelPinReset: (id: string, ticketId: string) =>
       api.post<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/pin-reset/${encodeURIComponent(ticketId)}/cancel`, {}),
-    /** App, on an emailed request: its details and cloud backups go for good; the ID, Business Key and dates stay. */
+    /** App, on an emailed request: its details, daily copy and cloud backups go for good; the ID, Business Key and dates stay. */
     eraseDetails: (id: string) => api.post<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/erase-details`, {}),
+    /** App: opens the daily copy to this one shop, or closes it; what it saved stays. */
+    setDataCopy: (id: string, on: boolean) => api.put<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/data-copy`, { on }),
+    /** App, on an owner's request: all of its daily copy goes for good, and it saves again only after a new yes on the phone. */
+    eraseSavedData: (id: string) => api.post<BusinessDetail>(`/v1/platform/businesses/${encodeURIComponent(id)}/data/erase`, {}),
     /** SUSPEND and CLOSE need a reason. 409 when an admin signs in only through it. */
     setStatus: (id: string, change: BusinessChange, reason?: string) =>
       api.post<BusinessSummary>(`/v1/platform/businesses/${encodeURIComponent(id)}/status`, { change, ...(reason ? { reason } : {}) }),

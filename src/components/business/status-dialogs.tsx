@@ -21,7 +21,7 @@ export type BusinessDialog = {
 
 /** What each kind loses, and what it keeps. */
 const APP_STOPS =
-  'Its sales upload, cloud backup and the AI assistant stop at once. At the phone’s next check-in it tells its owner, and the pages locked for unpaid owners lock. No new phone can be set up with its key.';
+  'Its sales upload, daily copy, cloud backup and the AI assistant stop at once. At the phone’s next check-in it tells its owner, and the pages locked for unpaid owners lock. No new phone can be set up with its key.';
 const WORDS: Record<BusinessKind, { suspend: string; close: string; note: string[] }> = {
   APP: {
     suspend: `Its activation key is deactivated until you reactivate the business. ${APP_STOPS}`,

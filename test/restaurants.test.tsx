@@ -304,7 +304,7 @@ describe("a store's page", () => {
     await user.click(screen.getByRole('button', { name: 'Erase sales data' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent(
-      "Erase every sale, bill and list this business's phone sent? The business, its ID and the dates stay. The phone stops sending until its owner turns sales on again.",
+      "Erase every sale, bill and list this business's phone sent, and its daily copy with them? The business, its ID and the dates stay. The phone stops sending until its owner turns sales on again, and saves its data again only after they say yes again.",
     );
     expect(calls.some((c) => c.path.endsWith('/erase'))).toBe(false);
     await user.click(within(dialog).getByRole('button', { name: 'Erase sales data' }));

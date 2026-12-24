@@ -14,3 +14,6 @@ export interface ShellValue {
 
 export const ShellContext = React.createContext<ShellValue | null>(null);
 export const useShell = (): ShellValue | null => React.useContext(ShellContext);
+
+/** A read-only admin sees everything their role opens and changes none of it: the server refuses each change (pos-backend capabilities.ts). */
+export const useMayChange = (): boolean => useShell()?.me.role.key !== 'read_only';

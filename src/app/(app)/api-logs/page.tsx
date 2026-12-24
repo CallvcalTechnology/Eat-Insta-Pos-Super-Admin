@@ -12,7 +12,7 @@ import { useApiLogs } from '@/lib/hooks/admin-management';
 import { useListState } from '@/lib/hooks/list-state';
 import { cn } from '@/lib/utils';
 
-/** Slower than this is worth a look. */
+/** An answer that took this long is worth a look, and is recorded whoever asked (pos-backend api-log.ts). */
 const SLOW_MS = 1000;
 
 export default function ApiLogsPage() {
@@ -24,7 +24,7 @@ export default function ApiLogsPage() {
   return (
     <ListPage
       title="API Logs"
-      subtitle="Inbound API requests, status and latency"
+      subtitle="All requests of this console, and those of phones and websites that failed or took a second or more"
       search={{ value: list.search, onChange: list.setSearch, placeholder: 'Search endpoint, actor, IP…', label: 'Search API logs' }}
       filters={[
         {
@@ -53,7 +53,7 @@ export default function ApiLogsPage() {
       empty={
         list.q || status !== 'all'
           ? { title: 'Nothing matches', description: 'Try a different search or filter.' }
-          : { title: 'No requests yet', description: 'Requests show here a few seconds after they are made.' }
+          : { title: 'Nothing recorded yet', description: 'A request that is recorded shows here a few seconds after it is made.' }
       }
       pagination={list.pagination(query.data?.total ?? 0)}
     >
@@ -82,7 +82,7 @@ export default function ApiLogsPage() {
               <TD>
                 <StatusCodeChip status={e.status} />
               </TD>
-              <TD align="right" className={cn('tabular whitespace-nowrap text-[12px] font-semibold', e.latencyMs > SLOW_MS ? 'text-danger' : 'text-fg-muted')}>
+              <TD align="right" className={cn('tabular whitespace-nowrap text-[12px] font-semibold', e.latencyMs >= SLOW_MS ? 'text-danger' : 'text-fg-muted')}>
                 {e.latencyMs} ms
               </TD>
               <TD className="whitespace-nowrap text-[12px]">{displayText(e.actorName)}</TD>
