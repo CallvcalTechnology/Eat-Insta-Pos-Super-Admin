@@ -357,6 +357,7 @@ describe("an install's page", () => {
     expect(within(facts).getByText('Consent given').nextElementSibling!.textContent).not.toBe('—');
     expect(screen.queryByRole('button', { name: 'Erase personal data' })).toBeNull();
     expect(screen.getByText('No check-ins kept')).toBeInTheDocument();
+    expect(screen.getByText('History is kept 35 days, and an erase removes it.')).toBeInTheDocument();
   });
 });
 

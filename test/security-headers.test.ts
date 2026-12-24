@@ -29,6 +29,11 @@ describe('security headers', () => {
     expect(csp).not.toContain("'unsafe-eval'");
   });
 
+  it('pictures come from this site and from the API, which serves the photos of a store', () => {
+    const csp = contentSecurityPolicy({ apiBase: 'https://api.example.test/base' });
+    expect(directive(csp, 'img-src')).toEqual(["'self'", 'data:', 'blob:', 'https://api.example.test']);
+  });
+
   it("Google's sign-in origins are allowed only when the button is configured", () => {
     const csp = contentSecurityPolicy({ apiBase: 'http://localhost:4210', googleClientId: 'x.apps.googleusercontent.com' });
     expect(directive(csp, 'script-src')).toContain('https://accounts.google.com/gsi/client');
