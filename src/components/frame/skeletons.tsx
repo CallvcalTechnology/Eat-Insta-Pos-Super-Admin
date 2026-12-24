@@ -87,8 +87,8 @@ export function SkeletonMetrics({ count = 4 }: { count?: 3 | 4 }) {
   );
 }
 
-/** A titled card of label and value rows, as SectionCard and Facts draw them. `action`: the size of the buttons in its title row. */
-export function SkeletonFacts({ rows, action }: { rows: number; action?: 'sm' | 'md' }) {
+/** A titled card of label and value rows, as SectionCard and Facts draw them. `action`: the size of the buttons in its title row. `lastButton`: its last value is a small button, which is taller than text. */
+export function SkeletonFacts({ rows, action, lastButton }: { rows: number; action?: 'sm' | 'md'; lastButton?: boolean }) {
   return (
     <Card className="overflow-hidden">
       <CardToolbar>
@@ -99,7 +99,7 @@ export function SkeletonFacts({ rows, action }: { rows: number; action?: 'sm' | 
         <div className="grid gap-x-6 gap-y-3 sm:grid-cols-[13rem_1fr]">
           {Array.from({ length: rows }, (_, i) => [
             <Skeleton key={`l${i}`} className="h-5 w-28" />,
-            <Skeleton key={`v${i}`} className="h-5" style={{ width: `${22 + ((i * 17) % 30)}%` }} />,
+            <Skeleton key={`v${i}`} className={lastButton && i === rows - 1 ? 'h-8 rounded-[10px]' : 'h-5'} style={{ width: `${22 + ((i * 17) % 30)}%` }} />,
           ])}
         </div>
       </CardBody>

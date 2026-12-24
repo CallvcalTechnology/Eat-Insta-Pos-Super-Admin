@@ -93,7 +93,7 @@ function Health({ health: d, checking, onCheck }: { health: SystemHealth; checki
       <MetricBand>
         <MetricCard icon={CircleAlert} tone={d.api.serverErrors > 0 ? 'danger' : 'success'} label="Server errors" value={formatCount(d.api.serverErrors)} hint="Failed on our side, 24 hours" />
         <MetricCard icon={CircleSlash} tone="info" label="Refused requests" value={formatCount(d.api.clientErrors)} hint="Not accepted, 24 hours" />
-        <MetricCard icon={Clock} tone="warning" label="Slow requests" value={formatCount(d.api.slow)} hint="A second or more, 24 hours" />
+        <MetricCard icon={Clock} tone="warning" label="Slow requests" value={d.api.slow === undefined ? '—' : formatCount(d.api.slow)} hint="A second or more, 24 hours" />
         <MetricCard icon={Activity} label="Recorded in all" value={formatCount(d.api.requests)} hint="Console included, 24 hours" />
       </MetricBand>
 

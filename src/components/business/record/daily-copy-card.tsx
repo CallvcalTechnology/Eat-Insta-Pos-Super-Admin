@@ -1,8 +1,7 @@
 'use client';
 
-// An app business's daily copy (pos-backend D82): whether it is saved here, since when and by which phone, and how
-// much of it there is. Never a row of it: what a shop saved goes back to its owner only. While Admin Settings says
-// "Chosen shops" we open it to one shop at a time here, and we erase it when its owner asks us to.
+// An app business's daily copy (pos-backend D82): whether it is saved here, since when and by which phone. While
+// Admin Settings says "Chosen shops" we open it to one shop at a time here, and we erase it when its owner asks us to.
 
 import * as React from 'react';
 import { CloudOff, CloudUpload, Eraser } from 'lucide-react';
@@ -14,17 +13,15 @@ import { useMayChange } from '@/components/shell/shell-context';
 import { CopyStateBadge } from '@/components/status/badges';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm';
-import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import type { AppBusinessPart, BusinessDetail, CopyDetail } from '@/lib/api/types';
-import { isHeld } from '@/lib/business';
+import { businessName, isHeld } from '@/lib/business';
 import { copyState } from '@/lib/daily-copy';
 import { displayText, formatBusinessDate, formatCount, formatDateTime } from '@/lib/format';
 import { useEraseSavedData, useSetDataCopy } from '@/lib/hooks/business-management';
 
 type Held = NonNullable<CopyDetail['held']>;
 
-export function DailyCopyCard({ business: b, app }: { business: BusinessDetail; app: AppBusinessPart }) {
-  const c = app.dataCopy;
+export function DailyCopyCard({ business: b, app, copy: c }: { business: BusinessDetail; app: AppBusinessPart; copy: CopyDetail }) {
   const mayChange = useMayChange();
   const setOpen = useSetDataCopy(b.id);
   const erase = useEraseSavedData(b.id);
@@ -71,11 +68,10 @@ export function DailyCopyCard({ business: b, app }: { business: BusinessDetail; 
             : []),
         ]}
       />
-      {c.held ? <Numbers held={c.held} /> : null}
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
-        title="Erase saved data?"
+        title={`Erase the saved data of ${businessName(b)}?`}
         description={
           <div className="space-y-2">
             <p>
@@ -103,12 +99,14 @@ function reason(b: BusinessDetail, c: CopyDetail): string | undefined {
       return c.mode === 'OFF' ? 'it is Off for every shop, in Admin Settings' : 'only chosen shops may save, and this is not one of them';
     case 'NO':
       return 'they can still say yes on the phone';
-    case 'NOT_ASKED':
+    case 'NO_ANSWER':
       return 'the app asks on the phone, and saves nothing without a yes';
     case 'NOT_SAVED':
       return 'the owner said yes; its phone starts by itself';
     case 'FIRST_COPY':
       return 'its phone sends the rest by itself';
+    // What is missing is said above, with what to do.
+    case 'SAVED_SHORT':
     case 'SAVED':
       return undefined;
   }
@@ -143,46 +141,5 @@ function Warnings({ copy: c }: { copy: CopyDetail }) {
         </Note>
       ))}
     </div>
-  );
-}
-
-/** What it holds, by the phone's own tables (contract/essential-data.json), in the app's words for them. */
-const LISTS: ReadonlyArray<{ label: string; table: string }> = [
-  { label: 'Menu items', table: 'items' },
-  { label: 'Customers', table: 'customers' },
-  { label: 'Team members', table: 'team_members' },
-  { label: 'Suppliers', table: 'suppliers' },
-  { label: 'Materials', table: 'stock_items' },
-];
-
-function Numbers({ held }: { held: Held }) {
-  const rows = [
-    ...LISTS.map(({ label, table }) => ({ label, n: held.counts[table] ?? 0 })),
-    { label: 'Orders', n: held.orders },
-    { label: 'Bills', n: held.bills },
-    { label: 'Current stock of materials', n: held.stockItems },
-  ];
-  return (
-    <>
-      <Table className="mt-4">
-        <THead>
-          <tr>
-            <TH>Saved here</TH>
-            <TH align="right">Records</TH>
-          </tr>
-        </THead>
-        <tbody>
-          {rows.map((r) => (
-            <TR key={r.label}>
-              <TD>{r.label}</TD>
-              <TD align="right" className="tabular">
-                {formatCount(r.n)}
-              </TD>
-            </TR>
-          ))}
-        </tbody>
-      </Table>
-      <p className="mt-3 text-xs text-fg-subtle">Records removed on the phone are counted too.</p>
-    </>
   );
 }

@@ -167,7 +167,7 @@ export const useSetDataCopy = (id: string) =>
   useBusinessAction(
     id,
     (on: boolean) => platformApi.businesses.setDataCopy(id, on),
-    (b) => (b.app?.dataCopy.chosen ? 'Daily copy opened for this shop' : 'Daily copy closed for this shop'),
+    (b) => (b.app?.dataCopy?.chosen ? 'Daily copy opened for this shop' : 'Daily copy closed for this shop'),
   );
 export const useEraseSavedData = (id: string) => useBusinessAction(id, () => platformApi.businesses.eraseSavedData(id), 'Saved data erased');
 

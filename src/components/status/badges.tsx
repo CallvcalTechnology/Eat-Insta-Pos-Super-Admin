@@ -46,10 +46,11 @@
 // |--------------------------------|---------------------------------------|
 // | Not open to it, for any reason | Closed for this shop (neutral)        |
 // | Its owner said no              | Owner said no (neutral)               |
-// | Its owner has not answered     | Owner not asked yet (neutral)         |
+// | Neither a yes nor a no came    | No answer yet (neutral)               |
 // | A yes, and nothing here yet    | Not saved yet (neutral)               |
 // | The first copy is on its way   | First copy not finished (info)        |
 // | All that its phone had is here | Saved (success)                       |
+// | The same, less some records    | Saved, records missing (warning)      |
 // | In use, not saved for 3 days   | Late (warning)                        |
 // | We hold fewer than the phone   | Records missing (warning)             |
 //
@@ -158,12 +159,13 @@ export function SalesUploadBadge({ upload }: { upload: UploadStatus | 'NONE' }) 
   return <Badge tone="warning">{upload === 'ERASED' ? 'Erased' : 'Stopped'}</Badge>;
 }
 
-const COPY_BADGE: Record<CopyState, { label: string; tone: 'neutral' | 'info' | 'success' }> = {
+const COPY_BADGE: Record<CopyState, { label: string; tone: 'neutral' | 'info' | 'success' | 'warning' }> = {
   CLOSED: { label: 'Closed for this shop', tone: 'neutral' },
   NO: { label: 'Owner said no', tone: 'neutral' },
-  NOT_ASKED: { label: 'Owner not asked yet', tone: 'neutral' },
+  NO_ANSWER: { label: 'No answer yet', tone: 'neutral' },
   NOT_SAVED: { label: 'Not saved yet', tone: 'neutral' },
   FIRST_COPY: { label: 'First copy not finished', tone: 'info' },
+  SAVED_SHORT: { label: 'Saved, records missing', tone: 'warning' },
   SAVED: { label: 'Saved', tone: 'success' },
 };
 

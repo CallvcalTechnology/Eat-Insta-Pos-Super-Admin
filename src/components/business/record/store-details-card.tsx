@@ -13,9 +13,11 @@ import type { AppBusinessPart, StoreDay } from '@/lib/api/types';
 import { displayText, formatClock } from '@/lib/format';
 
 export function StoreDetailsCard({ app: s }: { app: AppBusinessPart }) {
+  const cuisines = s.cuisines ?? [];
+  const photos = s.photos ?? [];
   // As in the app: the times count only while the business opens by its main hours.
-  const times = s.hours && (s.hoursStatus === null || s.hoursStatus === 'mainHours') ? s.hours : null;
-  const none = !s.description && s.cuisines.length === 0 && !s.hours && !s.hoursStatus && s.photos.length === 0;
+  const times = s.hours && (!s.hoursStatus || s.hoursStatus === 'mainHours') ? s.hours : null;
+  const none = !s.description && cuisines.length === 0 && !s.hours && !s.hoursStatus && photos.length === 0;
   if (none) {
     return (
       <SectionCard title="Store details" flush>
@@ -28,10 +30,10 @@ export function StoreDetailsCard({ app: s }: { app: AppBusinessPart }) {
       <Facts
         rows={[
           { label: 'Description', value: displayText(s.description) },
-          { label: 'Food types', value: s.cuisines.map((c) => displayText(c)).join(', ') || '—' },
+          { label: 'Food types', value: cuisines.map((c) => displayText(c)).join(', ') || '—' },
           { label: 'Open or closed', value: s.hoursStatus ? <OpenStateBadge status={s.hoursStatus} /> : '—' },
           ...(times ? [{ label: 'Opening times', value: <OpeningTimes days={times} /> }] : []),
-          { label: 'Photos', value: s.photos.length > 0 ? <Photos urls={s.photos} /> : 'None' },
+          { label: 'Photos', value: photos.length > 0 ? <Photos urls={photos} /> : 'None' },
         ]}
       />
     </SectionCard>

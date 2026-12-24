@@ -165,7 +165,7 @@ describe('All Business', () => {
       ['Cloud backup', 'Has a backup', { backup: 'true' }],
       ['Saved data', 'Saved', { copy: 'saved' }],
       ['Saved data', 'Not saved', { copy: 'notSaved' }],
-      ['Saved data', 'Not asked', { copy: 'notAnswered' }],
+      ['Saved data', 'No answer yet', { copy: 'notAnswered' }],
       ['Saved data', 'Said no', { copy: 'no' }],
       ['Saved data', 'Warning', { copy: 'warning' }],
       ['Status', 'Suspended', { status: 'SUSPENDED' }],
@@ -394,7 +394,7 @@ describe("an app business's page", () => {
     const user = userEvent.setup();
     renderWithProviders(<BusinessPage />);
     await user.click(await screen.findByRole('button', { name: 'Erase business details' }));
-    const dialog = await screen.findByRole('dialog');
+    const dialog = await screen.findByRole('dialog', { name: 'Erase the business details of Cafe Nila?' });
     expect(dialog).toHaveTextContent('daily copy and cloud backups are deleted for good');
     expect(dialog).toHaveTextContent('This cannot be undone.');
     // Its paragraphs are not nested in another: the browser would break them apart.

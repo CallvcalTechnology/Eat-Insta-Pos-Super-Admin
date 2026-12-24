@@ -21,7 +21,7 @@ import { EmptyState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import { rupeesWhole } from '@/lib/analytics/format';
 import type { AppBusinessPart, BusinessDetail, WebBusinessPart } from '@/lib/api/types';
-import { isHeld } from '@/lib/business';
+import { businessName, isHeld } from '@/lib/business';
 import { displayText, formatCount, formatDateTime, formatPhone, relativeTime } from '@/lib/format';
 import { useEraseBusinessDetails } from '@/lib/hooks/business-management';
 
@@ -153,7 +153,7 @@ function Details({ business: b }: { business: BusinessDetail }) {
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
-        title="Erase business details?"
+        title={`Erase the business details of ${businessName(b)}?`}
         description={
           <div className="space-y-2">
             <p>

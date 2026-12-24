@@ -11,7 +11,7 @@ export function CloudBackupsCard({ app: s }: { app: AppBusinessPart }) {
   return (
     <SectionCard title="Cloud backups" flush>
       {s.backups.length === 0 ? (
-        <EmptyState title="No cloud backup" description="These are encrypted files, the app’s older way to save. The daily copy above takes their place." />
+        <EmptyState title="No cloud backup" description="These are encrypted files, the app’s older way to save. The daily copy takes their place." />
       ) : (
         <Table>
           <THead>

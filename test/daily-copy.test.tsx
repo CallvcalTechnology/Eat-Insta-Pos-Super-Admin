@@ -8,6 +8,7 @@ import { jsonErr, jsonOk, pickOption, renderWithProviders } from './utils';
 import BusinessPage from '@/app/(app)/businesses/[id]/page';
 import BusinessesPage from '@/app/(app)/businesses/page';
 import SettingsPage from '@/app/(app)/settings/page';
+import { OverviewTab } from '@/components/business/record/overview-tab';
 import { ShellContext } from '@/components/shell/shell-context';
 import { actionText } from '@/lib/admin-actions';
 import type { BusinessSummary, CopyDetail, DataCopySettings, PlatformMe } from '@/lib/api/types';
@@ -77,21 +78,25 @@ describe("a business's daily copy", () => {
     const card = (await screen.findByRole('heading', { level: 2, name: 'Daily copy' })).closest('[data-section]') as HTMLElement;
     return { ...shown, card };
   };
+  const savedHere = () => screen.queryByRole('heading', { level: 2, name: 'Saved here' })?.closest<HTMLElement>('[data-section]') ?? null;
 
-  it('is on top of the Saved data tab, at its old address, over the backup files and the PINs', async () => {
+  it('is on top of the Saved data tab, at its old address; its numbers come last, so they move nothing', async () => {
     await open();
     expect(screen.getByRole('link', { name: 'Saved data' })).toHaveAttribute('href', '/businesses/a1?tab=backups');
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Daily copy', 'Cloud backups', 'PINs']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Daily copy', 'Cloud backups', 'PINs', 'Saved here']);
   });
 
   const NOTHING = { savedAt: null, complete: false, held: null };
   it.each<[state: string, says: string, copy: Partial<CopyDetail>, over?: Partial<BusinessSummary>]>([
     // Nothing to explain: the next row follows at once.
     ['Saved', 'StateSavedLast saved', {}],
+    // Never a plain green "Saved" while something is missing from it.
+    ['Saved, records missing', 'StateSaved, records missingLast saved', { warning: 'SHORT' }],
+    ['Saved, records missing', 'could not be read', { held: copyHeld({ skipped: 2 }) }],
     ['First copy not finished', 'sends the rest by itself', { savedAt: null, complete: false }],
     ['Not saved yet', 'the owner said yes', NOTHING],
     ['Owner said no', 'they can still say yes', { ...NOTHING, answer: 'NO' }],
-    ['Owner not asked yet', 'saves nothing without a yes', { ...NOTHING, answer: null, answeredAt: null }],
+    ['No answer yet', 'saves nothing without a yes', { ...NOTHING, answer: null, answeredAt: null }],
     // Closed, whatever was answered and saved before; and why.
     ['Closed for this shop', 'only chosen shops may save', { on: false, chosen: false }],
     ['Closed for this shop', 'Off for every shop', { on: false, mode: 'OFF' }],
@@ -109,7 +114,7 @@ describe("a business's daily copy", () => {
     expect(within(card).getByRole('link', { name: 'Phone A' })).toHaveAttribute('href', '/installs/i1');
     expect(card).toHaveTextContent('realme RMX3660 · app 1.2.0 (9)');
     expect(card).toHaveTextContent(`Owner’s answerYes, ${formatDateTime('2026-12-20T07:00:00.000Z')}`);
-    const numbers = within(card).getAllByRole('row').slice(1).map((r) => within(r).getAllByRole('cell').map((c) => c.textContent));
+    const numbers = within(savedHere()!).getAllByRole('row').map((r) => within(r).getAllByRole('cell').map((c) => c.textContent));
     expect(numbers).toEqual([
       ['Menu items', '42'],
       ['Customers', '1,310'],
@@ -126,7 +131,7 @@ describe("a business's daily copy", () => {
     const { card } = await open({ ...NOTHING, answer: null, answeredAt: null });
     expect(card).toHaveTextContent('Last savedNot yet');
     expect(card).toHaveTextContent('Phone that saves—');
-    expect(within(card).queryByRole('table')).toBeNull();
+    expect(savedHere()).toBeNull();
     expect(within(card).queryByRole('button', { name: 'Erase saved data' })).toBeNull();
   });
 
@@ -153,7 +158,7 @@ describe("a business's daily copy", () => {
 
     answers[`GET ${A1}`] = () => jsonOk(detail({ ...NOTHING, answer: null, answeredAt: null }));
     opened.release();
-    expect(await within(card).findByText('Owner not asked yet')).toBeInTheDocument();
+    expect(await within(card).findByText('No answer yet')).toBeInTheDocument();
     expect(await screen.findByText('Daily copy opened for this shop')).toBeInTheDocument();
     answers[`PUT ${A1}/data-copy`] = () => jsonOk(detail({ on: false, chosen: false }));
     await user.click(within(card).getByRole('button', { name: 'Close for this shop' }));
@@ -170,7 +175,7 @@ describe("a business's daily copy", () => {
     const user = userEvent.setup();
     const { card } = await open();
     await user.click(within(card).getByRole('button', { name: 'Erase saved data' }));
-    const dialog = await screen.findByRole('dialog', { name: 'Erase saved data?' });
+    const dialog = await screen.findByRole('dialog', { name: 'Erase the saved data of Cafe Nila?' });
     for (const text of ['Only when its owner asked us to', 'is deleted for good', 'This cannot be undone.', 'only after the owner says yes again']) expect(dialog).toHaveTextContent(text);
     expect(dialog.querySelector('p p, p div')).toBeNull();
     expect(sent('POST', `${A1}/data/erase`)).toHaveLength(0);
@@ -180,7 +185,7 @@ describe("a business's daily copy", () => {
     await user.click(within(dialog).getByRole('button', { name: 'Erase saved data' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(sent('POST', `${A1}/data/erase`)[0]!.body).toEqual({});
-    expect(card).toHaveTextContent('Owner not asked yet');
+    expect(card).toHaveTextContent('No answer yet');
     expect(card).toHaveTextContent(`Erased on${formatDateTime('2026-12-24T09:00:00.000Z')}`);
     expect(within(card).queryByRole('button', { name: 'Erase saved data' })).toBeNull();
   });
@@ -197,16 +202,30 @@ describe("a business's daily copy", () => {
 
   it('a read-only admin sees all of it, and no buttons', async () => {
     const { card } = await open({ warning: 'LATE' }, {}, 'read_only');
-    expect(card).toHaveTextContent('Menu items42');
+    expect(savedHere()).toHaveTextContent('Menu items42');
     expect(card).toHaveTextContent('nothing was saved for 3 days');
     expect(within(card).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('a server without D82 breaks neither the tab nor the overview: both show the rest', async () => {
+    // Undefined is left out of the JSON, as that server leaves these out.
+    const app = appPart({ description: undefined, cuisines: undefined, hours: undefined, hoursStatus: undefined, photos: undefined, dataCopy: undefined });
+    const old = appDetail({ dataCopy: undefined, app });
+    answers[`GET ${A1}`] = () => jsonOk(old);
+    const tab = show(<BusinessPage />);
+    await screen.findByRole('heading', { level: 2, name: 'PINs' });
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Cloud backups', 'PINs']);
+    tab.unmount();
+    show(<OverviewTab business={old} />);
+    expect(screen.getByRole('heading', { level: 2, name: 'Store details' }).closest('[data-section]')).toHaveTextContent('No store details');
+    expect(screen.getByRole('heading', { level: 2, name: 'Owner' })).toBeInTheDocument();
   });
 
   it('without backup files it promises none', async () => {
     answers[`GET ${A1}`] = () => jsonOk(appDetail({ app: appPart({ backups: [] }) }));
     show(<BusinessPage />);
     const card = (await screen.findByRole('heading', { level: 2, name: 'Cloud backups' })).closest('[data-section]') as HTMLElement;
-    expect(card).toHaveTextContent('The daily copy above takes their place.');
+    expect(card).toHaveTextContent('The daily copy takes their place.');
     expect(card).not.toHaveTextContent(/once a day|uploads/);
   });
 });
@@ -239,7 +258,7 @@ describe('the Saved data column of All Business', () => {
       'Short Shop': '3 h agoRecords missing',
       'New Shop': 'Not yet',
       'No Shop': 'Said no',
-      'Quiet Shop': 'Not asked',
+      'Quiet Shop': 'No answer yet',
       'Stopped Shop': '1 d agoSaid no',
       'Web Shop': '—',
     });
@@ -252,7 +271,7 @@ describe('the Saved data column of All Business', () => {
     await user.click(screen.getByRole('button', { name: 'Export' }));
     await waitFor(() => expect(downloadCsv).toHaveBeenCalledTimes(1));
     const saved = vi.mocked(downloadCsv).mock.calls[0]![1].map((r) => r['Saved data']);
-    expect(saved).toEqual([rows[0]!.dataCopy!.savedAt, rows[1]!.dataCopy!.savedAt, rows[2]!.dataCopy!.savedAt, 'Not yet', 'Said no', 'Not asked', rows[6]!.dataCopy!.savedAt, null]);
+    expect(saved).toEqual([rows[0]!.dataCopy!.savedAt, rows[1]!.dataCopy!.savedAt, rows[2]!.dataCopy!.savedAt, 'Not yet', 'Said no', 'No answer yet', rows[6]!.dataCopy!.savedAt, null]);
   });
 });
 

@@ -463,8 +463,8 @@ export interface SystemHealth {
     requests: number;
     clientErrors: number;
     serverErrors: number;
-    /** Answers that took a second or more. */
-    slow: number;
+    /** Answers that took a second or more; missing from a server without D82. */
+    slow?: number;
     hours: Array<{ startsAt: string; requests: number; serverErrors: number }>;
     slowest: Array<{ id: string; at: string; method: string; path: string; status: number; latencyMs: number }>;
   };
@@ -547,8 +547,8 @@ export interface BusinessSummary {
   /** Web only. */
   outlets: number | null;
   lastBackupAt: string | null;
-  /** App only. */
-  dataCopy: CopyStatus | null;
+  /** App only; missing from a server without D82. */
+  dataCopy?: CopyStatus | null;
   /** App: whether its phones' sales reach us; NONE when they never have. */
   salesUpload: UploadStatus | 'NONE' | null;
   last30: { bills: number; netMinor: number };
@@ -606,14 +606,15 @@ export interface AppBusinessPart {
   fssaiNo: string | null;
   timezone: string | null;
   currency: string | null;
-  description: string | null;
-  cuisines: string[];
+  // These five, and `dataCopy`: missing from a server without D82.
+  description?: string | null;
+  cuisines?: string[];
   /** Seven days, Monday first, each slot from and to as "HH:mm". Null when the phone never sent them. */
-  hours: StoreDay[] | null;
+  hours?: StoreDay[] | null;
   /** mainHours, noMainHours, temporarilyClosed or permanentlyClosed. */
-  hoursStatus: string | null;
+  hoursStatus?: string | null;
   /** Public pictures: their addresses. */
-  photos: string[];
+  photos?: string[];
   /** Where the phone was when it registered the business, by its IP. Null when not recorded. */
   registeredFrom: IpPlace | null;
   infoUpdatedAt: string | null;
@@ -621,7 +622,7 @@ export interface AppBusinessPart {
   pin: { ownerPinSet: boolean; ownerPinChangedAt: string | null; staffWithPin: number; lockouts: number };
   pinResets: PinReset[];
   backups: Array<{ id: string; bytes: number; schema: number; createdAt: string }>;
-  dataCopy: CopyDetail;
+  dataCopy?: CopyDetail;
   /** The latest 50; `devices` counts them all. */
   deviceList: BusinessDevice[];
 }

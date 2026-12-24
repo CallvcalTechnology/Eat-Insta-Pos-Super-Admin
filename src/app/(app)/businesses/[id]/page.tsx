@@ -80,7 +80,7 @@ function BusinessView() {
           <SkeletonPlan />
         ) : wanted === 'backups' ? (
           <>
-            <SkeletonFacts rows={6} action="sm" />
+            <SkeletonFacts rows={6} action="sm" lastButton />
             <SkeletonFacts rows={3} />
             <SkeletonFacts rows={3} action="sm" />
           </>
