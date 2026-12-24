@@ -185,10 +185,10 @@ export default function BusinessesPage() {
             <tr>
               <TH>Business</TH>
               <TH>Owner</TH>
-              <TH className="hidden xl:table-cell">Type</TH>
+              <TH className="hidden min-[1360px]:table-cell">Type</TH>
               <TH className="hidden lg:table-cell">Made in</TH>
               <TH>Status</TH>
-              <TH align="right" className="hidden 2xl:table-cell">
+              <TH align="right" className="hidden min-[1640px]:table-cell">
                 Members
               </TH>
               <TH align="right" className="hidden md:table-cell">
@@ -198,8 +198,8 @@ export default function BusinessesPage() {
                 Last 30 days
               </TH>
               <TH className="hidden xl:table-cell">Saved data</TH>
-              <TH className="hidden min-[1400px]:table-cell">Last active</TH>
-              <TH className="hidden 2xl:table-cell">Created</TH>
+              <TH className="hidden min-[1450px]:table-cell">Last active</TH>
+              <TH className="hidden min-[1640px]:table-cell">Created</TH>
               <TH className="w-12" align="right">
                 <span className="sr-only">Actions</span>
               </TH>
@@ -221,7 +221,7 @@ export default function BusinessesPage() {
                 <TD className="max-w-52">
                   <OwnerCell business={b} />
                 </TD>
-                <TD className="hidden max-w-40 xl:table-cell">
+                <TD className="hidden max-w-40 min-[1360px]:table-cell">
                   <TypeCell type={b.type} />
                 </TD>
                 <TD className="hidden lg:table-cell">
@@ -230,7 +230,7 @@ export default function BusinessesPage() {
                 <TD>
                   <BusinessStatusBadge status={b.status} notStarted={b.notStarted} />
                 </TD>
-                <TD align="right" className="tabular hidden font-semibold 2xl:table-cell">
+                <TD align="right" className="tabular hidden font-semibold min-[1640px]:table-cell">
                   {b.members === null ? '—' : formatCount(b.members)}
                 </TD>
                 <TD align="right" className="tabular hidden font-semibold md:table-cell">
@@ -249,8 +249,8 @@ export default function BusinessesPage() {
                 <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted xl:table-cell">
                   <SavedDataCell copy={b.dataCopy} />
                 </TD>
-                <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted min-[1400px]:table-cell">{relativeTime(b.lastActiveAt)}</TD>
-                <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted 2xl:table-cell">{formatDate(b.createdAt)}</TD>
+                <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted min-[1450px]:table-cell">{relativeTime(b.lastActiveAt)}</TD>
+                <TD className="hidden whitespace-nowrap text-[12px] text-fg-muted min-[1640px]:table-cell">{formatDate(b.createdAt)}</TD>
                 <TD align="right">
                   <RowMenu label={`Actions for ${businessName(b)}`}>
                     <RowMenuItem onSelect={() => router.push(`/businesses/${b.id}`)}>

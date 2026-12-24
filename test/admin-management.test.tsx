@@ -270,7 +270,7 @@ describe('the trail and the logs', () => {
     renderWithProviders(<ApiLogsPage />);
     expect(await screen.findByText('1000 ms')).toHaveClass('text-danger');
     expect(screen.getByText('999 ms')).not.toHaveClass('text-danger');
-    expect(screen.getByText('All requests of this console, and those of phones and websites that failed or took a second or more')).toBeInTheDocument();
+    expect(screen.getByText('All of this console’s requests, and failed or slow ones from phones and websites')).toBeInTheDocument();
   });
 
   it('API Logs and Server Logs filter on the server', async () => {

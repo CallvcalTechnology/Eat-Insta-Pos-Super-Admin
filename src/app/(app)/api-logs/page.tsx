@@ -24,7 +24,7 @@ export default function ApiLogsPage() {
   return (
     <ListPage
       title="API Logs"
-      subtitle="All requests of this console, and those of phones and websites that failed or took a second or more"
+      subtitle="All of this console’s requests, and failed or slow ones from phones and websites"
       search={{ value: list.search, onChange: list.setSearch, placeholder: 'Search endpoint, actor, IP…', label: 'Search API logs' }}
       filters={[
         {
