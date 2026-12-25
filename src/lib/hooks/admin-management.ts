@@ -12,6 +12,8 @@ import type {
   AdminSettingsChange,
   DataCopySettingsChange,
   MailSettingsChange,
+  TestEmailChange,
+  TestEmailCreate,
   ServerSettingsChange,
   ServerSettingTestable,
   AdminUpdate,
@@ -241,6 +243,47 @@ export function useRestartServer() {
       toast.success('Restarting. The console reconnects in a few seconds.');
       // Ask again once the new server is up.
       setTimeout(() => void qc.invalidateQueries({ queryKey: ['server-settings'] }), 8000);
+    },
+    onError: failed,
+  });
+}
+
+// ── test emails (pos-backend D83) ──
+
+export function useTestEmails() {
+  return useQuery({ queryKey: ['test-emails'], queryFn: platformApi.testEmails.list });
+}
+
+/** Errors are the dialog's to show: a field it names goes under that field. */
+export function useAddTestEmail() {
+  const refresh = useRefresh('test-emails');
+  return useMutation({
+    mutationFn: (body: TestEmailCreate) => platformApi.testEmails.create(body),
+    onSuccess: (t) => {
+      refresh();
+      toast.success(`${t.email} is a test email`);
+    },
+  });
+}
+
+export function useUpdateTestEmail() {
+  const refresh = useRefresh('test-emails');
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: TestEmailChange }) => platformApi.testEmails.update(id, body),
+    onSuccess: () => {
+      refresh();
+      toast.success('Test email saved');
+    },
+  });
+}
+
+export function useRemoveTestEmail() {
+  const refresh = useRefresh('test-emails');
+  return useMutation({
+    mutationFn: (id: string) => platformApi.testEmails.remove(id),
+    onSuccess: () => {
+      refresh();
+      toast.success('Test email removed');
     },
     onError: failed,
   });
