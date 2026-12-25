@@ -5,6 +5,9 @@ import { api, request } from './client';
 import { uploadFile, type UploadOptions } from './upload';
 import type {
   ConfirmCodeAnswer,
+  TestEmail,
+  TestEmailChange,
+  TestEmailCreate,
   AccountSubscription,
   ActivityEvent,
   AppRelease,
@@ -253,6 +256,15 @@ export const platformApi = {
     update: (body: MailSettingsChange) => api.patch<MailSettings>('/v1/platform/mail-settings', body),
     check: () => api.post<MailSettings>('/v1/platform/mail-settings/check', {}),
     test: (to: string) => api.post<MailSettings>('/v1/platform/mail-settings/test', { to }),
+  },
+
+  testEmails: {
+    list: () => api.get<TestEmail[]>('/v1/platform/test-emails'),
+    /** Needs the emailed confirm code (D76). */
+    create: (body: TestEmailCreate) => api.post<TestEmail>('/v1/platform/test-emails', body),
+    /** Needs the emailed confirm code (D76). */
+    update: (id: string, body: TestEmailChange) => api.patch<TestEmail>(`/v1/platform/test-emails/${encodeURIComponent(id)}`, body),
+    remove: (id: string) => api.del<{ removed: boolean }>(`/v1/platform/test-emails/${encodeURIComponent(id)}`),
   },
 
   ai: {
