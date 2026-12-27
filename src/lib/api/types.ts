@@ -246,6 +246,29 @@ export interface DataCopySettings {
 
 export type DataCopySettingsChange = Partial<Pick<DataCopySettings, 'mode' | 'everyHours'>>;
 
+/** GET /v1/platform/test-emails (pos-backend D83): an address that signs in with a fixed code, and gets no mail. */
+export interface TestEmail {
+  id: string;
+  email: string;
+  /** null when it was saved under another settings key: set it again. */
+  code: string | null;
+  note: string | null;
+  /** Locked after 5 wrong codes, until this time. */
+  lockedUntil: string | null;
+  lastUsedAt: string | null;
+  hasAccount: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TestEmailCreate {
+  email: string;
+  code: string;
+  note?: string | null;
+}
+
+export type TestEmailChange = { code?: string; note?: string | null };
+
 /** POST /v1/platform/confirm-code: a code for a protected change went to the admin's email (D76). */
 export interface ConfirmCodeAnswer {
   /** The address, masked: "so***@gmail.com". */
