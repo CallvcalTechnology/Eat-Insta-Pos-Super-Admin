@@ -151,6 +151,7 @@ function InstallFacts({ install: i }: { install: InstallDetail }) {
               </span>
             ),
           },
+          { label: 'App', value: i.clientApp ? displayText(i.clientApp) : '—', hint: 'The name the app sends with each request' },
           { label: 'App version', value: versionText(i) },
           { label: 'Device', value: [i.deviceModel ? displayText(i.deviceModel) : null, osText(i)].filter(Boolean).join(', ') || '—' },
           { label: 'First check-in', value: formatDateTime(i.firstCheckInAt) },

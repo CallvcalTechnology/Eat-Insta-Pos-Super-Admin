@@ -265,7 +265,7 @@ describe('the trail and the logs', () => {
   });
 
   it('API Logs says what is recorded, and marks an answer of a second as slow', async () => {
-    const row = (id: string, latencyMs: number) => ({ id, at: '2026-12-01T10:00:00.000Z', method: 'GET', path: '/v1/platform/me', status: 200, latencyMs, actorName: 'Asha Rao', ipAddress: null });
+    const row = (id: string, latencyMs: number) => ({ id, at: '2026-12-01T10:00:00.000Z', method: 'GET', path: '/v1/platform/me', status: 200, latencyMs, clientApp: null, actorName: 'Asha Rao', ipAddress: null });
     answers['GET /v1/platform/api-logs'] = () => jsonOk(paged([row('1', 1000), row('2', 999)]));
     renderWithProviders(<ApiLogsPage />);
     expect(await screen.findByText('1000 ms')).toHaveClass('text-danger');
@@ -275,16 +275,20 @@ describe('the trail and the logs', () => {
 
   it('API Logs and Server Logs filter on the server', async () => {
     answers['GET /v1/platform/api-logs'] = () =>
-      jsonOk(paged([{ id: '1', at: '2026-12-01T10:00:00.000Z', method: 'GET', path: '/v1/platform/me', status: 403, latencyMs: 1200, actorName: null, ipAddress: null }]));
+      jsonOk(paged([{ id: '1', at: '2026-12-01T10:00:00.000Z', method: 'GET', path: '/v1/platform/me', status: 403, latencyMs: 1200, clientApp: 'Labh IQ POS', actorName: null, ipAddress: null }]));
     answers['GET /v1/platform/server-logs'] = () =>
       jsonOk({ items: [{ id: 1, at: '2026-12-01T10:00:00.000Z', level: 'warn', service: 'server', message: 'careful' }] });
     const user = userEvent.setup();
     const { unmount } = renderWithProviders(<ApiLogsPage />);
     expect(await screen.findByText('/v1/platform/me')).toBeInTheDocument();
     expect(screen.getByText('1200 ms')).toHaveClass('text-danger');
+    // Which app sent it (X-Client-App, backend D85).
+    expect(screen.getByText('Labh IQ POS')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Filters/ }));
     await user.click(screen.getByRole('tab', { name: '4xx' }));
     await waitFor(() => expect(sent('GET', '/v1/platform/api-logs').at(-1)?.query).toMatchObject({ status: '4xx' }));
+    await user.click(screen.getByRole('tab', { name: 'EatInsta POS IQ' }));
+    await waitFor(() => expect(sent('GET', '/v1/platform/api-logs').at(-1)?.query).toMatchObject({ status: '4xx', app: 'EatInsta POS IQ' }));
     unmount();
 
     renderWithProviders(<ServerLogsPage />);

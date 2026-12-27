@@ -47,6 +47,7 @@ export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
           <TH>Owner</TH>
           <TH>Verified</TH>
           <TH>Key</TH>
+          <TH className="hidden xl:table-cell">App</TH>
           <TH className="hidden xl:table-cell">Version</TH>
           <TH className="hidden lg:table-cell">Device</TH>
           <TH>Last check-in</TH>
@@ -106,6 +107,7 @@ export function InstallsTable({ installs }: { installs: InstallSummary[] }) {
                   {i.key.status === 'REVOKED' || i.key.deactivated ? <KeyStatusBadge status={i.key.status} deactivated={i.key.deactivated} /> : null}
                 </span>
               </TD>
+              <TD className="hidden whitespace-nowrap xl:table-cell">{displayText(i.clientApp)}</TD>
               <TD className="hidden whitespace-nowrap tabular text-fg-muted xl:table-cell">{versionText(i)}</TD>
               <TD className="hidden lg:table-cell">
                 {i.deviceModel || os ? (

@@ -474,6 +474,7 @@ describe("an install's page", () => {
     verifiedAt: '2026-11-30T09:00:00.000Z',
     appVersion: '1.0.0',
     appBuild: 1,
+    clientApp: 'EatInsta POS IQ',
     platform: 'ANDROID',
     osVersion: '15',
     deviceModel: 'realme RMX3660',

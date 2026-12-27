@@ -201,6 +201,8 @@ export interface ApiLogEntry {
   path: string;
   status: number;
   latencyMs: number;
+  /** Which of our apps sent it (X-Client-App, backend D85); null for this console, a website or an older app. */
+  clientApp: string | null;
   actorName: string | null;
   ipAddress: string | null;
 }
@@ -208,6 +210,8 @@ export interface ApiLogEntry {
 export interface ApiLogQuery {
   q?: string;
   status?: StatusClass;
+  /** Exact app name, as CLIENT_APPS lists it. */
+  app?: string;
   page?: number;
   limit?: number;
 }
@@ -591,6 +595,8 @@ export interface BusinessDevice {
   osVersion: string | null;
   appVersion: string | null;
   appBuild: number | null;
+  /** Which of our apps it runs (X-Client-App, backend D85). */
+  clientApp: string | null;
   device: DeviceDetails | null;
   /** Where its last check-in came from. */
   place: IpPlace | null;
@@ -1203,6 +1209,8 @@ export interface InstallSummary {
   verifiedAt: string | null;
   appVersion: string | null;
   appBuild: number | null;
+  /** Which of our apps it runs (X-Client-App of its last check-in, backend D85); null until a build that names it checks in. */
+  clientApp: string | null;
   platform: InstallPlatform | null;
   osVersion: string | null;
   deviceModel: string | null;
@@ -1254,6 +1262,8 @@ export interface InstallListQuery {
   q?: string;
   verification?: Verification;
   activationKeyId?: string;
+  /** Exact app name, as CLIENT_APPS lists it. */
+  app?: string;
   page?: number;
   limit?: number;
 }

@@ -126,6 +126,7 @@ export const appPart = (over: Partial<AppBusinessPart> = {}): AppBusinessPart =>
       osVersion: '15',
       appVersion: '1.0.0',
       appBuild: 1,
+      clientApp: 'EatInsta POS IQ',
       device: { kind: 'PHONE', ramMb: 7600 },
       place: { ip: '49.36.10.1', country: 'IN', region: 'Maharashtra', city: 'Pune' },
       verification: 'APPLE',
