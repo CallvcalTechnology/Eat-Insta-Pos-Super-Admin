@@ -1,4 +1,4 @@
-// Installs: the installs table (a key's page lists them) and its eight columns, counts of any
+// Installs: the installs table (a key's page lists them) and its nine columns, counts of any
 // name, the clock and erase states, an install's page (erase, its consent record, its check-ins),
 // and a key's page listing only that key's installs. The installs list itself is gone: a store's
 // page lists its phones (Offline store management, 2026-12-07).
@@ -41,6 +41,7 @@ const install = (over: Partial<InstallSummary> = {}): InstallSummary => ({
   verifiedAt: '2026-11-30T09:00:00.000Z',
   appVersion: '1.0.0',
   appBuild: 1,
+  clientApp: 'EatInsta POS IQ',
   platform: 'ANDROID',
   osVersion: '15',
   deviceModel: 'realme RMX3660',
@@ -139,7 +140,7 @@ const rowsOf = async () => {
 };
 
 describe('the installs table', () => {
-  it('the installs table shows the eight columns with their badges', async () => {
+  it('the installs table shows the nine columns with their badges', async () => {
     const rows = [
         install(),
         install({
@@ -161,6 +162,7 @@ describe('the installs table', () => {
       'Owner',
       'Verified',
       'Key',
+      'App',
       'Version',
       'Device',
       'Last check-in',

@@ -39,6 +39,7 @@ const install: InstallSummary = {
   verifiedAt: null,
   appVersion: '1.0.0',
   appBuild: 1,
+  clientApp: 'EatInsta POS IQ',
   platform: 'ANDROID',
   osVersion: '15⁦',
   deviceModel: 'realme ‭abc',

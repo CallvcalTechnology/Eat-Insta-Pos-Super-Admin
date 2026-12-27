@@ -184,7 +184,7 @@ export const platformApi = {
     list: (q: InstallListQuery = {}, signal?: AbortSignal) =>
       api.get<Paged<InstallSummary>>(
         '/v1/platform/installs',
-        { q: q.q, verification: q.verification, activationKeyId: q.activationKeyId, page: q.page, limit: q.limit },
+        { q: q.q, verification: q.verification, activationKeyId: q.activationKeyId, app: q.app, page: q.page, limit: q.limit },
         signal,
       ),
     get: (id: string) => api.get<InstallDetail>(`/v1/platform/installs/${encodeURIComponent(id)}`),

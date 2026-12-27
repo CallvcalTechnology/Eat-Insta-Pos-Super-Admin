@@ -11,7 +11,7 @@ import { VerificationBadge } from '@/components/status/badges';
 import { EmptyState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import type { BusinessDevice } from '@/lib/api/types';
-import { formatDate, relativeTime } from '@/lib/format';
+import { displayText, formatDate, relativeTime } from '@/lib/format';
 
 export function DevicesTab({ devices, total }: { devices: BusinessDevice[]; total: number }) {
   return (
@@ -25,6 +25,7 @@ export function DevicesTab({ devices, total }: { devices: BusinessDevice[]; tota
               <tr>
                 <TH>Device</TH>
                 <TH>Verified</TH>
+                <TH className="hidden md:table-cell">App</TH>
                 <TH className="hidden md:table-cell">App version</TH>
                 <TH className="hidden lg:table-cell">Activation key</TH>
                 <TH className="hidden lg:table-cell">First seen</TH>
@@ -43,6 +44,7 @@ export function DevicesTab({ devices, total }: { devices: BusinessDevice[]; tota
                   <TD>
                     <VerificationBadge verification={d.verification} />
                   </TD>
+                  <TD className="hidden whitespace-nowrap md:table-cell">{displayText(d.clientApp)}</TD>
                   <TD className="hidden whitespace-nowrap tabular text-fg-muted md:table-cell">{versionText(d)}</TD>
                   <TD className="hidden font-mono text-xs lg:table-cell">{d.keyShortName}</TD>
                   <TD className="hidden whitespace-nowrap text-fg-muted lg:table-cell">{formatDate(d.firstCheckInAt)}</TD>
