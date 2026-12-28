@@ -1817,13 +1817,23 @@ export interface AiSettings {
   effort: AiEffort;
   maxOutputTokens: number;
   usdInrPaise: number;
+  /** True while the rupee rate is read daily from the ECB; a rate typed here turns it off. */
+  usdInrAuto: boolean;
+  usdInrCheckedAt: string | null;
+  /** The AI wallet's fees in basis points (1% = 100), and the least balance that starts a question. */
+  walletPlatformFeeBps: number;
+  walletGstBps: number;
+  walletRazorpayFeeBps: number;
+  walletAppleFeeBps: number;
+  walletGoogleFeeBps: number;
+  walletMinBalanceMinor: number;
   ready: boolean;
   providers: AiProviderCard[];
   updatedAt: string;
 }
 
 export type AiSettingsChange = Partial<
-  Pick<AiSettings, 'enabled' | 'defaultDailyQuestions' | 'defaultMonthlyQuestions' | 'maxStepsPerQuestion' | 'effort' | 'maxOutputTokens' | 'usdInrPaise'>
+  Omit<AiSettings, 'usdInrCheckedAt' | 'ready' | 'providers' | 'updatedAt'>
 >;
 
 export interface AiProviderChange {
@@ -1866,13 +1876,47 @@ export interface AiUsageReport {
   recentFailures: Array<{ at: string; model: string; outcome: 'ERROR' | 'REFUSED'; error: string | null; email: string | null }>;
   /** Question packs paid for in the range, and questions asked from packs. Absent on an older server. */
   packs?: { sold: number; revenueMinor: number; questionsSold: number; questionsUsed: number };
+  /** AI wallets in the range, and what they all hold now. Absent on an older server. */
+  wallet?: {
+    topUps: number;
+    revenueMinor: number;
+    creditMinor: number;
+    gstMinor: number;
+    paymentFeeMinor: number;
+    /** What Razorpay says it really kept. */
+    providerFeeMinor: number;
+    questions: number;
+    chargedMinor: number;
+    costMicroUsd: number;
+    heldMinor: number;
+  };
+}
+
+export type AiWalletEntryKind = 'TOP_UP' | 'USAGE' | 'REFUND' | 'REFUND_REVERSED' | 'ADJUSTMENT';
+
+/** One account's AI wallet, in paise, with its latest entries. */
+export interface AiWallet {
+  balanceMinor: number;
+  entries: Array<{
+    id: string;
+    kind: AiWalletEntryKind;
+    amountMinor: number;
+    at: string;
+    costMicroUsd: number | null;
+    platformFeeBps: number | null;
+    note: string | null;
+    createdBy: string | null;
+  }>;
 }
 
 /** A prepaid pack of AI questions an owner buys once the plan's limit is used up. */
 export interface AiPack {
   id: string;
   name: string;
+  /** 0 for a wallet top-up. */
   questions: number;
+  /** A wallet top-up's credit in paise; null or absent for a question pack. */
+  creditMinor?: number | null;
   /** Paise, GST included. */
   priceMinor: number;
   currency: 'INR';
@@ -1887,10 +1931,12 @@ export interface AiPack {
   revenueMinor: number;
 }
 
+/** A question pack has questions and a price; a wallet top-up only its credit (the server prices it). */
 export interface AiPackInput {
   name: string;
-  questions: number;
-  priceMinor: number;
+  questions?: number;
+  creditMinor?: number;
+  priceMinor?: number;
   active?: boolean;
   sortOrder?: number;
   appleProductId?: string | null;

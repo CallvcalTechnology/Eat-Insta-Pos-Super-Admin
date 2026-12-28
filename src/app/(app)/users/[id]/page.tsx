@@ -25,6 +25,7 @@ import { MetricBand, MetricCard } from "@/components/frame/metric-card";
 import { RecordLink } from "@/components/shell/record-link";
 import { useShell } from "@/components/shell/shell-context";
 import { PlanFacts } from "@/components/subscriptions/plan-text";
+import { AccountWallet } from "@/components/ai/account-wallet";
 import { BusinessesTab } from "@/components/users/businesses-tab";
 import { AccountStatusBadge, signInText } from "@/components/users/cells";
 import {
@@ -68,6 +69,7 @@ const TABS = [
   { id: "overview", label: "Overview" },
   { id: "businesses", label: "Businesses" },
   { id: "plan", label: "Subscription" },
+  { id: "wallet", label: "AI wallet" },
   { id: "devices", label: "Devices" },
   { id: "sessions", label: "Sessions" },
   { id: "events", label: "In the app" },
@@ -98,6 +100,7 @@ function UserView() {
   const mayTeam = permissions.includes("team");
   const mayPlans = permissions.includes("subscriptions");
   const mayEvents = permissions.includes("events");
+  const mayAi = permissions.includes("ai");
 
   return (
     <DetailPage
@@ -107,7 +110,7 @@ function UserView() {
       loadingLabel="Loading the user…"
       tabs={{
         label: "User",
-        links: TABS.filter((t) => t.id !== "events" || mayEvents).map((t) => ({
+        links: TABS.filter((t) => (t.id !== "events" || mayEvents) && (t.id !== "wallet" || mayAi)).map((t) => ({
           href:
             t.id === "overview" ? `/users/${id}` : `/users/${id}?tab=${t.id}`,
           label: t.label,
@@ -166,6 +169,7 @@ function UserView() {
         <>
           {tab === "overview" ? <Overview user={u} /> : null}
           {tab === "plan" ? mayPlans ? <AccountPlan userId={u.id} /> : <Subscription user={u} /> : null}
+          {tab === "wallet" && mayAi ? <AccountWallet userId={u.id} /> : null}
           {tab === "events" && mayEvents ? <UserEvents userId={u.id} /> : null}
           {tab === "businesses" ? <BusinessesTab user={u} /> : null}
           {tab === "devices" ? <Devices user={u} /> : null}

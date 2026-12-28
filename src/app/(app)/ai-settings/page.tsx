@@ -8,6 +8,7 @@
 import * as React from 'react';
 import { CheckCircle2, CircleAlert, CircleDashed, KeyRound, Play, RefreshCw, Save, SlidersHorizontal, Sparkles } from 'lucide-react';
 import { PacksPanel } from '@/components/ai/packs-panel';
+import { WalletPanel } from '@/components/ai/wallet-panel';
 import { PricesPanel } from '@/components/ai/prices-panel';
 import { PageShell } from '@/components/shell/page-shell';
 import { Badge } from '@/components/ui/badge';
@@ -56,6 +57,7 @@ export default function AiSettingsPage() {
               <PricesPanel key={`prices-${p.kind}`} kind={p.kind} providerName={p.name} />
             ))}
             <LimitsPanel key={query.data.updatedAt} settings={query.data} />
+            <WalletPanel key={`wallet-${query.data.updatedAt}`} settings={query.data} />
             <PacksPanel />
           </>
         )}
@@ -323,8 +325,20 @@ function LimitsPanel({ settings }: { settings: AiSettings }) {
         <Field label="Output tokens per step" htmlFor="ai-tokens" error={errors.maxOutputTokens} hint="256–64,000.">
           <Input id="ai-tokens" inputMode="numeric" value={d.tokens} onChange={(e) => set({ tokens: e.target.value })} />
         </Field>
-        <Field label="Rupees per US dollar" htmlFor="ai-rate" error={errors.usdInrPaise} hint="Only for showing cost in ₹ on AI usage.">
-          <Input id="ai-rate" inputMode="decimal" value={d.rate} onChange={(e) => set({ rate: e.target.value })} />
+        <Field label="Rupees per US dollar" htmlFor="ai-rate" error={errors.usdInrPaise} hint={
+            settings.usdInrAuto
+              ? `Read daily from the European Central Bank${settings.usdInrCheckedAt ? ` · ${formatDateTime(settings.usdInrCheckedAt)}` : ', not read yet'}. Wallets are charged at it.`
+              : 'Set by hand. Wallets are charged at it, so keep it current.'
+          }
+        >
+          <div className="flex gap-2">
+            <Input id="ai-rate" inputMode="decimal" value={d.rate} onChange={(e) => set({ rate: e.target.value })} />
+            {settings.usdInrAuto ? null : (
+              <Button type="button" disabled={save.isPending} onClick={() => save.mutate({ usdInrAuto: true })}>
+                Use daily rate
+              </Button>
+            )}
+          </div>
         </Field>
       </div>
       <div className="mt-4 flex items-center justify-end gap-3">
