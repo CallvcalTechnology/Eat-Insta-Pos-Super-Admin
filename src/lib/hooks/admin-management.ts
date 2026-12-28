@@ -250,8 +250,9 @@ export function useRestartServer() {
 
 // ── test emails (pos-backend D83) ──
 
+/** The rows and the forms carry sign-in codes, so nothing is kept in memory once the panel or dialog closes (gcTime 0). */
 export function useTestEmails() {
-  return useQuery({ queryKey: ['test-emails'], queryFn: platformApi.testEmails.list });
+  return useQuery({ queryKey: ['test-emails'], queryFn: platformApi.testEmails.list, gcTime: 0 });
 }
 
 /** Errors are the dialog's to show: a field it names goes under that field. */
@@ -259,6 +260,7 @@ export function useAddTestEmail() {
   const refresh = useRefresh('test-emails');
   return useMutation({
     mutationFn: (body: TestEmailCreate) => platformApi.testEmails.create(body),
+    gcTime: 0,
     onSuccess: (t) => {
       refresh();
       toast.success(`${t.email} is a test email`);
@@ -270,6 +272,7 @@ export function useUpdateTestEmail() {
   const refresh = useRefresh('test-emails');
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: TestEmailChange }) => platformApi.testEmails.update(id, body),
+    gcTime: 0,
     onSuccess: () => {
       refresh();
       toast.success('Test email saved');

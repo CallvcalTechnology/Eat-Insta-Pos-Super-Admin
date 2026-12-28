@@ -2,10 +2,11 @@
 
 // Admin Settings → Test emails (pos-backend D83): addresses that sign in to the app with a fixed code set here, and
 // get no mail. For store reviewers and our own testing. Adding one or changing its code needs the emailed confirm code
-// (D76); the shell's dialog asks for it. An address that already has an account cannot be added.
+// (D76); the shell's dialog asks for it. An address that already has an account cannot be added. A code is hidden until
+// asked for, in the list and in the dialog.
 
 import * as React from 'react';
-import { FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { Copy, Eye, EyeOff, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Note } from '@/components/admin/chips';
 import { Panel } from '@/components/admin/panel';
@@ -19,6 +20,7 @@ import { Input } from '@/components/ui/input';
 import { EmptyState, ErrorState, LoadingState } from '@/components/ui/states';
 import { Table, TD, TH, THead, TR } from '@/components/ui/table';
 import type { TestEmail } from '@/lib/api/types';
+import { copyText } from '@/lib/clipboard';
 import { describeError, formErrors } from '@/lib/describe-error';
 import { formatDateTime } from '@/lib/format';
 import { useAddTestEmail, useRemoveTestEmail, useTestEmails, useUpdateTestEmail } from '@/lib/hooks/admin-management';
@@ -51,7 +53,7 @@ export function TestEmailsPanel() {
       ) : query.isError ? (
         <ErrorState description={describeError(query.error)} onRetry={() => void query.refetch()} />
       ) : rows.length === 0 ? (
-        <EmptyState title="No test emails" description="Add one to give a reviewer a way in without a mailbox." />
+        <EmptyState title="No test emails" description="A test email is an address that signs in with a fixed code you set here, for app store reviewers and testers who cannot read a mailbox." />
       ) : (
         <Table>
           <THead>
@@ -69,16 +71,17 @@ export function TestEmailsPanel() {
                 <TD>
                   <div className="font-semibold text-fg">{t.email}</div>
                   <div className="mt-1 flex flex-wrap gap-1">
+                    {t.lockedUntil ? (
+                      <Badge tone="warning">Locked until {formatDateTime(t.lockedUntil)}</Badge>
+                    ) : t.code ? (
+                      <Badge tone="success">Active</Badge>
+                    ) : null}
                     {t.hasAccount ? <Badge tone="info">Has account</Badge> : <Badge>No account yet</Badge>}
-                    {t.lockedUntil ? <Badge tone="warning">Locked until {formatDateTime(t.lockedUntil)}</Badge> : null}
                   </div>
                 </TD>
                 <TD>
-                  {t.code ? (
-                    <span className="tabular font-mono font-semibold tracking-widest">{t.code}</span>
-                  ) : (
-                    <Badge tone="danger">Set the code again</Badge>
-                  )}
+                  {/* Keyed by the code, so a changed one starts hidden. */}
+                  {t.code ? <CodeCell key={t.code} email={t.email} code={t.code} /> : <Badge tone="danger">Set the code again</Badge>}
                 </TD>
                 <TD className="text-fg-muted">{t.note ?? '—'}</TD>
                 <TD className="text-fg-muted">{t.lastUsedAt ? formatDateTime(t.lastUsedAt) : 'Never'}</TD>
@@ -114,17 +117,33 @@ export function TestEmailsPanel() {
   );
 }
 
+function CodeCell({ email, code }: { email: string; code: string }) {
+  const [shown, setShown] = React.useState(false);
+  return (
+    <div className="flex items-center gap-1">
+      <span className="tabular font-mono font-semibold tracking-widest">{shown ? code : '••••••'}</span>
+      <Button size="icon" variant="ghost" aria-label={`${shown ? 'Hide' : 'Show'} the code of ${email}`} onClick={() => setShown((v) => !v)}>
+        {shown ? <EyeOff /> : <Eye />}
+      </Button>
+      <Button size="icon" variant="ghost" aria-label={`Copy the code of ${email}`} onClick={() => void copyText(code, 'Code')}>
+        <Copy />
+      </Button>
+    </div>
+  );
+}
+
 function TestEmailDialog({ row, onClose }: { row: TestEmail | null; onClose: () => void }) {
   const add = useAddTestEmail();
   const update = useUpdateTestEmail();
   const [email, setEmail] = React.useState('');
-  const [code, setCode] = React.useState(row?.code ?? '');
+  const [code, setCode] = React.useState('');
   const [note, setNote] = React.useState(row?.note ?? '');
   const [fields, setFields] = React.useState<Record<string, string>>({});
   const pending = add.isPending || update.isPending;
-  const codeChanged = row === null || code !== (row.code ?? '');
+  // Any code typed for a saved address is sent, the same one too: setting it again unlocks the address.
+  const codeChanged = code !== '';
   const noteChanged = row !== null && note.trim() !== (row.note ?? '');
-  const ready = SIX_DIGITS.test(code) && (row ? codeChanged || noteChanged : email.trim() !== '');
+  const ready = row ? (codeChanged ? SIX_DIGITS.test(code) : noteChanged) : SIX_DIGITS.test(code) && email.trim() !== '';
 
   const onError = (err: unknown) => {
     const parts = formErrors(err, 'Could not save this test email. Please try again.');
@@ -160,7 +179,13 @@ function TestEmailDialog({ row, onClose }: { row: TestEmail | null; onClose: () 
               <Input id="test-email" type="email" autoFocus autoComplete="off" value={email} maxLength={254} onChange={(e) => setEmail(e.target.value)} />
             </Field>
           )}
-          <Field label="Code" htmlFor="test-code" required error={fields.code} hint="6 digits. It does not expire.">
+          <Field
+            label={row ? 'New code' : 'Code'}
+            htmlFor="test-code"
+            required={row === null}
+            error={fields.code}
+            hint={row ? (row.code ? '6 digits. Leave empty to keep the saved code.' : '6 digits. The saved code can’t be read on this server: set it again.') : '6 digits. It does not expire.'}
+          >
             <Input
               id="test-code"
               inputMode="numeric"

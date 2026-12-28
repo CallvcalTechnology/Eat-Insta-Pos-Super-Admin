@@ -6,6 +6,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { jsonOk, renderWithProviders } from './utils';
 import SettingsPage from '@/app/(app)/settings/page';
+import { ConfirmCodeHost } from '@/components/auth/confirm-code-dialog';
 import { ShellContext } from '@/components/shell/shell-context';
 import type { PlatformMe, TestEmail } from '@/lib/api/types';
 
@@ -39,7 +40,7 @@ const me = (key: string): PlatformMe => ({
 });
 
 let calls: Array<{ method: string; path: string; body: unknown }>;
-let answers: Record<string, () => Response | Promise<Response>>;
+let answers: Record<string, (init: RequestInit) => Response | Promise<Response>>;
 
 beforeEach(() => {
   calls = [];
@@ -50,7 +51,7 @@ beforeEach(() => {
       const { pathname } = new URL(url);
       const method = init.method ?? 'GET';
       calls.push({ method, path: pathname, body: init.body ? JSON.parse(String(init.body)) : undefined });
-      return Promise.resolve((answers[`${method} ${pathname}`] ?? (() => jsonOk({})))());
+      return Promise.resolve((answers[`${method} ${pathname}`] ?? (() => jsonOk({})))(init));
     }),
   );
 });
@@ -62,6 +63,7 @@ const open = async (role = 'super_admin') => {
   renderWithProviders(
     <ShellContext.Provider value={{ me: me(role), openPalette: vi.fn(), signOut: async () => {} }}>
       <SettingsPage />
+      <ConfirmCodeHost />
     </ShellContext.Provider>,
   );
   await user.click(await screen.findByRole('tab', { name: 'Test emails' }));
@@ -73,9 +75,72 @@ describe('Admin Settings · Test emails', () => {
     await open();
     const cell = await screen.findByText('review@example.com');
     const tr = cell.closest('tr') as HTMLElement;
-    expect(within(tr).getByText('246810')).toBeInTheDocument();
+    expect(within(tr).getByText('Active')).toBeInTheDocument();
     expect(within(tr).getByText('Apple review')).toBeInTheDocument();
     expect(within(tr).getByText('No account yet')).toBeInTheDocument();
+  });
+
+  it('keeps a code hidden until asked for, and copies it', async () => {
+    const user = await open();
+    expect(await screen.findByText('••••••')).toBeInTheDocument();
+    expect(screen.queryByText('246810')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Copy the code of review@example.com' }));
+    expect(await navigator.clipboard.readText()).toBe('246810');
+    await user.click(screen.getByRole('button', { name: 'Show the code of review@example.com' }));
+    expect(screen.getByText('246810')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hide the code of review@example.com' }));
+    expect(screen.queryByText('246810')).toBeNull();
+  });
+
+  it('shows a locked address, and a code that must be set again', async () => {
+    answers[`GET ${LIST}`] = () =>
+      jsonOk([row({ lockedUntil: '2026-12-25T10:15:00.000Z', hasAccount: true }), row({ id: 't2', email: 'old@example.com', code: null })]);
+    await open();
+    const locked = (await screen.findByText('review@example.com')).closest('tr') as HTMLElement;
+    expect(within(locked).getByText(/^Locked until /)).toBeInTheDocument();
+    expect(within(locked).getByText('Has account')).toBeInTheDocument();
+    expect(within(locked).queryByText('Active')).toBeNull();
+    const unreadable = screen.getByText('old@example.com').closest('tr') as HTMLElement;
+    expect(within(unreadable).getByText('Set the code again')).toBeInTheDocument();
+    expect(within(unreadable).queryByText('Active')).toBeNull();
+  });
+
+  it('says what a test email is when there is none', async () => {
+    answers[`GET ${LIST}`] = () => jsonOk([]);
+    await open();
+    expect(await screen.findByText(/signs in with a fixed code you set here/)).toBeInTheDocument();
+  });
+
+  it('adds through the emailed confirm code, then lists the new address', async () => {
+    const saved = row({ id: 't2', email: 'play@example.com', code: '123456', note: null });
+    const confirmHeaders: Array<string | null> = [];
+    answers[`POST ${LIST}`] = (init) => {
+      const code = new Headers(init.headers).get('x-confirm-code');
+      confirmHeaders.push(code);
+      if (!code) {
+        return new Response(JSON.stringify({ success: false, code: 'CONFIRM_CODE_REQUIRED', message: 'Enter the code' }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      answers[`GET ${LIST}`] = () => jsonOk([saved, row()]);
+      return jsonOk(saved);
+    };
+    answers['POST /v1/platform/confirm-code'] = () => jsonOk({ sentTo: 'm***@example.com', expiresInSeconds: 600, resendAfterSeconds: 60 });
+    const user = await open();
+    await user.click(await screen.findByRole('button', { name: 'Add test email' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/Email/), 'play@example.com');
+    await user.type(within(dialog).getByLabelText(/Code/), '123456');
+    await user.click(within(dialog).getByRole('button', { name: 'Add test email' }));
+
+    const confirm = await screen.findByRole('dialog', { name: 'Enter the code we emailed you' });
+    await user.type(within(confirm).getByLabelText(/Code/), '654321');
+    await user.click(within(confirm).getByRole('button', { name: 'Confirm and save' }));
+
+    expect(await screen.findByText('play@example.com')).toBeInTheDocument();
+    expect(confirmHeaders).toEqual([null, '654321']);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('adds an address with its code; the server\'s field error shows under the field', async () => {
@@ -102,15 +167,26 @@ describe('Admin Settings · Test emails', () => {
     const user = await open();
     await user.click(await screen.findByRole('button', { name: 'Change review@example.com' }));
     const dialog = await screen.findByRole('dialog');
-    const code = within(dialog).getByLabelText(/Code/);
-    await user.clear(code);
-    await user.type(code, '999999');
+    const code = within(dialog).getByLabelText(/New code/);
+    // The saved code is not shown; the same code can be set again, which unlocks the address.
+    expect(code).toHaveValue('');
+    expect(within(dialog).getByRole('button', { name: 'Save' })).toBeDisabled();
+    await user.type(code, '246810');
     await user.click(within(dialog).getByRole('button', { name: 'Save' }));
-    expect(sent('PATCH', `${LIST}/t1`)[0]?.body).toEqual({ code: '999999' });
+    expect(sent('PATCH', `${LIST}/t1`)[0]?.body).toEqual({ code: '246810' });
 
     await user.click(screen.getByRole('button', { name: 'Remove review@example.com' }));
     await user.click(await screen.findByRole('button', { name: 'Remove' }));
     expect(sent('DELETE', `${LIST}/t1`)).toHaveLength(1);
+  });
+
+  it('changes only the note, and leaves the code alone', async () => {
+    const user = await open();
+    await user.click(await screen.findByRole('button', { name: 'Change review@example.com' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(within(dialog).getByLabelText(/Note/), ' 2');
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(sent('PATCH', `${LIST}/t1`)[0]?.body).toEqual({ note: 'Apple review 2' });
   });
 
   it('a read-only admin sees the list but cannot change it', async () => {
