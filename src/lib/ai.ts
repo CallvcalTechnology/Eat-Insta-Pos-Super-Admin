@@ -30,3 +30,14 @@ export const learningError = (code: string): string => LEARNING_ERRORS[code] ?? 
 
 /** "DARK_GREEN" as "Dark green". */
 export const aiWord = (w: string): string => w.charAt(0) + w.slice(1).toLowerCase().replaceAll('_', ' ');
+
+/**
+ * What a wallet top-up costs: its credit, GST and the payment provider's fee. The same sum as
+ * pos-backend's wallet-price.ts, which prices the real ones; here for the form's preview and for the
+ * price to set in each store's console.
+ */
+export function topUpPrice(creditMinor: number, gstBps: number, feeBps: number) {
+  const priceMinor = Math.ceil((creditMinor * 10_000 * (10_000 + gstBps)) / (100_000_000 - feeBps * (10_000 + gstBps)));
+  const gstMinor = Math.round((priceMinor * gstBps) / (10_000 + gstBps));
+  return { creditMinor, paymentFeeMinor: priceMinor - gstMinor - creditMinor, gstMinor, priceMinor };
+}

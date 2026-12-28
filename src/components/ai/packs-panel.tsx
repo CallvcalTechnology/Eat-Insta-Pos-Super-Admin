@@ -35,7 +35,8 @@ export function PacksPanel() {
   const query = useAiPacks();
   const save = useSaveAiPack();
   const [editing, setEditing] = React.useState<AiPack | 'new' | null>(null);
-  const packs = query.data?.items ?? [];
+  // Wallet top-ups are in their own panel (wallet-panel.tsx).
+  const packs = (query.data?.items ?? []).filter((p) => p.creditMinor == null);
 
   return (
     <Card className="p-5">

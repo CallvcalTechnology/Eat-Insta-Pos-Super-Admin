@@ -5,7 +5,7 @@
 // millionths of a dollar and is shown in ₹ at the rate set on AI providers & limits.
 
 import * as React from 'react';
-import { AlertTriangle, Coins, Cpu, MessageSquareText, Package, Shirt, Users } from 'lucide-react';
+import { AlertTriangle, Coins, Cpu, MessageSquareText, Package, Shirt, Users, Wallet } from 'lucide-react';
 import { BarChart } from '@/components/analytics/charts/bar-chart';
 import { PanelCard, RankedBars } from '@/components/dashboard/panels';
 import { PageBar } from '@/components/frame/filter-bar';
@@ -121,6 +121,17 @@ function UsageBody({
           Outfit matching: {formatCount(d.outfits.photos)} customer photos for {rupees(inr(d.outfits.photoCostMicroUsd))}, and{' '}
           {formatCount(d.outfits.learningCalls)} product learning calls for {rupees(inr(d.outfits.learningCostMicroUsd))}. Both are in the
           totals above.
+        </p>
+      ) : null}
+      {d.wallet && (d.wallet.topUps > 0 || d.wallet.questions > 0 || d.wallet.heldMinor !== 0) ? (
+        <p className="flex items-start gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-[12.5px] text-fg-muted">
+          <Wallet size={14} className="mt-0.5 shrink-0" />
+          <span>
+            AI wallets: {formatCount(d.wallet.topUps)} top-ups for {rupees(d.wallet.revenueMinor)} (credit {rupees(d.wallet.creditMinor)}, GST{' '}
+            {rupees(d.wallet.gstMinor)}, payment fee {rupees(d.wallet.paymentFeeMinor)}; Razorpay kept {rupees(d.wallet.providerFeeMinor)}).{' '}
+            {formatCount(d.wallet.questions)} questions charged {rupees(d.wallet.chargedMinor)} and cost us {rupees(inr(d.wallet.costMicroUsd))}. All
+            wallets hold {rupees(d.wallet.heldMinor)} now.
+          </span>
         </p>
       ) : null}
       {t.unpricedCalls > 0 ? (

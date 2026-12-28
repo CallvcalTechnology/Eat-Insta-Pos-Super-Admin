@@ -8,7 +8,8 @@ import userEvent from '@testing-library/user-event';
 import { pickOption, renderWithProviders } from './utils';
 import AiSettingsPage from '@/app/(app)/ai-settings/page';
 import AiUsagePage from '@/app/(app)/ai-usage/page';
-import { istRange, paiseOf } from '@/lib/ai';
+import { AccountWallet } from '@/components/ai/account-wallet';
+import { istRange, paiseOf, topUpPrice } from '@/lib/ai';
 import { paiseFromRupees } from '@/components/ai/packs-panel';
 import type { AiPack, AiPriceTable, AiSettings, AiUsageReport } from '@/lib/api/types';
 import { usdPerMTok } from '@/components/ai/prices-panel';
@@ -56,6 +57,14 @@ const base = (over: Partial<AiSettings> = {}): AiSettings => ({
   effort: 'medium',
   maxOutputTokens: 8000,
   usdInrPaise: 8600,
+  usdInrAuto: true,
+  usdInrCheckedAt: null,
+  walletPlatformFeeBps: 500,
+  walletGstBps: 1800,
+  walletRazorpayFeeBps: 236,
+  walletAppleFeeBps: 3000,
+  walletGoogleFeeBps: 3000,
+  walletMinBalanceMinor: 500,
   ready: false,
   providers: [card()],
   updatedAt: '2026-12-18T10:00:00.000Z',
@@ -123,6 +132,8 @@ beforeEach(() => {
         settings = base({ ...settings, providers: [card({ ...settings.providers[0], lastTest: { at: '2026-12-18T10:05:00.000Z', ok: true, error: null, latencyMs: 812 } })] });
         return ok(settings);
       }
+      if (call.path.startsWith('/v1/platform/ai/wallets/u1'))
+        return ok({ balanceMinor: 9_855, entries: [{ id: 'e1', kind: 'USAGE', amountMinor: -145, at: '2026-12-28T10:00:00.000Z', costMicroUsd: 16_000, platformFeeBps: 500, note: null, createdBy: null }] });
       if (call.path === '/v1/platform/ai/usage') return ok(usage);
       if (call.path === '/v1/platform/ai/providers/anthropic/prices' && call.method === 'GET') return ok(prices);
       if (call.path === '/v1/platform/ai/providers/anthropic/prices/refresh') {
@@ -205,6 +216,49 @@ describe('AI question packs', () => {
     expect(paiseFromRupees('₹1,299.5')).toBe(129_950);
     expect(paiseFromRupees('99')).toBe(9_900);
     expect(paiseFromRupees('9.999')).toBeNaN();
+  });
+});
+
+describe('AI wallet', () => {
+  it('works out a price that leaves exactly the credit after GST and the payment fee', () => {
+    // The same figures as pos-backend's wallet-price.test.ts.
+    expect(topUpPrice(10_000, 1800, 236)).toEqual({ creditMinor: 10_000, paymentFeeMinor: 287, gstMinor: 1_852, priceMinor: 12_139 });
+  });
+
+  it('shows what a top-up is made of, adds one by its credit, and saves a changed fee', async () => {
+    const user = userEvent.setup();
+    packs = [...packs, { id: 't1', name: 'Starter', questions: 0, creditMinor: 10_000, priceMinor: 12_139, currency: 'INR', active: true, sortOrder: 0, updatedAt: '2026-12-28T10:00:00.000Z', sold: 0, revenueMinor: 0, appleProductId: null, googleProductId: null }];
+    renderWithProviders(<AiSettingsPage />);
+    const row = within((await screen.findByText('Starter')).closest('tr')!);
+    for (const text of ['₹100.00', '₹18.52', '₹2.87', '₹121.39']) expect(row.getByText(text)).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Add top-up/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.type(dialog.getByLabelText(/^Name/), 'Big');
+    await user.type(dialog.getByLabelText(/^Credit/), '500');
+    expect(dialog.getByText(/₹606\.91/)).toBeInTheDocument();
+    await user.click(dialog.getByRole('button', { name: /^Add top-up$/ }));
+    await waitFor(() =>
+      expect(calls.find((c) => c.method === 'POST' && c.path === '/v1/platform/ai/packs')?.body).toEqual({ name: 'Big', creditMinor: 50_000, sortOrder: 0, appleProductId: null, googleProductId: null }),
+    );
+
+    const fee = screen.getByLabelText('Platform fee (%)');
+    await user.clear(fee);
+    await user.type(fee, '7.5');
+    await user.click(screen.getByRole('button', { name: /Save fees/ }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'PATCH' && c.path === '/v1/platform/ai/settings')?.body).toEqual({ walletPlatformFeeBps: 750 }));
+  });
+
+  it('adjusts one account by hand, with a note', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AccountWallet userId="u1" />);
+    expect(await screen.findByText('₹98.55')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /Adjust/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    await user.type(dialog.getByLabelText(/^Amount/), '-20');
+    await user.type(dialog.getByLabelText(/^Note/), 'Refunded by bank');
+    await user.click(dialog.getByRole('button', { name: /^Take ₹20.00$/ }));
+    await waitFor(() => expect(calls.find((c) => c.method === 'POST' && c.path.endsWith('/adjustments'))?.body).toEqual({ amountMinor: -2_000, note: 'Refunded by bank' }));
   });
 });
 

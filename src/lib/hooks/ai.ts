@@ -9,6 +9,7 @@ import type { AiLearningChange, AiLearningProductQuery, AiModelPrice, AiPackInpu
 import { describeError } from '@/lib/describe-error';
 
 const KEY = ['ai-settings'];
+const PACKS = ['ai-packs'];
 
 function useRefresh() {
   const qc = useQueryClient();
@@ -26,10 +27,13 @@ export function useAiSettings() {
 
 export function useSaveAiSettings() {
   const refresh = useRefresh();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (body: AiSettingsChange) => platformApi.ai.update(body),
     onSuccess: () => {
       refresh();
+      // The wallet's fees are part of each top-up's price.
+      void qc.invalidateQueries({ queryKey: PACKS });
       toast.success('AI settings saved');
     },
     onError: failed,
@@ -77,8 +81,6 @@ export function useAiUsage(range: { from?: string; to?: string }) {
   });
 }
 
-const PACKS = ['ai-packs'];
-
 export function useAiPacks() {
   return useQuery({ queryKey: PACKS, queryFn: ({ signal }) => platformApi.ai.packs(signal) });
 }
@@ -93,6 +95,27 @@ export function useSaveAiPack() {
       void qc.invalidateQueries({ queryKey: PACKS });
       void qc.invalidateQueries({ queryKey: ['audit'] });
       toast.success(id ? 'Pack saved' : 'Pack added');
+    },
+  });
+}
+
+// ── an account's wallet (D90) ──
+
+const walletKey = (userId: string) => ['ai-wallet', userId];
+
+export function useAiWallet(userId: string) {
+  return useQuery({ queryKey: walletKey(userId), queryFn: ({ signal }) => platformApi.ai.wallet(userId, signal) });
+}
+
+/** Errors are left to the form. */
+export function useAdjustAiWallet(userId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { amountMinor: number; note: string }) => platformApi.ai.adjustWallet(userId, body),
+    onSuccess: (wallet) => {
+      qc.setQueryData(walletKey(userId), wallet);
+      void qc.invalidateQueries({ queryKey: ['audit'] });
+      toast.success('Wallet adjusted');
     },
   });
 }
