@@ -99,7 +99,7 @@ export function useSaveAiPack() {
   });
 }
 
-// ── an account's wallet (D87) ──
+// ── an account's wallet (D90) ──
 
 const walletKey = (userId: string) => ['ai-wallet', userId];
 
