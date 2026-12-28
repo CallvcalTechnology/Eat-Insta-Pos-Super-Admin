@@ -5,7 +5,7 @@
 // millionths of a dollar and is shown in ₹ at the rate set on AI providers & limits.
 
 import * as React from 'react';
-import { AlertTriangle, Coins, Cpu, MessageSquareText, Package, Users } from 'lucide-react';
+import { AlertTriangle, Coins, Cpu, MessageSquareText, Package, Shirt, Users } from 'lucide-react';
 import { BarChart } from '@/components/analytics/charts/bar-chart';
 import { PanelCard, RankedBars } from '@/components/dashboard/panels';
 import { PageBar } from '@/components/frame/filter-bar';
@@ -113,6 +113,14 @@ function UsageBody({
           <Package size={14} />
           Question packs: {formatCount(d.packs.sold)} sold for {rupees(d.packs.revenueMinor)} ({formatCount(d.packs.questionsSold)} questions);{' '}
           {formatCount(d.packs.questionsUsed)} questions asked from packs.
+        </p>
+      ) : null}
+      {d.outfits && (d.outfits.photos > 0 || d.outfits.learningCalls > 0) ? (
+        <p className="flex items-center gap-2 rounded-lg bg-surface-sunken px-3 py-2 text-[12.5px] text-fg-muted">
+          <Shirt size={14} />
+          Outfit matching: {formatCount(d.outfits.photos)} customer photos for {rupees(inr(d.outfits.photoCostMicroUsd))}, and{' '}
+          {formatCount(d.outfits.learningCalls)} product learning calls for {rupees(inr(d.outfits.learningCostMicroUsd))}. Both are in the
+          totals above.
         </p>
       ) : null}
       {t.unpricedCalls > 0 ? (

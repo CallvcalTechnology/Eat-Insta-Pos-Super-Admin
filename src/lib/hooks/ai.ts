@@ -5,7 +5,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
-import type { AiModelPrice, AiPackInput, AiPriceTable, AiProviderChange, AiProviderKind, AiSettingsChange } from '@/lib/api/types';
+import type { AiLearningChange, AiLearningProductQuery, AiModelPrice, AiPackInput, AiPriceTable, AiProviderChange, AiProviderKind, AiSettingsChange } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
 
 const KEY = ['ai-settings'];
@@ -149,4 +149,70 @@ export function useSetAiPrice(kind: AiProviderKind) {
 
 export function useOfficialAiPrice(kind: AiProviderKind) {
   return usePriceChange<string>(kind, (model) => platformApi.ai.officialPrice(kind, model), () => 'Price handed back to the daily check');
+}
+
+// ── the product learning job (D89) ──
+
+const LEARNING = ['ai-learning'];
+
+/** Asks again every few seconds while a run is going, so that its numbers move. */
+export function useAiLearning() {
+  return useQuery({
+    queryKey: LEARNING,
+    queryFn: ({ signal }) => platformApi.ai.learning(signal),
+    refetchInterval: (q) => (q.state.data?.running ? 3_000 : 60_000),
+  });
+}
+
+/** `version` changes when a run did something, so the table shows it. */
+export function useAiLearningProducts(q: AiLearningProductQuery, version: string) {
+  return useQuery({
+    queryKey: ['ai-learning-products', q, version],
+    queryFn: ({ signal }) => platformApi.ai.learningProducts(q, signal),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSaveAiLearning() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: AiLearningChange) => platformApi.ai.updateLearning(body),
+    onSuccess: (data) => {
+      qc.setQueryData(LEARNING, data);
+      void qc.invalidateQueries({ queryKey: ['audit'] });
+      toast.success('Product learning saved');
+    },
+    onError: failed,
+  });
+}
+
+/** "Run now". The answer comes when the run has started. */
+export function useRunAiLearning() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: platformApi.ai.runLearning,
+    onSuccess: (data) => {
+      qc.setQueryData(LEARNING, data);
+      void qc.invalidateQueries({ queryKey: ['audit'] });
+      toast.success('Run started');
+    },
+    onError: (e) => {
+      failed(e);
+      void qc.invalidateQueries({ queryKey: LEARNING });
+    },
+  });
+}
+
+export function useLearnAgain() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: platformApi.ai.learnAgain,
+    onSuccess: ({ count }) => {
+      void qc.invalidateQueries({ queryKey: LEARNING });
+      void qc.invalidateQueries({ queryKey: ['ai-learning-products'] });
+      void qc.invalidateQueries({ queryKey: ['audit'] });
+      toast.success(`${count} ${count === 1 ? 'product waits' : 'products wait'} for the next run`);
+    },
+    onError: failed,
+  });
 }

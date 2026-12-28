@@ -257,6 +257,17 @@ describe('AI usage', () => {
     expect(q).toBeTruthy();
   });
 
+  it('says what outfit matching cost, and nothing with an older server', async () => {
+    const { unmount } = renderWithProviders(<AiUsagePage />);
+    expect(await screen.findByText('Sharma Dhaba')).toBeInTheDocument();
+    expect(screen.queryByText(/Outfit matching/)).not.toBeInTheDocument();
+    unmount();
+    usage.outfits = { photos: 7, photoCostMicroUsd: 100_000, learningCalls: 2, learningCostMicroUsd: 50_000 };
+    renderWithProviders(<AiUsagePage />);
+    expect(await screen.findByText(/7 customer photos for ₹8\.60, and 2 product learning calls for ₹4\.30/)).toBeInTheDocument();
+    delete usage.outfits;
+  });
+
   it('counts India days and converts cost to paise', () => {
     // 20:00 UTC on 17 Dec is 01:30 on 18 Dec in India.
     expect(istRange(7, Date.parse('2026-12-17T20:00:00Z'))).toEqual({ from: '2026-12-12', to: '2026-12-18' });

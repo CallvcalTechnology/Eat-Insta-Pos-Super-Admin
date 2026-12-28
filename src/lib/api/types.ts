@@ -1899,6 +1899,87 @@ export interface AiUsageReport {
   recentFailures: Array<{ at: string; model: string; outcome: 'ERROR' | 'REFUSED'; error: string | null; email: string | null }>;
   /** Question packs paid for in the range, and questions asked from packs. Absent on an older server. */
   packs?: { sold: number; revenueMinor: number; questionsSold: number; questionsUsed: number };
+  /** Outfit matching (D89), counted in the figures above too: customers' photos, and the product learning job's
+   * calls. Absent on an older server. */
+  outfits?: { photos: number; photoCostMicroUsd: number; learningCalls: number; learningCostMicroUsd: number };
+}
+
+// ── the product learning job (/v1/platform/ai/learning, D89) ──
+
+export type AiLearningStatus = 'WAITING' | 'LEARNED' | 'NOT_CLOTHES' | 'FAILED';
+export type AiLearningOutcome = 'RUNNING' | 'OK' | 'PARTIAL' | 'FAILED' | 'STOPPED';
+
+export interface AiLearningRun {
+  id: string;
+  trigger: 'SCHEDULE' | 'MANUAL';
+  outcome: AiLearningOutcome;
+  startedByName: string | null;
+  startedAt: string;
+  finishedAt: string | null;
+  /** Products waiting when it began. */
+  found: number;
+  learned: number;
+  notClothes: number;
+  failed: number;
+  /** A code; the console words it. */
+  error: string | null;
+  calls: number;
+  /** Millionths of a US dollar. */
+  costMicroUsd: number;
+}
+
+export interface AiLearningShop {
+  businessId: string;
+  name: string | null;
+  products: number;
+  learned: number;
+  waiting: number;
+  failed: number;
+  lastLearnedAt: string | null;
+}
+
+export interface AiLearning {
+  scheduleOn: boolean;
+  everyHours: number;
+  maxProductsPerRun: number;
+  /** What a run needs: the assistant on, with a provider set up. */
+  ai: 'READY' | 'OFF' | 'NOT_CONFIGURED';
+  lastCheckAt: string | null;
+  /** Null while nothing runs by itself. */
+  nextCheckAt: string | null;
+  running: boolean;
+  usdInrPaise: number;
+  products: Record<AiLearningStatus, number>;
+  runs: AiLearningRun[];
+  shops: AiLearningShop[];
+}
+
+export type AiLearningChange = Partial<Pick<AiLearning, 'scheduleOn' | 'everyHours' | 'maxProductsPerRun'>>;
+
+export interface AiLearningProduct {
+  id: string;
+  businessId: string;
+  businessName: string | null;
+  name: string;
+  category: string;
+  options: string[];
+  status: AiLearningStatus;
+  /** What was read: words of a fixed list, such as TOP or DARK_GREEN. */
+  slot: string | null;
+  wearers: string[];
+  colours: string[];
+  occasions: string[];
+  error: string | null;
+  changedAt: string;
+  learnedAt: string | null;
+}
+
+export interface AiLearningProductQuery {
+  businessId?: string;
+  status?: AiLearningStatus;
+  q?: string;
+  page: number;
+  limit: number;
 }
 
 /** A prepaid pack of AI questions an owner buys once the plan's limit is used up. */

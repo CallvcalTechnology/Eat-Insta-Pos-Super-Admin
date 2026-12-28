@@ -27,6 +27,11 @@ revoking one phone's sales token.
 - **Live Operations**, **Sales & Analytics** and **System Health**. System Health and API Logs count what the
   server records: all requests of this console, and only the failed or slow ones of phones and websites.
 
+- **Product learning** (pos-backend D89), under AI assistant: the job that reads what clothes shops sell, so
+  that LabPOS can match an outfit to a customer. It has the job's switch and hours, Run now (which works with the
+  schedule off too, but not with the AI assistant off), the latest runs with their errors and cost, and the
+  product learning table. No customer and no photo of one is ever there: the server keeps none.
+
 Suspending, closing, blocking and deleting end sign-in to the web, Insights and this console. Suspending or
 closing a **business** also reaches its phones (pos-backend D81): its activation key stops counting, so the
 sales upload, the daily copy, the cloud backups and the AI assistant stop, and the pages locked for unpaid

@@ -30,6 +30,7 @@ import {
   Users,
   UserX,
   Wallet,
+  Shirt,
   SlidersHorizontal,
   IndianRupee,
   Sparkles,
@@ -215,6 +216,12 @@ export const NAV: NavEntry[] = [
         href: "/ai-settings",
         label: "AI providers & limits",
         icon: SlidersHorizontal,
+        capability: "ai",
+      },
+      {
+        href: "/ai-learning",
+        label: "Product learning",
+        icon: Shirt,
         capability: "ai",
       },
       {

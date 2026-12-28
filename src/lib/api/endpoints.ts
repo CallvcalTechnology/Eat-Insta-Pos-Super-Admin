@@ -63,6 +63,10 @@ import type {
   ServerSettings,
   ServerSettingsChange,
   ServerSettingTestable,
+  AiLearning,
+  AiLearningChange,
+  AiLearningProduct,
+  AiLearningProductQuery,
   AiModelOption,
   AiProviderChange,
   AiProviderKind,
@@ -278,6 +282,14 @@ export const platformApi = {
     test: (kind: AiProviderKind, model?: string) =>
       api.post<AiSettings>(`/v1/platform/ai/providers/${kind.toLowerCase()}/test`, model ? { model } : {}),
     usage: (q: { from?: string; to?: string }, signal?: AbortSignal) => api.get<AiUsageReport>('/v1/platform/ai/usage', { ...q }, signal),
+    learning: (signal?: AbortSignal) => api.get<AiLearning>('/v1/platform/ai/learning', undefined, signal),
+    updateLearning: (body: AiLearningChange) => api.patch<AiLearning>('/v1/platform/ai/learning', body),
+    /** Answers when the run has started; `learning` says how it goes. */
+    runLearning: () => api.post<AiLearning>('/v1/platform/ai/learning/run', {}),
+    learningProducts: (q: AiLearningProductQuery, signal?: AbortSignal) =>
+      api.get<Paged<AiLearningProduct>>('/v1/platform/ai/learning/products', { ...q }, signal),
+    /** Without `ids`, all of the shop's. */
+    learnAgain: (body: { businessId: string; ids?: string[] }) => api.post<{ count: number }>('/v1/platform/ai/learning/again', body),
     packs: (signal?: AbortSignal) => api.get<{ items: AiPack[] }>('/v1/platform/ai/packs', undefined, signal),
     createPack: (body: AiPackInput) => api.post<AiPack>('/v1/platform/ai/packs', body),
     updatePack: (id: string, body: Partial<AiPackInput>) => api.patch<AiPack>(`/v1/platform/ai/packs/${encodeURIComponent(id)}`, body),
