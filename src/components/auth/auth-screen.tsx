@@ -3,10 +3,11 @@
 
 /**
  * The admin's sign-in screen (EATINSTA_O1 plan, W1): pos-business's one auth
- * card, with Google as the only way in (EATINSTA_O2_GOOGLE_ONLY_PLAN, G3;
+ * card, with Google as the way in (EATINSTA_O2_GOOGLE_ONLY_PLAN, G3;
  * O2-R1) and in sign-in mode only.
  *
- * - one button and nothing else. There is no one-time code and no email and
+ * - Google, and under it a passkey (pos-backend D93) for the few admins the
+ *   server allows one. There is no one-time code and no email and
  *   password, so there are no method tabs either;
  * - there is no `/signup` route, no swap row and no name step: a platform admin
  *   is granted on the server (`npm run platform-admin -- grant`) or added in
@@ -37,6 +38,7 @@ import { restoreSession, safeNextPath, startSession } from '@/lib/api/client';
 import type { Tokens } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
 import { GoogleButton } from './google-button';
+import { PasskeyButton } from './passkey-button';
 
 const COPY = {
   heading: 'Eatinsta admin',
@@ -137,6 +139,7 @@ function AuthCard() {
       <p className="mb-6 text-center text-[14px] text-fg-muted">{COPY.sub}</p>
 
       <GoogleButton finish={finish} />
+      <PasskeyButton finish={finish} />
 
       {sessionError ? (
         <div className="mt-4">

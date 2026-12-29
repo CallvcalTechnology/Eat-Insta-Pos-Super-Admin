@@ -8,6 +8,7 @@ import * as React from 'react';
 import { CloudUpload, FlaskConical, IndianRupee, Mail, Save, ScrollText, ShieldCheck } from 'lucide-react';
 import { DailyCopyPanel } from '@/components/admin/daily-copy-settings';
 import { Panel, PanelPage } from '@/components/admin/panel';
+import { PasskeysPanel } from '@/components/admin/passkeys-panel';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Field } from '@/components/ui/field';
@@ -100,6 +101,7 @@ export default function AdminSettingsPage() {
         // A save elsewhere remounts the form with what the server now holds.
         <SettingsForm key={query.data.updatedAt} settings={query.data} tab={tab} />
       )}
+      {tab === 'security' && me !== undefined && canSettings ? <PasskeysPanel /> : null}
     </PanelPage>
   );
 }

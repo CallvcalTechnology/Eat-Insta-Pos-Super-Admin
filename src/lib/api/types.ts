@@ -5,6 +5,8 @@
 // Dates are ISO strings as JSON carries them. A business date is the integer
 // yyyymmdd (20261212). Money is integer paise.
 
+import type { AuthenticationResponseJSON } from '@simplewebauthn/browser';
+
 // ── envelope ──
 
 export interface ApiEnvelope<T> {
@@ -249,6 +251,31 @@ export interface DataCopySettings {
 }
 
 export type DataCopySettingsChange = Partial<Pick<DataCopySettings, 'mode' | 'everyHours'>>;
+
+/** One of the signed-in admin's passkeys (pos-backend D93). */
+export interface Passkey {
+  id: string;
+  name: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** GET /v1/platform/passkeys. `allowed`: this account may have passkeys at all. */
+export interface PasskeyList {
+  allowed: boolean;
+  passkeys: Passkey[];
+}
+
+/** What a passkey prompt starts from; `challengeId` goes back with the answer. */
+export interface PasskeyPrompt<O> {
+  challengeId: string;
+  options: O;
+}
+
+export interface PasskeyAnswer {
+  challengeId: string;
+  response: AuthenticationResponseJSON;
+}
 
 /** GET /v1/platform/test-emails (pos-backend D83): an address that signs in with a fixed code, and gets no mail. */
 export interface TestEmail {

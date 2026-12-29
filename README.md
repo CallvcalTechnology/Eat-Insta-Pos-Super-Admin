@@ -109,13 +109,17 @@ the server folders, rollback and the GitHub settings it needs: `deploy/server/RE
 ## How sign-in works here
 
 - **Google only, sign-in only** (EATINSTA_O2_GOOGLE_ONLY_PLAN, G3; O2-R1).
-  One button and nothing else: no one-time code, no email and password, no
+  The one exception is a passkey (next point): no one-time code, no email and password, no
   sign-up. Every exchange sends `signInOnly: true`, so a Google account nobody
   has added is told "No Eatinsta account for this Google account. Ask an
   Eatinsta admin to add you." and nothing is created (O2-R7). An account that
   exists but is not an admin signs in and lands on the not-an-admin state.
   With no client id configured the card says so instead of showing a button
   that cannot work.
+- **Passkeys** (pos-backend D93) are for three Google accounts named in pos-backend's
+  `passkey-emails.ts`. Such an admin adds one in Admin Settings → Security, after the emailed
+  code. It then signs in here beside Google, and confirms a protected change in place of the
+  code. A passkey belongs to the address it was made on: production and QA need one each.
 - **An admin is added, never self-made:** on the server
   (`npm run platform-admin -- grant`) or in Admin Management. An invite is the
   email address of their Google account; they are Invited until their first
@@ -157,7 +161,7 @@ src/
     admin/            Admin Management's pieces (role cards, dialogs, chips, export)
     business/ users/  how a business and an account look everywhere, and the dialogs that shut one out
     dashboard/        KPI cards, panels, the share ring, the column chart over time
-    auth/             sign-in: the Google button, and nothing else
+    auth/             sign-in (Google, passkey) and confirming a protected change
     frame/            ListPage (the one list frame), DetailPage (one record, with tabs), MetricCard, Pagination, the admin gate
   lib/
     analytics/        Insights' answer types, money format, period and displayText, verbatim

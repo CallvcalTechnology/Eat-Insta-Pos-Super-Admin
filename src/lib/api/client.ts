@@ -22,7 +22,8 @@
 //   - A protected change (pos-backend D76: secrets, sign-in and payment settings,
 //     email sending, admin access) answered 403 CONFIRM_CODE_REQUIRED is handed
 //     to the confirm handler (components/auth/confirm-code-dialog.tsx), which asks
-//     for the emailed code and sends the same request again with X-Confirm-Code.
+//     for the emailed code, or a passkey (D93), and sends the same request again with
+//     X-Confirm-Code or X-Confirm-Passkey.
 //     No screen has to know which changes are protected.
 
 import type { ApiEnvelope, Tokens } from './types';
@@ -215,7 +216,7 @@ function refreshBody(refreshToken: string | null | undefined, tenantId: string |
 
 /** The sign-in routes (auth-gate.test.tsx pins which) ask for the session cookie and let the
  *  browser send it. No other call carries credentials. */
-const AUTH_ROUTES = new Set(['/v1/auth/google', '/v1/auth/logout', '/v1/auth/me', '/v1/auth/refresh']);
+const AUTH_ROUTES = new Set(['/v1/auth/google', '/v1/auth/logout', '/v1/auth/me', '/v1/auth/passkey', '/v1/auth/refresh']);
 function authCookieInit(path: string): Pick<RequestInit, 'credentials'> & { headers: Record<string, string> } | null {
   return AUTH_ROUTES.has(path) ? { credentials: 'include', headers: { 'x-session-cookie': '1' } } : null;
 }
@@ -364,18 +365,21 @@ export interface RequestOptions {
   /** Skip the Authorization header and the refresh dance (login, refresh). */
   anonymous?: boolean;
   signal?: AbortSignal;
-  /** The code emailed to the admin, for a protected change (sent as X-Confirm-Code). */
-  confirmCode?: string;
+  /** What the admin confirmed a protected change with. */
+  confirm?: ConfirmProof;
 }
 
-// ── protected changes: the emailed code ─────────────────────────────────────
+// ── protected changes: the emailed code, or a passkey ───────────────────────
+
+/** The emailed code (X-Confirm-Code), or what a passkey signed, base64url (X-Confirm-Passkey). */
+export type ConfirmProof = { code: string } | { passkey: string };
 
 /**
- * Asks the admin for the emailed code and runs `retry` with it; resolves with
+ * Asks the admin for the emailed code or a passkey and runs `retry` with it; resolves with
  * what the retried request answered, or rejects (wrong code given up on, or
  * cancelled). Set once by the confirm dialog, which is mounted in the shell.
  */
-export type ConfirmHandler = (retry: (code: string) => Promise<unknown>) => Promise<unknown>;
+export type ConfirmHandler = (retry: (proof: ConfirmProof) => Promise<unknown>) => Promise<unknown>;
 
 let confirmHandler: ConfirmHandler | null = null;
 
@@ -422,7 +426,10 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
     const cookie = authCookieInit(path);
     const headers: Record<string, string> = { accept: 'application/json', ...cookie?.headers };
     if (body !== undefined) headers['content-type'] = 'application/json';
-    if (opts.confirmCode) headers['x-confirm-code'] = opts.confirmCode;
+    if (opts.confirm) {
+      if ('code' in opts.confirm) headers['x-confirm-code'] = opts.confirm.code;
+      else headers['x-confirm-passkey'] = opts.confirm.passkey;
+    }
     if (!anonymous) {
       const token = tokenStore.access;
       if (token) headers.authorization = `Bearer ${token}`;
@@ -461,10 +468,10 @@ export async function request<T>(path: string, opts: RequestOptions = {}): Promi
 
   if (!res.ok) {
     const error = await toApiError(res);
-    // The first answer to a protected change: ask for the code, then the same
+    // The first answer to a protected change: ask for the proof, then the same
     // request again with it. A retry that still fails goes back to the dialog.
-    if (error.code === 'CONFIRM_CODE_REQUIRED' && !opts.confirmCode && confirmHandler) {
-      return (await confirmHandler((code) => request<T>(path, { ...opts, confirmCode: code }))) as T;
+    if (error.code === 'CONFIRM_CODE_REQUIRED' && !opts.confirm && confirmHandler) {
+      return (await confirmHandler((proof) => request<T>(path, { ...opts, confirm: proof }))) as T;
     }
     throw error;
   }

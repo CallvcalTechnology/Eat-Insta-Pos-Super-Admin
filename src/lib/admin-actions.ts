@@ -24,6 +24,8 @@ const ACTIONS: Record<string, string> = {
   'settings.data-copy': 'Changed the daily copy settings',
   'key.create': 'Made an activation key',
   'key.revoke': 'Revoked an activation key',
+  'passkey.add': 'Added a passkey',
+  'passkey.remove': 'Removed a passkey',
   'key.replace': 'Replaced an activation key',
   'key.move': 'Moved an activation key between businesses',
   'payment.move': 'Moved a payment between businesses',
