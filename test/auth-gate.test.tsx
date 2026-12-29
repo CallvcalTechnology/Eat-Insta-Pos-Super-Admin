@@ -35,8 +35,8 @@ function sources(dir = path.join(repoRoot, 'src')): string[] {
   });
 }
 
-/** The only `/v1/auth` routes this admin may name (O2-R1). */
-const AUTH_ROUTES = ['/v1/auth/google', '/v1/auth/logout', '/v1/auth/me', '/v1/auth/refresh'];
+/** The only `/v1/auth` routes this admin may name (O2-R1, and passkeys: pos-backend D93). */
+const AUTH_ROUTES = ['/v1/auth/google', '/v1/auth/logout', '/v1/auth/me', '/v1/auth/passkey', '/v1/auth/passkey/options', '/v1/auth/refresh'];
 
 const replace = vi.fn();
 let search: URLSearchParams;
@@ -285,14 +285,14 @@ describe('sign-in', () => {
     expect(tokenStore.access).toBeNull();
   });
 
-  it('authApi has Google, sign-out and me, and no other way in (O2-R1)', () => {
-    expect(Object.keys(authApi).sort()).toEqual(['google', 'logout', 'me']);
+  it('authApi has Google, a passkey (D93), sign-out and me, and no other way in (O2-R1)', () => {
+    expect(Object.keys(authApi).sort()).toEqual(['google', 'logout', 'me', 'passkey', 'passkeyOptions']);
     for (const gone of ['otpStart', 'otpVerify', 'signup', 'phoneSignup', 'login', 'googleSignIn']) {
       expect(gone in authApi).toBe(false);
     }
   });
 
-  it('names no sign-in route but Google, logout, me and refresh (O2-R1)', () => {
+  it('names no sign-in route but Google, passkey, logout, me and refresh (O2-R1)', () => {
     const found = sources().flatMap((file) =>
       (readFileSync(file, 'utf8').match(/\/v1\/auth[a-z/-]*/g) ?? [])
         .filter((route) => !AUTH_ROUTES.includes(route))

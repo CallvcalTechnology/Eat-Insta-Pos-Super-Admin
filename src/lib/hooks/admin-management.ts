@@ -4,6 +4,7 @@
 // and `me` when it may have changed what this admin can open.
 
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { startRegistration } from '@simplewebauthn/browser';
 import { toast } from 'sonner';
 import { platformApi } from '@/lib/api/endpoints';
 import type {
@@ -23,6 +24,8 @@ import type {
   ServerLogLevel,
 } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
+import { deviceText } from '@/lib/format';
+import { describePasskeyError } from '@/lib/passkey';
 import { ME_QUERY_KEY } from '@/lib/session';
 
 function useRefresh(...keys: string[]) {
@@ -174,6 +177,43 @@ export function useSaveSettings() {
     onSuccess: () => {
       refresh();
       toast.success('Settings saved');
+    },
+    onError: failed,
+  });
+}
+
+// ── this admin's passkeys (pos-backend D93) ──
+
+export function usePasskeys() {
+  return useQuery({ queryKey: ['passkeys'], queryFn: platformApi.passkeys.list });
+}
+
+/** The confirmation first, then the device's own prompt, then the save. */
+export function useAddPasskey() {
+  const refresh = useRefresh('passkeys');
+  return useMutation({
+    mutationFn: async () => {
+      const { challengeId, options } = await platformApi.passkeys.addOptions();
+      const response = await startRegistration({ optionsJSON: options });
+      return platformApi.passkeys.add({ challengeId, name: deviceText(navigator.userAgent).slice(0, 60), response });
+    },
+    onSuccess: () => {
+      refresh();
+      toast.success('Passkey added');
+    },
+    onError: (e) => {
+      toast.error(describePasskeyError(e, 'Could not add the passkey. Please try again.'));
+    },
+  });
+}
+
+export function useRemovePasskey() {
+  const refresh = useRefresh('passkeys');
+  return useMutation({
+    mutationFn: (id: string) => platformApi.passkeys.remove(id),
+    onSuccess: () => {
+      refresh();
+      toast.success('Passkey removed');
     },
     onError: failed,
   });

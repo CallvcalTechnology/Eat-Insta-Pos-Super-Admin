@@ -4,6 +4,16 @@
 import { api, request } from './client';
 import { uploadFile, type UploadOptions } from './upload';
 import type {
+  PublicKeyCredentialCreationOptionsJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+  RegistrationResponseJSON,
+} from '@simplewebauthn/browser';
+import type {
+  Passkey,
+  PasskeyAnswer,
+  PasskeyList,
+  PasskeyPrompt,
+  Tokens,
   ConfirmCodeAnswer,
   TestEmail,
   TestEmailChange,
@@ -159,6 +169,9 @@ export const authApi = {
    */
   google: (idToken: string) =>
     anon<GoogleSignInResult>('/v1/auth/google', { idToken, signInOnly: true } satisfies GoogleSignInRequest),
+  /** A passkey (pos-backend D93): what to sign, then the signed answer. Only an existing admin's works. */
+  passkeyOptions: () => anon<PasskeyPrompt<PublicKeyCredentialRequestOptionsJSON>>('/v1/auth/passkey/options', {}),
+  passkey: (body: PasskeyAnswer) => anon<Tokens>('/v1/auth/passkey', body),
 };
 
 // ── the admin API (pos-backend /v1/platform, platform admins only) ──
@@ -179,6 +192,16 @@ export const platformApi = {
   me: () => api.get<PlatformMe>('/v1/platform/me'),
   /** Email the signed-in admin a code for a protected change (pos-backend D76). */
   confirmCode: () => api.post<ConfirmCodeAnswer>('/v1/platform/confirm-code', {}),
+
+  /** The signed-in admin's own passkeys (pos-backend D93). */
+  passkeys: {
+    list: () => api.get<PasskeyList>('/v1/platform/passkeys'),
+    /** A protected change: asks for the emailed code, or a passkey already there. */
+    addOptions: () => api.post<PasskeyPrompt<PublicKeyCredentialCreationOptionsJSON>>('/v1/platform/passkeys/options', {}),
+    add: (body: { challengeId: string; name: string; response: RegistrationResponseJSON }) => api.post<Passkey>('/v1/platform/passkeys', body),
+    remove: (id: string) => api.del<{ removed: true }>(`/v1/platform/passkeys/${encodeURIComponent(id)}`),
+    confirmOptions: () => api.post<PasskeyPrompt<PublicKeyCredentialRequestOptionsJSON>>('/v1/platform/passkeys/confirm-options', {}),
+  },
 
   keys: {
     get: (id: string) => api.get<KeyDetail>(`/v1/platform/activation-keys/${encodeURIComponent(id)}`),
