@@ -2117,6 +2117,20 @@ export interface PaymentDetail extends PaymentRow {
   recordedByName: string | null;
   adminNote: string | null;
   paidPeriod: PeriodView | null;
+  /** Our GST tax invoice for it (D94); null when none is made, missing from an older server. */
+  invoice?: {
+    number: string;
+    issuedAt: string;
+    buyerName: string;
+    buyerGstin: string | null;
+    totalMinor: number;
+    taxMinor: number;
+    emailedTo: string | null;
+    emailedAt: string | null;
+    emailError: string | null;
+  } | null;
+  /** An invoice is owed but not made yet, and why. */
+  invoicePending?: { error: string | null } | null;
   can: { recheck: boolean; refund: boolean; refundableMinor: number };
 }
 
