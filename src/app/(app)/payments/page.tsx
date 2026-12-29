@@ -10,6 +10,7 @@ import { CircleDollarSign, Hourglass, RotateCcw, Users } from "lucide-react";
 import { BusinessRefCell } from "@/components/business/cells";
 import { MetricBand, MetricCard } from "@/components/frame/metric-card";
 import { rupeesWhole } from "@/lib/analytics/format";
+import { TestPaymentBadge } from "@/components/subscriptions/cells";
 import { ListPage } from "@/components/frame/list-page";
 import { RecordLink } from "@/components/shell/record-link";
 import { Badge } from "@/components/ui/badge";
@@ -154,7 +155,10 @@ export default function PaymentsPage() {
                   {paymentAmount(p)}
                 </TD>
                 <TD>
-                  <Badge tone={st.tone}>{st.label}</Badge>
+                  <span className="flex flex-wrap gap-1">
+                    <Badge tone={st.tone}>{st.label}</Badge>
+                    {p.sandbox ? <TestPaymentBadge /> : null}
+                  </span>
                   {play && (
                     <span
                       className="mt-1 block text-[12px] text-fg-muted"

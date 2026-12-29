@@ -25,7 +25,7 @@ import { formErrors, describeError } from "@/lib/describe-error";
 import { displayText, formatDate, formatDateTime } from "@/lib/format";
 import { useAccountSubscription, usePeriodChange } from "@/lib/hooks/subscriptions";
 import { paymentAmount, periodLabel, providerLabel } from "@/lib/payments";
-import { PaymentStatusBadge, PeriodStateBadge, TierBadge, periodSpan } from "./cells";
+import { PaymentStatusBadge, PeriodStateBadge, TestPaymentBadge, TierBadge, periodSpan } from "./cells";
 import { GivePlanDialog } from "./give-plan-dialog";
 
 type Change = { kind: "revoke" | "end"; period: PeriodView } | { kind: "give" } | null;
@@ -251,7 +251,10 @@ function PaymentsCard({ payments, byBusiness }: { payments: AccountSubscription[
                   {paymentAmount(p)}
                 </TD>
                 <TD>
-                  <PaymentStatusBadge status={p.status} />
+                  <span className="flex flex-wrap gap-1">
+                    <PaymentStatusBadge status={p.status} />
+                    {p.sandbox ? <TestPaymentBadge /> : null}
+                  </span>
                 </TD>
                 <TD className="hidden text-[12px] text-fg-muted lg:table-cell">
                   {providerLabel(p.provider)}
