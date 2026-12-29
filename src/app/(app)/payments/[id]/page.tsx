@@ -12,7 +12,7 @@ import { BusinessRefCell } from "@/components/business/cells";
 import { DetailPage, Facts, SectionCard } from "@/components/frame/detail-page";
 import { RecordLink } from "@/components/shell/record-link";
 import { useShell } from "@/components/shell/shell-context";
-import { PaymentStatusBadge, PeriodStateBadge, periodSpan } from "@/components/subscriptions/cells";
+import { PaymentStatusBadge, PeriodStateBadge, TestPaymentBadge, periodSpan } from "@/components/subscriptions/cells";
 import { EventTable } from "@/components/subscriptions/event-table";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -63,7 +63,16 @@ export default function PaymentPage() {
           <SectionCard title="Payment">
             <Facts
               rows={[
-                { label: "Status", value: <PaymentStatusBadge status={p.status} /> },
+                {
+                  label: "Status",
+                  value: (
+                    <span className="flex flex-wrap gap-1">
+                      <PaymentStatusBadge status={p.status} />
+                      {p.sandbox ? <TestPaymentBadge /> : null}
+                    </span>
+                  ),
+                  hint: p.sandbox ? "Bought with a store test account. Not counted in earnings." : undefined,
+                },
                 {
                   label: "Owner",
                   value: (

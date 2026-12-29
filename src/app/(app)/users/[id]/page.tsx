@@ -61,6 +61,7 @@ import { formErrors } from "@/lib/describe-error";
 import { periodLabel, paymentAmount } from "@/lib/payments";
 import { AccountPlan } from "@/components/subscriptions/account-plan";
 import { EventTable } from "@/components/subscriptions/event-table";
+import { TestPaymentBadge } from "@/components/subscriptions/cells";
 import { Pagination } from "@/components/frame/pagination";
 import { useEvents } from "@/lib/hooks/events";
 import { useListState } from "@/lib/hooks/list-state";
@@ -434,7 +435,10 @@ function Subscription({ user: u }: { user: UserDetail }) {
                       {paymentAmount(p)}
                     </TD>
                     <TD>
-                      <Badge tone={st.tone}>{st.label}</Badge>
+                      <span className="flex flex-wrap gap-1">
+                        <Badge tone={st.tone}>{st.label}</Badge>
+                        {p.sandbox ? <TestPaymentBadge /> : null}
+                      </span>
                     </TD>
                     <TD className="hidden font-mono text-xs text-fg-muted lg:table-cell">
                       {p.razorpayPaymentId ?? p.storeTransactionId ?? "—"}

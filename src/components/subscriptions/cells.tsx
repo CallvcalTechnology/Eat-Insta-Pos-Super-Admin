@@ -15,6 +15,15 @@ export const PAYMENT_STATUS: Record<PaymentStatus, { label: string; tone: Tone }
   REFUNDED: { label: "Refunded", tone: "warning" },
 };
 
+/** A Google Play test user's, or an Apple TestFlight or sandbox, purchase: no money came in. */
+export function TestPaymentBadge() {
+  return (
+    <Badge tone="info" title="Bought with a store test account. Not counted in earnings.">
+      Test
+    </Badge>
+  );
+}
+
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
   const s = PAYMENT_STATUS[status] ?? { label: status, tone: "neutral" as const };
   return <Badge tone={s.tone}>{s.label}</Badge>;

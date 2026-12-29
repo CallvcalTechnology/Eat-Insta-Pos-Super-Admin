@@ -1000,6 +1000,8 @@ export interface Payment {
   razorpayOrderId: string | null;
   /** Apple's original transaction id or Google Play's order id; null for Razorpay. */
   storeTransactionId: string | null;
+  /** Bought with a store's test account, so no money came in: it is in no total. */
+  sandbox?: boolean;
   razorpayPaymentId: string | null;
   paidAt: string | null;
   /** When the store or Razorpay refunded or revoked it; the plan was withdrawn then. */
