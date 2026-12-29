@@ -215,6 +215,18 @@ describe("payments", () => {
     await waitFor(() => expect(calls.at(-1)!.query.get("status")).toBe("PAID"));
   });
 
+  it("marks a store test account's purchase, and only that one", async () => {
+    const row = (id: string, sandbox: boolean) => ({
+      id, sandbox, planName: "One-time payment", period: "LIFETIME", amountMinor: 450_000, currency: "INR", status: "PAID", provider: "GOOGLE_PLAY",
+      razorpayOrderId: null, storeTransactionId: `GPA.${id}`, razorpayPaymentId: null, paidAt: "2026-12-28T11:40:00.000Z", refundedAt: null,
+      createdAt: "2026-12-28T11:40:00.000Z", user: { id: "u1", name: "Asha Rao", email: "asha@example.com" }, business: null, playReport: null,
+    });
+    answer = (c) => (c.path.endsWith("/totals") ? ok(TOTALS) : ok({ items: [row("1", true), row("2", false)], total: 2, page: 1, limit: 50 }));
+    renderWithProviders(<PaymentsPage />);
+    const test = await screen.findByText("Test");
+    expect(test.closest("tr")).toHaveTextContent("GPA.1");
+  });
+
   it("a Razorpay sale from Google Play's choice screen shows whether Play was told of it", async () => {
     const row = (id: string, over: object) => ({
       id,
