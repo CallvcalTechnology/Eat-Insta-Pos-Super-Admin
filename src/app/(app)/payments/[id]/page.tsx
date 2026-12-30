@@ -158,7 +158,7 @@ function InvoiceCard({ payment }: { payment: PaymentDetail }) {
   if (!invoice) {
     return (
       <SectionCard title="Tax invoice">
-        <EmptyState title="Not made yet" description={`${payment.invoicePending?.error ? `${payment.invoicePending.error}. ` : ""}Tried again every hour.`} />
+        <EmptyState title="Not made yet" description={payment.invoicePending?.held ? "GST invoices are switched off. Turn them on in Server settings, under Email, once the CA has confirmed them; this payment then gets its invoice." : `${payment.invoicePending?.error ? `${payment.invoicePending.error}. ` : ""}Tried again every hour.`} />
       </SectionCard>
     );
   }

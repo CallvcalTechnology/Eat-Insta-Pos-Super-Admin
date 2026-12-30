@@ -132,6 +132,13 @@ describe("one payment", () => {
     expect(await screen.findByText(/Google Play did not answer/)).toBeInTheDocument();
   });
 
+  it("says that GST invoices are switched off", async () => {
+    answer = () => ok(payment({ invoice: null, invoicePending: { error: null, held: true } }));
+    renderWithProviders(<PaymentPage />);
+    expect(await screen.findByText(/GST invoices are switched off/)).toBeInTheDocument();
+    expect(screen.queryByText(/Tried again every hour/)).not.toBeInTheDocument();
+  });
+
   it("offers re-check for an unfinished Razorpay order, and no refund", async () => {
     answer = () => ok(payment({ status: "CREATED", paidAt: null, paidPeriod: null, can: { recheck: true, refund: false, refundableMinor: 0 } }));
     renderWithProviders(<PaymentPage />);

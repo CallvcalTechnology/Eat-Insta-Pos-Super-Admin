@@ -2132,7 +2132,7 @@ export interface PaymentDetail extends PaymentRow {
     emailError: string | null;
   } | null;
   /** An invoice is owed but not made yet, and why. */
-  invoicePending?: { error: string | null } | null;
+  invoicePending?: { error: string | null; /** Invoices are switched off on the server (D104). */ held?: boolean } | null;
   can: { recheck: boolean; refund: boolean; refundableMinor: number };
 }
 
