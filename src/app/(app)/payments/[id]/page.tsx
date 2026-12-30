@@ -140,7 +140,7 @@ export default function PaymentPage() {
   );
 }
 
-/** Our GST tax invoice for the payment (D94), emailed to the owner; or why it is not made yet. */
+/** Our GST tax invoice for the payment (D102), emailed to the owner; or why it is not made yet. */
 function InvoiceCard({ payment }: { payment: PaymentDetail }) {
   const invoice = payment.invoice;
   const [busy, setBusy] = React.useState(false);
