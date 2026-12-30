@@ -51,6 +51,7 @@ const card = (over: Partial<AiSettings['providers'][number]> = {}): AiSettings['
 
 const base = (over: Partial<AiSettings> = {}): AiSettings => ({
   enabled: false,
+  deviceAiShown: true,
   defaultDailyQuestions: 5,
   defaultMonthlyQuestions: 50,
   maxStepsPerQuestion: 8,
@@ -160,6 +161,19 @@ beforeEach(() => {
 });
 
 describe('AI providers & limits', () => {
+  it('hides and shows the offline AI in the apps on its own switch', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<AiSettingsPage />);
+    const toggle = await screen.findByRole('switch', { name: 'Show offline AI in the apps' });
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Show offline AI in the apps' })).not.toBeChecked());
+    expect(calls.find((c) => c.method === 'PATCH')).toMatchObject({ path: '/v1/platform/ai/settings', body: { deviceAiShown: false } });
+    expect(screen.getByText(/Callvcal AI takes its place/)).toBeInTheDocument();
+    // Our AI in the cloud is another switch.
+    expect(screen.getByRole('switch', { name: 'Offer the AI assistant in the app' })).not.toBeChecked();
+  });
+
   it('loads models with a pasted key, saves the key and the chosen model, and tests the provider', async () => {
     const user = userEvent.setup();
     renderWithProviders(<AiSettingsPage />);

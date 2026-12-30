@@ -1873,6 +1873,8 @@ export interface AiProviderCard {
 
 export interface AiSettings {
   enabled: boolean;
+  /** The apps offer an AI model on the owner's own device (backend D100). */
+  deviceAiShown: boolean;
   defaultDailyQuestions: number;
   defaultMonthlyQuestions: number;
   maxStepsPerQuestion: number;

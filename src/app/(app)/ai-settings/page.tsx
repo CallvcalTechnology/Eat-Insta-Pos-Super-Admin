@@ -6,7 +6,7 @@
 // are on the Plans page.
 
 import * as React from 'react';
-import { CheckCircle2, CircleAlert, CircleDashed, KeyRound, Play, RefreshCw, Save, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { CheckCircle2, CircleAlert, CircleDashed, KeyRound, Play, RefreshCw, Save, SlidersHorizontal, Smartphone, Sparkles } from 'lucide-react';
 import { PacksPanel } from '@/components/ai/packs-panel';
 import { WalletPanel } from '@/components/ai/wallet-panel';
 import { PricesPanel } from '@/components/ai/prices-panel';
@@ -41,6 +41,7 @@ export default function AiSettingsPage() {
         ) : (
           <>
             <AssistantSwitch settings={query.data} />
+            <DeviceAiSwitch settings={query.data} />
             <section aria-labelledby="ai-providers" className="space-y-3">
               <h2 id="ai-providers" className="text-[13px] font-semibold uppercase tracking-wide text-fg-muted">
                 Providers
@@ -94,6 +95,35 @@ function AssistantSwitch({ settings }: { settings: AiSettings }) {
         checked={settings.enabled}
         disabled={save.isPending}
         onChange={(enabled) => save.mutate({ enabled })}
+      />
+    </Card>
+  );
+}
+
+// ── the AI on the owner's own device ──
+
+function DeviceAiSwitch({ settings }: { settings: AiSettings }) {
+  const save = useSaveAiSettings();
+  return (
+    <Card className="flex flex-wrap items-center gap-4 p-5">
+      <span className="flex size-10 items-center justify-center rounded-full bg-primary-soft text-primary">
+        <Smartphone size={18} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-semibold text-fg">Offline AI (on the owner’s device)</p>
+        <p className="text-[13px] text-fg-muted">
+          {settings.deviceAiShown
+            ? 'Shown: owners can download an AI model in IQ AI and use it without internet.'
+            : 'Hidden: owners can’t download or use it, and Callvcal AI takes its place.'}{' '}
+          For Eatinsta IQ and LabPOS together. Phones online follow within a day, or sooner when IQ AI is opened. Older app versions ignore this switch and keep showing it.
+        </p>
+      </div>
+      <Badge tone={settings.deviceAiShown ? 'success' : 'neutral'}>{settings.deviceAiShown ? 'Shown' : 'Hidden'}</Badge>
+      <Toggle
+        label="Show offline AI in the apps"
+        checked={settings.deviceAiShown}
+        disabled={save.isPending}
+        onChange={(deviceAiShown) => save.mutate({ deviceAiShown })}
       />
     </Card>
   );
