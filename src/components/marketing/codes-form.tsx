@@ -57,7 +57,7 @@ export function CodesForm({ influencer, onDone }: { influencer: InfluencerDetail
       <Field label="Link name" htmlFor="code-slug" error={errors.linkSlug} hint="Their affiliate link ends in /r/ and this. Small letters, digits and dashes.">
         <Input id="code-slug" value={linkSlug} maxLength={40} className="font-mono" aria-invalid={Boolean(errors.linkSlug)} onChange={edit(setSlug, 'linkSlug')} />
       </Field>
-      <p className="text-[12px] text-fg-muted">Codes work on a buyer&apos;s first purchase only, never for the influencer&apos;s own account, and only while they are a partner.</p>
+      <p className="text-[12px] text-fg-muted">Codes work on a business&apos;s first payment, and again for each new business the same owner opens. Commission is only for the owner&apos;s first purchase. Codes never work for the influencer&apos;s own account, and only while they are a partner.</p>
       <div className="flex justify-end">
         <Button variant="primary" loading={create.isPending} disabled={!flashCode.trim() || !creatorCode.trim() || !linkSlug.trim()} onClick={submit}>
           Make codes and link

@@ -85,7 +85,7 @@ export function AgreementStep({
           <p className="mb-1 font-semibold text-fg">The agreement should also say</p>
           <ul className="list-disc space-y-0.5 pl-4">
             <li>
-              Their buyers get {percent(program.flashDiscountPercent)} off for {program.flashHours} hours after their content goes live, then {percent(program.creatorDiscountPercent)}, on a first purchase.
+              Their buyers get {percent(program.flashDiscountPercent)} off for {program.flashHours} hours after their content goes live, then {percent(program.creatorDiscountPercent)}, on the first payment for each business.
             </li>
             <li>Commission is held {program.holdDays} days for refunds, then paid monthly by UPI or bank transfer.</li>
             <li>

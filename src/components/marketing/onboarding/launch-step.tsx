@@ -23,7 +23,7 @@ export function briefText(i: InfluencerDetail, p: ProgramSettings | undefined): 
     '',
     flash ? `Launch code: ${flash.code}: ${percent(flash.discountPercent)} off for the first ${p?.flashHours ?? 24} hours after your post goes live.` : null,
     creator ? `Creator code: ${creator.code}: ${percent(creator.discountPercent)} off after that.` : null,
-    'Codes work on a restaurant owner’s first purchase.',
+    'Codes work on the first payment for a restaurant, and again for each new one the same owner opens.',
     ...(i.links.length > 0
       ? ['Your links (description or bio): one per app, so we can see which app your audience chose.', ...i.links.map((l) => `• ${l.name}: ${l.url}`)]
       : i.linkUrl
