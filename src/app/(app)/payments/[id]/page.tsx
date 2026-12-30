@@ -7,7 +7,8 @@
 
 import * as React from "react";
 import { useParams } from "next/navigation";
-import { RefreshCw, Undo2 } from "lucide-react";
+import { Download, RefreshCw, Undo2 } from "lucide-react";
+import { toast } from "sonner";
 import { BusinessRefCell } from "@/components/business/cells";
 import { DetailPage, Facts, SectionCard } from "@/components/frame/detail-page";
 import { RecordLink } from "@/components/shell/record-link";
@@ -20,8 +21,10 @@ import { Field } from "@/components/ui/field";
 import { Input, Textarea } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/states";
 import { rupees } from "@/lib/analytics/format";
+import { platformApi } from "@/lib/api/endpoints";
 import type { PaymentDetail } from "@/lib/api/types";
-import { formErrors } from "@/lib/describe-error";
+import { downloadBlob } from "@/lib/csv";
+import { describeError, formErrors } from "@/lib/describe-error";
 import { displayText, formatDateTime } from "@/lib/format";
 import { useEvents } from "@/lib/hooks/events";
 import { usePayment, useRecheckPayment, useRefundPayment } from "@/lib/hooks/subscriptions";
@@ -128,11 +131,60 @@ export default function PaymentPage() {
               <EmptyState title="No period" description="A payment buys its period once it is paid." />
             )}
           </SectionCard>
+          {p.invoice || p.invoicePending ? <InvoiceCard payment={p} /> : null}
           {mayEvents ? <PaymentEvents paymentId={p.id} /> : null}
           {refunding ? <RefundDialog payment={p} onClose={() => setRefunding(false)} /> : null}
         </>
       ) : null}
     </DetailPage>
+  );
+}
+
+/** Our GST tax invoice for the payment (D94), emailed to the owner; or why it is not made yet. */
+function InvoiceCard({ payment }: { payment: PaymentDetail }) {
+  const invoice = payment.invoice;
+  const [busy, setBusy] = React.useState(false);
+  const download = async () => {
+    setBusy(true);
+    try {
+      const { fileName, pdfBase64 } = await platformApi.payments.invoice(payment.id);
+      downloadBlob(fileName, new Blob([Uint8Array.from(atob(pdfBase64), (c) => c.charCodeAt(0))], { type: "application/pdf" }));
+    } catch (e) {
+      toast.error(describeError(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (!invoice) {
+    return (
+      <SectionCard title="Tax invoice">
+        <EmptyState title="Not made yet" description={`${payment.invoicePending?.error ? `${payment.invoicePending.error}. ` : ""}Tried again every hour.`} />
+      </SectionCard>
+    );
+  }
+  return (
+    <SectionCard
+      title="Tax invoice"
+      actions={
+        <Button size="sm" loading={busy} onClick={() => void download()}>
+          <Download /> Download PDF
+        </Button>
+      }
+    >
+      <Facts
+        rows={[
+          { label: "Number", value: invoice.number },
+          { label: "Made", value: formatDateTime(invoice.issuedAt) },
+          { label: "Billed to", value: displayText(invoice.buyerName), hint: invoice.buyerGstin ? `GSTIN ${invoice.buyerGstin}` : "Not registered for GST" },
+          { label: "Total", value: rupees(invoice.totalMinor), hint: `GST ${rupees(invoice.taxMinor)} included` },
+          {
+            label: "Emailed",
+            value: invoice.emailedAt ? formatDateTime(invoice.emailedAt) : "Not yet",
+            hint: invoice.emailedAt ? displayText(invoice.emailedTo) : (invoice.emailError ?? undefined),
+          },
+        ]}
+      />
+    </SectionCard>
   );
 }
 

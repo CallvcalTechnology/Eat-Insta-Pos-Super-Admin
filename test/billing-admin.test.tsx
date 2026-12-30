@@ -109,6 +109,29 @@ describe("one payment", () => {
     expect(sent.body).toEqual({ amountMinor: 10_000, reason: "Goodwill for slow support" });
   });
 
+  it("shows the tax invoice with its download, or why there is none yet", async () => {
+    const user = userEvent.setup();
+    const invoice = {
+      number: "EI/26-27/000001", issuedAt: "2026-12-29T06:30:00.000Z", buyerName: "Asha Foods LLP", buyerGstin: "29AAGCB7383J1Z4",
+      totalMinor: 400_000, taxMinor: 61_017, emailedTo: "asha@example.com", emailedAt: null, emailError: "Email sending is off",
+    };
+    answer = (c) => (c.path.endsWith("/invoice") ? ok({ fileName: "invoice.pdf", pdfBase64: btoa("%PDF-") }) : ok(payment({ invoice, invoicePending: null })));
+    const made = vi.fn<(blob: Blob) => string>(() => "blob:x");
+    vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: made, revokeObjectURL: vi.fn() }));
+    const { unmount } = renderWithProviders(<PaymentPage />);
+    expect(await screen.findByText("EI/26-27/000001")).toBeInTheDocument();
+    expect(screen.getByText("GSTIN 29AAGCB7383J1Z4")).toBeInTheDocument();
+    expect(screen.getByText("Email sending is off")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /Download PDF/ }));
+    await waitFor(() => expect(made).toHaveBeenCalled());
+    expect(made.mock.calls[0]![0].type).toBe("application/pdf");
+    unmount();
+
+    answer = () => ok(payment({ invoice: null, invoicePending: { error: "Google Play did not answer" } }));
+    renderWithProviders(<PaymentPage />);
+    expect(await screen.findByText(/Google Play did not answer/)).toBeInTheDocument();
+  });
+
   it("offers re-check for an unfinished Razorpay order, and no refund", async () => {
     answer = () => ok(payment({ status: "CREATED", paidAt: null, paidPeriod: null, can: { recheck: true, refund: false, refundableMinor: 0 } }));
     renderWithProviders(<PaymentPage />);

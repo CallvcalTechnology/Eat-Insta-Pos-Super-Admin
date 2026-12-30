@@ -416,6 +416,7 @@ export const platformApi = {
     list: (q: PaymentQuery = {}, signal?: AbortSignal) => api.get<Paged<PaymentRow>>('/v1/platform/payments', { ...q }, signal),
     totals: (q: { from?: string; to?: string } = {}) => api.get<PaymentTotals>('/v1/platform/payments/totals', { ...q }),
     get: (id: string) => api.get<PaymentDetail>(`/v1/platform/payments/${encodeURIComponent(id)}`),
+    invoice: (id: string) => api.get<{ fileName: string; pdfBase64: string }>(`/v1/platform/payments/${encodeURIComponent(id)}/invoice`),
     recheck: (id: string) => api.post<RecheckResult>(`/v1/platform/payments/${encodeURIComponent(id)}/recheck`, {}),
     refund: (id: string, body: { amountMinor?: number; reason: string }) =>
       api.post<RefundResult>(`/v1/platform/payments/${encodeURIComponent(id)}/refund`, body),
