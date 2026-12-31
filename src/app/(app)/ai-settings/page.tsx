@@ -20,7 +20,7 @@ import { Select } from '@/components/ui/select';
 import { ErrorState, LoadingState } from '@/components/ui/states';
 import { Toggle } from '@/components/ui/toggle';
 import { ApiError } from '@/lib/api/client';
-import type { AiEffort, AiModelOption, AiModelPrice, AiProviderCard, AiProviderChange, AiSettings, AiSettingsChange } from '@/lib/api/types';
+import type { AiEffort, AiModelOption, AiModelPrice, AiProviderCard, AiProviderChange, AiProviderKind, AiSettings, AiSettingsChange } from '@/lib/api/types';
 import { describeError } from '@/lib/describe-error';
 import { formatCount, formatDateTime } from '@/lib/format';
 import { useAiModels, useAiSettings, useSaveAiProvider, useSaveAiSettings, useTestAiProvider } from '@/lib/hooks/ai';
@@ -51,7 +51,6 @@ export default function AiSettingsPage() {
                   // A save remounts the card with what the server now holds.
                   <ProviderCard key={`${p.kind}-${p.updatedAt ?? 'new'}`} card={p} />
                 ))}
-                <ComingSoonCard />
               </div>
             </section>
             {query.data.providers.map((p) => (
@@ -131,6 +130,13 @@ function DeviceAiSwitch({ settings }: { settings: AiSettings }) {
 
 // ── a provider card ──
 
+/** A provider's card: its letter badge and what its API keys look like. */
+const LOOK: Record<AiProviderKind, { letter: string; badge: string; keyExample: string }> = {
+  ANTHROPIC: { letter: 'A', badge: 'bg-[#D97757]/15 text-[#D97757]', keyExample: 'sk-ant-…' },
+  OPENAI: { letter: 'O', badge: 'bg-fg/10 text-fg', keyExample: 'sk-…' },
+  GEMINI: { letter: 'G', badge: 'bg-primary-soft text-primary', keyExample: 'AIza…' },
+};
+
 const usd = (n: number) => `$${n.toLocaleString('en-US', { maximumFractionDigits: 4 })}`;
 const priceText = (p: AiModelPrice | null) => (p ? `${usd(p.input)} in · ${usd(p.output)} out per M tokens` : 'Price unknown');
 
@@ -180,8 +186,8 @@ function ProviderCard({ card }: { card: AiProviderCard }) {
   return (
     <Card className="flex flex-col p-5">
       <div className="mb-4 flex items-start gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#D97757]/15 text-[15px] font-bold text-[#D97757]" aria-hidden>
-          A
+        <span className={`flex size-10 shrink-0 items-center justify-center rounded-xl text-[15px] font-bold ${LOOK[card.kind].badge}`} aria-hidden>
+          {LOOK[card.kind].letter}
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold text-fg">{card.name}</p>
@@ -210,7 +216,7 @@ function ProviderCard({ card }: { card: AiProviderCard }) {
               autoComplete="new-password"
               spellCheck={false}
               value={apiKey}
-              placeholder={card.keySaved ? `••••••••${card.keyEnding}` : 'sk-ant-…'}
+              placeholder={card.keySaved ? `••••••••${card.keyEnding}` : LOOK[card.kind].keyExample}
               onChange={(e) => setApiKey(e.target.value)}
             />
             <Button
@@ -284,15 +290,6 @@ function ProviderCard({ card }: { card: AiProviderCard }) {
       ) : card.keySaved ? (
         <p className="mt-2 text-[12px] text-fg-muted">Not tested since the last change.</p>
       ) : null}
-    </Card>
-  );
-}
-
-function ComingSoonCard() {
-  return (
-    <Card className="flex min-h-40 flex-col items-center justify-center gap-1 border-dashed p-5 text-center">
-      <p className="text-[14px] font-semibold text-fg-muted">More providers</p>
-      <p className="max-w-xs text-[12px] text-fg-subtle">OpenAI and Google Gemini can be added as cards here; the app does not change.</p>
     </Card>
   );
 }
