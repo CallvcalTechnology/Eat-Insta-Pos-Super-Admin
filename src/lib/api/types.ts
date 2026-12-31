@@ -246,11 +246,13 @@ export interface DataCopySettings {
   available: boolean;
   mode: DataCopyMode;
   everyHours: number;
+  /** "Back up now" a shop may ask for each day; the automatic copy is not counted. */
+  manualBackupsPerDay: number;
   /** `all`: the active app businesses. `chosen`: those we opened it for, one by one. */
   shops: { all: number; chosen: number; yes: number; no: number; saved: number };
 }
 
-export type DataCopySettingsChange = Partial<Pick<DataCopySettings, 'mode' | 'everyHours'>>;
+export type DataCopySettingsChange = Partial<Pick<DataCopySettings, 'mode' | 'everyHours' | 'manualBackupsPerDay'>>;
 
 /** One of the signed-in admin's passkeys (pos-backend D93). */
 export interface Passkey {
