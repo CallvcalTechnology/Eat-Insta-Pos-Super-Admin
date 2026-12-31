@@ -1658,6 +1658,7 @@ export interface AppLink {
   name: string;
   playUrl: string | null;
   appStoreUrl: string | null;
+  windowsStoreUrl: string | null;
   webUrl: string | null;
   androidPackage: string | null;
   androidSha256: string[];
@@ -1665,7 +1666,7 @@ export interface AppLink {
   updatedAt: string;
 }
 
-export type AppLinkChange = Partial<Pick<AppLink, 'playUrl' | 'appStoreUrl' | 'webUrl' | 'androidPackage' | 'androidSha256' | 'iosAppId'>>;
+export type AppLinkChange = Partial<Pick<AppLink, 'playUrl' | 'appStoreUrl' | 'windowsStoreUrl' | 'webUrl' | 'androidPackage' | 'androidSha256' | 'iosAppId'>>;
 
 export type ReferralEventKind = 'INSTALL' | 'LINK_OPEN' | 'SIGN_IN' | 'COUPON_APPLIED' | 'CHECKOUT' | 'PAID' | 'REFUNDED';
 
