@@ -35,6 +35,10 @@ const MODE_HINT: Record<DataCopyMode, string> = {
 };
 
 const HOURS = [24, 12, 8, 6, 4];
+/** How many "Back up now" a shop may do each day; 0 turns it off. */
+const MANUAL_DAY = [0, 1, 2, 3, 5, 10];
+const manualOptions = (saved: number) =>
+  [...new Set([...MANUAL_DAY, saved])].sort((a, b) => a - b).map((n) => ({ value: String(n), label: n === 0 ? 'Off' : `${n} a day` }));
 /** The usual choices, and the saved one when it is another (the server takes 4 to 168). */
 const hourOptions = (saved: number) =>
   [...new Set([...HOURS, saved])].sort((a, b) => b - a).map((h) => ({ value: String(h), label: `Every ${h} hours` }));
@@ -60,9 +64,11 @@ function DailyCopyForm({ saved }: { saved: DataCopySettings | null }) {
   const [asking, setAsking] = React.useState(false);
   const mode = draft.mode ?? saved?.mode ?? 'OFF';
   const everyHours = draft.everyHours ?? saved?.everyHours ?? 24;
+  const manualPerDay = draft.manualBackupsPerDay ?? saved?.manualBackupsPerDay ?? 3;
   const change: DataCopySettingsChange = {
     ...(saved && mode !== saved.mode ? { mode } : {}),
     ...(saved && everyHours !== saved.everyHours ? { everyHours } : {}),
+    ...(saved && manualPerDay !== saved.manualBackupsPerDay ? { manualBackupsPerDay: manualPerDay } : {}),
   };
   const send = () =>
     save.mutate(change, {
@@ -106,6 +112,21 @@ function DailyCopyForm({ saved }: { saved: DataCopySettings | null }) {
               disabled={!mayChange}
               onValueChange={(v) => setDraft((d) => ({ ...d, everyHours: Number(v) }))}
               options={hourOptions(saved.everyHours)}
+            />
+          ) : (
+            <Skeleton className="h-9 w-full" />
+          )}
+        </Field>
+      </div>
+      <div className="mt-4">
+        <Field label="Back up now, a shop a day" htmlFor="copy-manual" hint="How many times an owner may back up by hand each day. The automatic daily copy is not counted.">
+          {saved ? (
+            <Select
+              id="copy-manual"
+              value={String(manualPerDay)}
+              disabled={!mayChange}
+              onValueChange={(v) => setDraft((d) => ({ ...d, manualBackupsPerDay: Number(v) }))}
+              options={manualOptions(saved.manualBackupsPerDay)}
             />
           ) : (
             <Skeleton className="h-9 w-full" />

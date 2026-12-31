@@ -30,6 +30,7 @@ const settings = (over: Partial<DataCopySettings> = {}): DataCopySettings => ({
   available: true,
   mode: 'CHOSEN',
   everyHours: 24,
+  manualBackupsPerDay: 3,
   shops: { all: 1240, chosen: 5, yes: 3, no: 1, saved: 2 },
   ...over,
 });
@@ -291,11 +292,12 @@ describe('Admin Settings · Daily copy', () => {
     answers[`GET ${SETTINGS}`] = slow.answer;
     await open();
     expect(screen.getByText('Active app shops')).toBeInTheDocument();
-    expect(document.querySelectorAll('.skeleton')).toHaveLength(7);
+    expect(document.querySelectorAll('.skeleton')).toHaveLength(8);
     slow.release();
     expect(await who()).toHaveTextContent('Chosen shops');
     expect(document.querySelectorAll('.skeleton')).toHaveLength(0);
     expect(often()).toHaveTextContent('Every 24 hours');
+    expect(screen.getByRole('combobox', { name: 'Back up now, a shop a day' })).toHaveTextContent('3 a day');
     const facts = [...document.querySelectorAll('dt')].map((dt) => [dt.textContent, dt.nextElementSibling?.textContent]);
     expect(facts).toEqual([
       ['Active app shops', '1,240'],
