@@ -1828,7 +1828,7 @@ export interface IpPlace {
 
 // ── the AI assistant (/v1/platform/ai) ──
 
-export type AiProviderKind = 'ANTHROPIC';
+export type AiProviderKind = 'ANTHROPIC' | 'OPENAI' | 'GEMINI';
 export type AiEffort = 'low' | 'medium' | 'high';
 
 export interface AiModelPrice {

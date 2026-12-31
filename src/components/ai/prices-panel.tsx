@@ -43,6 +43,8 @@ export function PricesPanel({ kind, providerName }: { kind: AiProviderKind; prov
   // The chosen model first, then the provider's list order.
   const rows = t ? [...t.items].sort((a, b) => Number(b.inUse) - Number(a.inUse)) : [];
   const failed = t?.lastRun?.outcome === 'FAILED';
+  // Only Anthropic's page is read daily; the other providers' prices are kept by hand.
+  const read = t ? t.refreshEveryHours > 0 : true;
 
   return (
     <Card className="p-5">
@@ -56,14 +58,19 @@ export function PricesPanel({ kind, providerName }: { kind: AiProviderKind; prov
               Official page <ExternalLink size={12} />
             </a>
           ) : null}
-          <Button size="sm" variant="secondary" loading={refresh.isPending} onClick={() => refresh.mutate()}>
-            <RefreshCw /> Check now
-          </Button>
+          {read ? (
+            <Button size="sm" variant="secondary" loading={refresh.isPending} onClick={() => refresh.mutate()}>
+              <RefreshCw /> Check now
+            </Button>
+          ) : null}
         </div>
       </div>
       <p className="mb-3 text-[13px] text-fg-muted">
-        Read from the official pricing page every {t?.refreshEveryHours ?? 24} hours. Each question’s cost is worked out with the price of the day
-        it was asked; changing a price here never changes past costs. A price set by hand stays until you hand it back.
+        {read
+          ? `Read from the official pricing page every ${t?.refreshEveryHours ?? 24} hours.`
+          : 'Kept by hand: this provider’s prices are not read from its pricing page, so change them here when it changes them.'}{' '}
+        Each question’s cost is worked out with the price of the day it was asked; changing a price here never changes past costs.
+        {read ? ' A price set by hand stays until you hand it back.' : ''}
       </p>
       {t ? (
         <p className={`mb-4 flex items-center gap-1.5 text-[12.5px] ${failed ? 'text-danger' : 'text-fg-muted'}`}>
@@ -72,7 +79,9 @@ export function PricesPanel({ kind, providerName }: { kind: AiProviderKind; prov
             ? failed
               ? `Last check failed ${relativeTime(t.lastRun.at)}: ${t.lastRun.message ?? 'unknown error'}. The prices below are the last good ones${t.lastOkAt ? `, from ${formatDateTime(t.lastOkAt)}` : ''}.`
               : `Last checked ${relativeTime(t.lastRun.at)} · ${t.lastRun.found} models read, ${t.lastRun.changed} changed, ${t.lastRun.added} added.`
-            : 'Not checked against the official page yet: these are the prices built into the server.'}
+            : read
+              ? 'Not checked against the official page yet: these are the prices built into the server.'
+              : 'These are the prices built into the server, and the ones set by hand.'}
         </p>
       ) : null}
       {t?.lastRun?.message && !failed ? <p className="mb-4 text-[12.5px] text-warning">{t.lastRun.message}</p> : null}

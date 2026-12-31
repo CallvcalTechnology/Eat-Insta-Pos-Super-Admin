@@ -137,6 +137,11 @@ beforeEach(() => {
         return ok({ balanceMinor: 9_855, entries: [{ id: 'e1', kind: 'USAGE', amountMinor: -145, at: '2026-12-28T10:00:00.000Z', costMicroUsd: 16_000, platformFeeBps: 500, note: null, createdBy: null }] });
       if (call.path === '/v1/platform/ai/usage') return ok(usage);
       if (call.path === '/v1/platform/ai/providers/anthropic/prices' && call.method === 'GET') return ok(prices);
+      if (/\/providers\/(openai|gemini)\/prices$/.test(call.path) && call.method === 'GET') {
+        // Kept by hand: no official page is read, so no refresh and no last run.
+        const provider = call.path.includes('openai') ? 'OPENAI' : 'GEMINI';
+        return ok({ provider, sourceUrl: 'https://developers.openai.com/api/docs/pricing', refreshEveryHours: 0, lastRun: null, lastOkAt: null, items: [] });
+      }
       if (call.path === '/v1/platform/ai/providers/anthropic/prices/refresh') {
         prices = { ...prices, lastRun: { at: new Date().toISOString(), outcome: 'FAILED', found: 0, changed: 0, added: 0, message: 'The pricing page answered 503' } };
         return ok(prices);
@@ -172,6 +177,25 @@ describe('AI providers & limits', () => {
     expect(screen.getByText(/Callvcal AI takes its place/)).toBeInTheDocument();
     // Our AI in the cloud is another switch.
     expect(screen.getByRole('switch', { name: 'Offer the AI assistant in the app' })).not.toBeChecked();
+  });
+
+  it('shows a card for each provider; only Anthropic’s prices are read from its page', async () => {
+    settings = base({
+      providers: [
+        card({ active: true, keySaved: true, keyEnding: 'WXYZ', model: 'claude-opus-5-5' }),
+        card({ kind: 'OPENAI', name: 'OpenAI', suggestedModel: 'gpt-6.1-terra' }),
+        card({ kind: 'GEMINI', name: 'Google Gemini', suggestedModel: 'gemini-3.5-flash' }),
+      ],
+    });
+    renderWithProviders(<AiSettingsPage />);
+    expect(await screen.findByText('OpenAI')).toBeInTheDocument();
+    expect(screen.getByText('Google Gemini')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('sk-…')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('AIza…')).toBeInTheDocument();
+    expect(screen.queryByText('More providers')).not.toBeInTheDocument();
+    // OpenAI's prices are kept by hand: its panel has no check against a page.
+    expect(await screen.findByText(/this provider’s prices are not read from its pricing page/)).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Check now' })).toHaveLength(1);
   });
 
   it('loads models with a pasted key, saves the key and the chosen model, and tests the provider', async () => {
