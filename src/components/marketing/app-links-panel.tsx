@@ -44,11 +44,12 @@ export function AppLinksPanel() {
   );
 }
 
-type TextKey = 'playUrl' | 'appStoreUrl' | 'webUrl' | 'androidPackage' | 'iosAppId';
+type TextKey = 'playUrl' | 'appStoreUrl' | 'windowsStoreUrl' | 'webUrl' | 'androidPackage' | 'iosAppId';
 const BOXES: Array<{ key: TextKey; label: string; hint: string; placeholder: string }> = [
   { key: 'playUrl', label: 'Play Store link', hint: 'Android phones go here; the app reads the influencer from it on its first start.', placeholder: 'https://play.google.com/store/apps/details?id=…' },
   { key: 'appStoreUrl', label: 'App Store link', hint: 'iPhones and iPads go here.', placeholder: 'https://apps.apple.com/in/app/…' },
-  { key: 'webUrl', label: 'Web page', hint: 'Computers go here, and phones whose store link is blank.', placeholder: 'https://' },
+  { key: 'windowsStoreUrl', label: 'Microsoft Store link', hint: 'Windows computers go here, from the share link (/get/).', placeholder: 'https://apps.microsoft.com/detail/…' },
+  { key: 'webUrl', label: 'Web page', hint: 'Used when a store link is blank: the Drive link goes here.', placeholder: 'https://' },
   { key: 'androidPackage', label: 'Android package', hint: 'The app ID in Play Console.', placeholder: 'org.callvcal.labhiqpos' },
   { key: 'iosAppId', label: 'iOS app ID', hint: 'Apple Team ID, a dot, then the bundle ID. Lets an iPhone with the app open it from the link.', placeholder: 'ABCDE12345.org.callvcal.labhiqpos' },
 ];
