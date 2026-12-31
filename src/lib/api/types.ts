@@ -1097,6 +1097,10 @@ export interface OneTimePayment {
   priceMinor: number;
   appleProductId: string | null;
   googleProductId: string | null;
+  /** The App Store price, in paise, GST included, as the app shows it. Null shows the store's own price. */
+  appleLifetimePriceMinor: number | null;
+  /** The Google Play price, in paise, GST included, as the app shows it. Null shows the store's own price. */
+  googleLifetimePriceMinor: number | null;
   /** AI assistant questions its holders may ask per day and per month; null uses the AI settings' defaults. */
   aiDailyQuestions: number | null;
   aiMonthlyQuestions: number | null;
@@ -1109,6 +1113,8 @@ export interface OneTimePaymentInput {
   priceMinor: number;
   appleProductId?: string | null;
   googleProductId?: string | null;
+  appleLifetimePriceMinor?: number | null;
+  googleLifetimePriceMinor?: number | null;
   aiDailyQuestions?: number | null;
   aiMonthlyQuestions?: number | null;
 }
