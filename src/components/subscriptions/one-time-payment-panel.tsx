@@ -70,6 +70,8 @@ function OneTimePaymentForm({ current }: { current: OneTimePayment | null }) {
   const [price, setPrice] = React.useState(current ? fromPaise(current.priceMinor) : "");
   const [apple, setApple] = React.useState(current?.appleProductId ?? "");
   const [google, setGoogle] = React.useState(current?.googleProductId ?? "");
+  const [appleStore, setAppleStore] = React.useState(current?.appleLifetimePriceMinor == null ? "" : fromPaise(current.appleLifetimePriceMinor));
+  const [googleStore, setGoogleStore] = React.useState(current?.googleLifetimePriceMinor == null ? "" : fromPaise(current.googleLifetimePriceMinor));
   const [aiDaily, setAiDaily] = React.useState(current?.aiDailyQuestions == null ? "" : String(current.aiDailyQuestions));
   const [aiMonthly, setAiMonthly] = React.useState(current?.aiMonthlyQuestions == null ? "" : String(current.aiMonthlyQuestions));
   const [fields, setFields] = React.useState<Record<string, string>>({});
@@ -83,16 +85,22 @@ function OneTimePaymentForm({ current }: { current: OneTimePayment | null }) {
   const priceAbove = m !== null && p !== null && !Number.isNaN(m) && !Number.isNaN(p) && p > m;
   const priceError =
     fields.priceMinor ?? priceProblem(p) ?? (priceAbove ? "Must not be more than the MRP" : tried && p === null ? "Required" : undefined);
+  // A store price is optional: blank shows the store's own price; otherwise it is checked like the others.
+  const appleStorePaise = appleStore.trim() === "" ? null : toPaise(appleStore);
+  const googleStorePaise = googleStore.trim() === "" ? null : toPaise(googleStore);
+  const storePricesOk = [appleStorePaise, googleStorePaise].every((v) => v === null || (!Number.isNaN(v) && !priceProblem(v)));
   const daily = countOf(aiDaily, 100_000);
   const monthly = countOf(aiMonthly, 1_000_000);
   const aiOk = !Number.isNaN(daily) && !Number.isNaN(monthly);
-  const valid = m !== null && p !== null && !priceProblem(m) && !priceProblem(p) && !priceAbove && aiOk;
+  const valid = m !== null && p !== null && !priceProblem(m) && !priceProblem(p) && !priceAbove && aiOk && storePricesOk;
   const dirty =
     current === null ||
     m !== current.mrpMinor ||
     p !== current.priceMinor ||
     apple.trim() !== (current.appleProductId ?? "") ||
     google.trim() !== (current.googleProductId ?? "") ||
+    appleStorePaise !== (current.appleLifetimePriceMinor ?? null) ||
+    googleStorePaise !== (current.googleLifetimePriceMinor ?? null) ||
     daily !== current.aiDailyQuestions ||
     monthly !== current.aiMonthlyQuestions;
 
@@ -109,6 +117,8 @@ function OneTimePaymentForm({ current }: { current: OneTimePayment | null }) {
           priceMinor: p,
           appleProductId: apple.trim() || null,
           googleProductId: google.trim() || null,
+          appleLifetimePriceMinor: appleStorePaise,
+          googleLifetimePriceMinor: googleStorePaise,
           aiDailyQuestions: daily,
           aiMonthlyQuestions: monthly,
         },
@@ -176,6 +186,24 @@ function OneTimePaymentForm({ current }: { current: OneTimePayment | null }) {
             </Field>
             <Field label="Google Play product ID" htmlFor="one-time-google" error={fields.googleProductId}>
               <Input id="one-time-google" autoComplete="off" maxLength={100} placeholder="eatinsta_onetime" value={google} onChange={(e) => setGoogle(e.target.value)} />
+            </Field>
+          </div>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field
+              label="App Store price (GST included)"
+              htmlFor="one-time-apple-price"
+              error={fields.appleLifetimePriceMinor ?? (appleStorePaise !== null ? priceProblem(appleStorePaise) : undefined)}
+              hint="Blank: the App Store's own price."
+            >
+              <Input id="one-time-apple-price" inputMode="decimal" autoComplete="off" placeholder="Store price" value={appleStore} onChange={(e) => setAppleStore(e.target.value)} />
+            </Field>
+            <Field
+              label="Google Play price (GST included)"
+              htmlFor="one-time-google-price"
+              error={fields.googleLifetimePriceMinor ?? (googleStorePaise !== null ? priceProblem(googleStorePaise) : undefined)}
+              hint="Blank: Google Play's own price."
+            >
+              <Input id="one-time-google-price" inputMode="decimal" autoComplete="off" placeholder="Store price" value={googleStore} onChange={(e) => setGoogleStore(e.target.value)} />
             </Field>
           </div>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
